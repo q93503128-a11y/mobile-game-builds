@@ -2036,8 +2036,8 @@
     {
       "Key": "home.no_save",
       "Values": [
-        "No saved world · Start Single Player",
-        "저장된 세계 없음 · 싱글 플레이로 시작"
+        "No saved world",
+        "저장된 세계 없음"
       ]
     },
     {

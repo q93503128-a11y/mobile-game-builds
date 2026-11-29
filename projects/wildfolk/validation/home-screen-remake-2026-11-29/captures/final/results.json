@@ -1,0 +1,105 @@
+{
+    "Passed": true,
+    "Captures": [
+        {
+            "State": "no-save",
+            "Locale": "ko",
+            "File": "no-save-ko-844x390.png",
+            "Sha256": "e10f28a94b23ae1b21f083c1376ede4d644a18149827d09ab69d8f03451906de",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "no-save",
+            "Locale": "ko",
+            "File": "no-save-ko-1280x720.png",
+            "Sha256": "7fc5c768caf129520837602bed2ffebb3e6dc393bc4509a0e54da2d49e167d52",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "no-save",
+            "Locale": "ko",
+            "File": "no-save-ko-1920x1080.png",
+            "Sha256": "e2bece718cbeea03bc123696f10c40c990c606d61afca3de740b5120b5c88c92",
+            "Width": 1920,
+            "Height": 1080
+        },
+        {
+            "State": "no-save",
+            "Locale": "en",
+            "File": "no-save-en-844x390.png",
+            "Sha256": "95b73e69db3425aef082ff0d481fd5cfd748837be8377adf55e867a2dd21abd8",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "no-save",
+            "Locale": "en",
+            "File": "no-save-en-1280x720.png",
+            "Sha256": "e275aaa158c767b1f54814e71b9d65403c536643c6ef218aa35dd875ae2865c5",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "no-save",
+            "Locale": "en",
+            "File": "no-save-en-1920x1080.png",
+            "Sha256": "d8ab792f5f6960be44c20910c2e423bb764aeffb7c8b48a0a8380ad71e1cff57",
+            "Width": 1920,
+            "Height": 1080
+        },
+        {
+            "State": "saved",
+            "Locale": "ko",
+            "File": "saved-ko-844x390.png",
+            "Sha256": "a193e1de0f8cfcc21d9943f1829ffca812184cbed1fe3e8648554fec0129088e",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "saved",
+            "Locale": "ko",
+            "File": "saved-ko-1280x720.png",
+            "Sha256": "f0495daf5c256cd55f4e6acc753e749a4a561438fcdc37bfc9720407fc58fd1a",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "saved",
+            "Locale": "ko",
+            "File": "saved-ko-1920x1080.png",
+            "Sha256": "eb1c7aa2fcc07ec1fa5268d241f05d0fbdd99522946f221400dfff61b0a088e9",
+            "Width": 1920,
+            "Height": 1080
+        },
+        {
+            "State": "saved",
+            "Locale": "en",
+            "File": "saved-en-844x390.png",
+            "Sha256": "b6ef1b3f509306c31c7711477d1dc2d0147918f40e6a3067b2019b9aa99046b2",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "saved",
+            "Locale": "en",
+            "File": "saved-en-1280x720.png",
+            "Sha256": "a623f864aa07515d14f26a7dd3d2b6fecccd665c5c2ad5c006adcb9b1f4ff612",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "saved",
+            "Locale": "en",
+            "File": "saved-en-1920x1080.png",
+            "Sha256": "6631fff7d56c763a4b8431d9b71103a7af984abdaad087fc697055a2b0d4f035",
+            "Width": 1920,
+            "Height": 1080
+        }
+    ],
+    "Checks": [
+        "PASS no-save profile hides Continue and uses the new-world primary action",
+        "PASS generated and saved a disposable world; Continue is enabled on return to Home"
+    ]
+}

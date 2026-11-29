@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="5" result="Passed" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:30:00Z" duration="23.547117">
+  <test-suite type="TestSuite" id="1322" name="Lowfire" fullname="Lowfire" runstate="Runnable" testcasecount="263" result="Passed" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:30:00Z" duration="23.547117" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1319" name="Wildfolk.Tests.PlayMode.dll" fullname="D:/Lowfire-Home-Remake-QA-20261129/Library/ScriptAssemblies/Wildfolk.Tests.PlayMode.dll" runstate="Runnable" testcasecount="263" result="Passed" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:30:00Z" duration="23.536585" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="27724" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1320" name="Wildfolk" fullname="Wildfolk" runstate="Runnable" testcasecount="263" result="Passed" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:30:00Z" duration="23.533444" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1321" name="Tests" fullname="Wildfolk.Tests" runstate="Runnable" testcasecount="263" result="Passed" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:30:00Z" duration="23.530619" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1119" name="FrontendPlayTests" fullname="Wildfolk.Tests.FrontendPlayTests" classname="Wildfolk.Tests.FrontendPlayTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:30:00Z" duration="23.524756" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1121" name="ActualButtonsStartSaveReturnConfirmCancelAndContinueWithoutDuplicateServices" fullname="Wildfolk.Tests.FrontendPlayTests.ActualButtonsStartSaveReturnConfirmCancelAndContinueWithoutDuplicateServices" methodname="ActualButtonsStartSaveReturnConfirmCancelAndContinueWithoutDuplicateServices" classname="Wildfolk.Tests.FrontendPlayTests" runstate="Runnable" seed="455401997" result="Passed" start-time="2026-11-29 04:29:36Z" end-time="2026-11-29 04:29:48Z" duration="12.059209" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1124" name="CampNavigationAndProfileRowsReachTheirRealDestinations" fullname="Wildfolk.Tests.FrontendPlayTests.CampNavigationAndProfileRowsReachTheirRealDestinations" methodname="CampNavigationAndProfileRowsReachTheirRealDestinations" classname="Wildfolk.Tests.FrontendPlayTests" runstate="Runnable" seed="209801703" result="Passed" start-time="2026-11-29 04:29:48Z" end-time="2026-11-29 04:29:49Z" duration="0.672182" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1120" name="EmptyAndCorruptSaveDisableContinueAndBackupIsValidated" fullname="Wildfolk.Tests.FrontendPlayTests.EmptyAndCorruptSaveDisableContinueAndBackupIsValidated" methodname="EmptyAndCorruptSaveDisableContinueAndBackupIsValidated" classname="Wildfolk.Tests.FrontendPlayTests" runstate="Runnable" seed="443309773" result="Passed" start-time="2026-11-29 04:29:49Z" end-time="2026-11-29 04:29:55Z" duration="5.810047" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1123" name="HomeIdleKeepsStaticUiAndNoGameplaySimulation" fullname="Wildfolk.Tests.FrontendPlayTests.HomeIdleKeepsStaticUiAndNoGameplaySimulation" methodname="HomeIdleKeepsStaticUiAndNoGameplaySimulation" classname="Wildfolk.Tests.FrontendPlayTests" runstate="Runnable" seed="1614564903" result="Passed" start-time="2026-11-29 04:29:55Z" end-time="2026-11-29 04:29:56Z" duration="1.339407" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1122" name="SharedSettingsAndBilingualLabelsSurviveSceneChanges" fullname="Wildfolk.Tests.FrontendPlayTests.SharedSettingsAndBilingualLabelsSurviveSceneChanges" methodname="SharedSettingsAndBilingualLabelsSurviveSceneChanges" classname="Wildfolk.Tests.FrontendPlayTests" runstate="Runnable" seed="1380160798" result="Passed" start-time="2026-11-29 04:29:56Z" end-time="2026-11-29 04:30:00Z" duration="3.628763" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: C:/Users/skanya/AppData/LocalLow/DefaultCompany/Lowfire\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

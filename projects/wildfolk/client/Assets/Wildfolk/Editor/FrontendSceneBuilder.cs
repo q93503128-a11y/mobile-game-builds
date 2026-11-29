@@ -5,7 +5,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Wildfolk.Presentation;
@@ -35,16 +34,15 @@ namespace Wildfolk.Editor
             var sourceInput=UnityEngine.Object.FindFirstObjectByType<InputSystemUIInputModule>();var uiActions=sourceInput.actionsAsset;var point=sourceInput.point;var click=sourceInput.leftClick;
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             var camera=new GameObject("Main Camera",typeof(Camera),typeof(AudioListener)).GetComponent<Camera>();camera.tag="MainCamera";camera.orthographic=true;camera.orthographicSize=9;camera.transform.position=new Vector3(0,0,-10);camera.backgroundColor=new Color32(62,80,49,255);
-            var light=new GameObject("Global Light 2D").AddComponent<Light2D>();light.lightType=Light2D.LightType.Global;light.intensity=.78f;
-            Background();
             var services=new GameObject("Home Preferences");var prefs=services.AddComponent<UserPreferences>();var audio=services.AddComponent<GameAudio>();audio.Preferences=prefs;
             var canvas=new GameObject("Home Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
             var scaler=canvas.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
-            var shade=Image("Atmosphere",canvas.transform,"white",new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);var shadeRect=(RectTransform)shade.transform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=shadeRect.offsetMax=Vector2.zero;shade.color=new Color(0.02f,.06f,.04f,.13f);
+            EnsureHomeBackground(canvas.transform);
+            var shade=Image("Atmosphere",canvas.transform,"white",new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);var shadeRect=(RectTransform)shade.transform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=shadeRect.offsetMax=Vector2.zero;shade.color=new Color(0.025f,.035f,.025f,.035f);shade.transform.SetAsLastSibling();
             var safe=Rect("Safe Area",canvas.transform,Vector2.zero,Vector2.zero,Vector2.zero);safe.anchorMax=Vector2.one;safe.offsetMin=safe.offsetMax=Vector2.zero;safe.gameObject.AddComponent<SafeAreaLayout>();
             var home=canvas.AddComponent<HomeScreen>();home.Rules=rules;home.Preferences=prefs;
             var menu=Rect("Home",safe,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);menu.anchorMin=Vector2.zero;menu.anchorMax=Vector2.one;menu.offsetMin=menu.offsetMax=Vector2.zero;home.Menu=menu.gameObject;
-            var brand=Image(L.Text("brand.name"),menu,"lowfire_wordmark",new Vector2(.5f,.5f),new Vector2(-405,255),new Vector2(660,174));brand.preserveAspect=true;
+            var brand=Image(L.Text("brand.name"),menu,"home_remake_wordmark",new Vector2(.5f,.5f),new Vector2(-405,255),new Vector2(660,174));brand.preserveAspect=true;
             var panel=Image("Field Journal",menu,"lowfire_journal",new Vector2(.77f,.5f),Vector2.zero,new Vector2(700,950),true);
             var heading=Text("Menu Title",panel.transform,"home.camp",new Vector2(0,365),new Vector2(530,56),32,TextAnchor.MiddleLeft);heading.color=Ink;
             home.ContinueButton=JournalAction(panel.transform,"Continue","home.continue",new Vector2(0,260),new Vector2(530,132),home.TryContinue,true);
@@ -76,15 +74,14 @@ namespace Wildfolk.Editor
         internal static void ApplyMenuVisuals(HomeScreen home)
         {
             if(home==null||home.Menu==null)throw new InvalidOperationException("Home menu references are missing.");
-            home.PrimaryDefault=VisualArtImporter.Sprite("menu_a_primary_default");home.PrimaryPressed=VisualArtImporter.Sprite("menu_a_primary_pressed");home.PrimaryDisabled=VisualArtImporter.Sprite("menu_a_primary_disabled");
-            home.SecondaryDefault=VisualArtImporter.Sprite("menu_a_secondary_default");home.SecondarySelected=VisualArtImporter.Sprite("menu_a_secondary_selected");home.SecondaryPressed=VisualArtImporter.Sprite("menu_a_secondary_pressed");home.SecondaryDisabled=VisualArtImporter.Sprite("menu_a_secondary_disabled");home.DialogFrame=VisualArtImporter.Sprite("menu_a_dialog_frame");
+            home.PrimaryDefault=VisualArtImporter.Sprite("home_remake_button_frame");home.PrimaryPressed=home.PrimaryDefault;home.PrimaryDisabled=home.PrimaryDefault;
+            home.SecondaryDefault=VisualArtImporter.Sprite("home_remake_tile_frame");home.SecondarySelected=home.SecondaryDefault;home.SecondaryPressed=home.SecondaryDefault;home.SecondaryDisabled=home.SecondaryDefault;
+            home.DialogFrame=VisualArtImporter.Sprite("menu_a_dialog_frame");
             var menu=home.Menu.transform;var field=menu.Find("Field Journal") as RectTransform;var records=menu.Find("Camp Records") as RectTransform;
             if(field==null)throw new InvalidOperationException("MainMenu is missing the Home action container.");
-            ConfigureContainer(field,new Vector2(.51f,.11f),new Vector2(.985f,.89f));
             var fieldImage=field.GetComponent<Image>();if(fieldImage!=null){fieldImage.enabled=false;fieldImage.raycastTarget=false;}
             if(records!=null)
             {
-                ConfigureContainer(records,new Vector2(.04f,.035f),new Vector2(.49f,.19f));
                 var recordsImage=records.GetComponent<Image>();if(recordsImage!=null){recordsImage.enabled=false;recordsImage.raycastTarget=false;}
             }
             foreach(Transform child in field)if(child.name=="Page Rule")child.gameObject.SetActive(false);
@@ -92,19 +89,12 @@ namespace Wildfolk.Editor
             var brand=menu.Find("Lowfire")?.GetComponent<Image>();
             if(brand!=null)
             {
-                var rect=(RectTransform)brand.transform;rect.anchorMin=rect.anchorMax=new Vector2(.145f,.89f);rect.pivot=Vector2.one*.5f;
-                rect.anchoredPosition=Vector2.zero;rect.sizeDelta=new Vector2(440,132);brand.preserveAspect=true;brand.raycastTarget=false;
+                brand.sprite=VisualArtImporter.Sprite("home_remake_wordmark");brand.preserveAspect=true;brand.raycastTarget=false;
             }
             var heading=field.Find("Menu Title")??menu.Find("Menu Title");
-            if(heading!=null)
-            {
-                heading.SetParent(field,false);
-                var rect=heading as RectTransform;rect.anchorMin=rect.anchorMax=new Vector2(.5f,1f);rect.pivot=new Vector2(.5f,1f);rect.anchoredPosition=new Vector2(0,-12);rect.sizeDelta=new Vector2(780,58);
-                var text=heading.GetComponent<Text>();text.alignment=TextAnchor.MiddleLeft;text.fontSize=34;text.color=new Color32(245,238,210,255);text.resizeTextForBestFit=true;text.resizeTextMinSize=26;text.resizeTextMaxSize=34;text.verticalOverflow=VerticalWrapMode.Truncate;text.raycastTarget=false;
-            }
+            if(heading!=null)heading.gameObject.SetActive(false);
             if(home.Status!=null)
             {
-                home.Status.transform.SetParent(field,false);var rect=home.Status.rectTransform;rect.anchorMin=rect.anchorMax=new Vector2(.5f,.72f);rect.pivot=Vector2.one*.5f;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=new Vector2(780,46);
                 home.Status.color=new Color32(255,206,164,255);home.Status.fontSize=26;home.Status.alignment=TextAnchor.MiddleCenter;home.Status.resizeTextForBestFit=true;home.Status.resizeTextMinSize=21;home.Status.resizeTextMaxSize=26;home.Status.raycastTarget=false;
             }
             if(home.SaveSummary!=null)
@@ -115,28 +105,140 @@ namespace Wildfolk.Editor
             home.GemStoreButton=records==null?null:FindButton(records,"Gem Balance");
             home.AchievementButton=records==null?null:FindButton(records,"Direct Achievements");
             home.AttendanceButton=records==null?null:FindButton(records,"Direct Attendance");
-            ApplyMenuButton(home,home.ContinueButton,true,"ui_next");ApplyMenuButton(home,home.SingleButton,false,"ui_play");
-            ApplyMenuButton(home,home.MultiplayerButton,false,"ui_users");ApplyMenuButton(home,home.SettingsButton,false,"ui_settings");
-            ApplyMenuButton(home,home.ClassButton,false,"class_survivor");ApplyMenuButton(home,home.ProfileButton,false,"ui_profile");
-            ApplyMenuButton(home,home.GemStoreButton,false,"journal_gem");ApplyMenuButton(home,home.AchievementButton,false,"ui_award");ApplyMenuButton(home,home.AttendanceButton,false,"ui_calendar");
+            ApplyMenuButton(home,home.ContinueButton,true,0,0);ApplyMenuButton(home,home.SingleButton,false,1,1);
+            ApplyMenuButton(home,home.MultiplayerButton,false,2,2);ApplyMenuButton(home,home.SettingsButton,false,4,-1);
+            ApplyMenuButton(home,home.ClassButton,false,3,-1);ApplyMenuButton(home,home.ProfileButton,false,5,-1);
+            ApplyMenuButton(home,home.GemStoreButton,false,6,-1);ApplyMenuButton(home,home.AchievementButton,false,7,-1);ApplyMenuButton(home,home.AttendanceButton,false,8,-1);
+            EnsureHomeBackground(home.GetComponentInParent<Canvas>()?.transform);
+            EnsureHomeHud(home);
+            home.AchievementBadge=EnsureBadge(home.AchievementButton,home.AchievementBadge);
+            home.AttendanceBadge=EnsureBadge(home.AttendanceButton,home.AttendanceBadge);
             ApplyConfirmation(home);
             home.RefreshMenuLayout();
+            home.RefreshHomeHud();
         }
         private static void ConfigureContainer(RectTransform rect,Vector2 min,Vector2 max)
         {rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;rect.pivot=Vector2.one*.5f;}
         private static Button FindButton(Transform parent,string name)=>parent.Find(name)?.GetComponent<Button>();
-        private static void ApplyMenuButton(HomeScreen home,Button button,bool primary,string iconName)
+        private static void ApplyMenuButton(HomeScreen home,Button button,bool primary,int iconIndex,int artIndex)
         {
-            if(button==null)return;home.SetButtonSurface(button,primary);
-            var surface=button.GetComponent<Image>();if(surface!=null)surface.raycastTarget=true;
-            var icon=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
+            if(button==null)return;
+            var baseImage=button.GetComponent<Image>();if(baseImage!=null){baseImage.enabled=false;baseImage.raycastTarget=false;baseImage.color=Color.clear;}
+            var hero=button==home.ContinueButton||button==home.SingleButton||button==home.MultiplayerButton;
+            var raw=button.transform.Find("Card Art")?.GetComponent<RawImage>();
+            if(raw==null)
+            {
+                var go=new GameObject("Card Art",typeof(RectTransform),typeof(RawImage));go.transform.SetParent(button.transform,false);go.transform.SetAsFirstSibling();raw=go.GetComponent<RawImage>();
+            }
+            var artRect=raw.rectTransform;artRect.anchorMin=Vector2.zero;artRect.anchorMax=Vector2.one;artRect.offsetMin=new Vector2(18,18);artRect.offsetMax=new Vector2(-18,-18);
+            var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Wildfolk/Art/home_remake_cards.png");
+            raw.texture=atlas;raw.uvRect=new Rect(Mathf.Clamp(artIndex,0,2)/3f,0,1f/3f,1);raw.color=Color.white;raw.raycastTarget=false;raw.gameObject.SetActive(artIndex>=0&&atlas!=null);
+            var shade=button.transform.Find("Card Shade")?.GetComponent<Image>();
+            if(shade==null)shade=Image("Card Shade",button.transform,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero);
+            var shadeRect=shade.rectTransform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=new Vector2(18,18);shadeRect.offsetMax=new Vector2(-18,-18);
+            shade.color=artIndex>=0?new Color(.035f,.045f,.035f,.28f):new Color32(38,27,19,255);shade.raycastTarget=false;shade.transform.SetSiblingIndex(1);
+            var frame=button.transform.Find("Card Frame")?.GetComponent<Image>();
+            if(frame==null)frame=Image("Card Frame",button.transform,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero,true);
+            frame.rectTransform.anchorMin=Vector2.zero;frame.rectTransform.anchorMax=Vector2.one;frame.rectTransform.offsetMin=frame.rectTransform.offsetMax=Vector2.zero;
+            frame.sprite=hero?home.PrimaryDefault:home.SecondaryDefault;frame.type=UnityEngine.UI.Image.Type.Sliced;frame.color=Color.white;frame.raycastTarget=true;frame.preserveAspect=false;frame.transform.SetSiblingIndex(2);
+            home.SetButtonSurface(button,primary);
+            var actionIcon=button.transform.Find("Action Icon");var legacyIcon=button.transform.Find("Navigation Symbol");
+            var icon=actionIcon??legacyIcon;
+            if(actionIcon!=null&&legacyIcon!=null&&actionIcon!=legacyIcon)legacyIcon.gameObject.SetActive(false);
             if(icon!=null)
             {
-                var image=icon.GetComponent<Image>();if(image!=null){var sprite=VisualArtImporter.Sprite(iconName);if(sprite!=null)image.sprite=sprite;image.color=new Color32(244,238,211,255);image.preserveAspect=true;image.raycastTarget=false;}
+                var image=icon.GetComponent<Image>();if(image!=null&&iconIndex>=0)
+                {
+                    var iconAtlas=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Wildfolk/Art/home_remake_icons.png");
+                    var atlasIcon=image.GetComponent<HomeMenuAtlasIcon>()??image.gameObject.AddComponent<HomeMenuAtlasIcon>();
+                    atlasIcon.Atlas=iconAtlas;atlasIcon.Index=iconIndex;atlasIcon.Columns=3;atlasIcon.Rows=3;atlasIcon.RefreshSprite();
+                    image.color=Color.white;image.preserveAspect=true;image.raycastTarget=false;
+                }
+                else if(icon!=null)icon.gameObject.SetActive(false);
             }
             var connection=button.transform.Find("Connection");if(connection!=null)connection.gameObject.SetActive(false);
             var arrow=button.transform.Find("Open");if(arrow!=null)arrow.gameObject.SetActive(false);
-            var label=button.GetComponentInChildren<Text>(true);if(label!=null){label.color=new Color32(244,238,211,255);label.raycastTarget=false;}
+            var label=button.transform.Find("Label")?.GetComponent<Text>()??button.GetComponentInChildren<Text>(true);if(label!=null)
+            {
+                label.color=new Color32(255,244,215,255);label.raycastTarget=false;
+                var outline=label.GetComponent<Outline>()??label.gameObject.AddComponent<Outline>();outline.effectColor=new Color(.10f,.055f,.025f,.95f);outline.effectDistance=new Vector2(2,-2);outline.useGraphicAlpha=true;
+            }
+        }
+        private static void EnsureHomeBackground(Transform canvas)
+        {
+            if(canvas==null)return;
+            var oldWorld=GameObject.Find("Quiet Woodland");if(oldWorld!=null)UnityEngine.Object.DestroyImmediate(oldWorld);
+            var root=canvas.Find("Home Campsite Background") as RectTransform;
+            if(root==null){var go=new GameObject("Home Campsite Background",typeof(RectTransform),typeof(Image),typeof(AspectRatioFitter));root=go.GetComponent<RectTransform>();root.SetParent(canvas,false);}
+            root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;root.offsetMin=root.offsetMax=Vector2.zero;root.SetAsFirstSibling();
+            var image=root.GetComponent<Image>();image.sprite=VisualArtImporter.Sprite("home_remake_background");image.type=UnityEngine.UI.Image.Type.Simple;image.color=Color.white;image.raycastTarget=false;
+            var aspect=root.GetComponent<AspectRatioFitter>();aspect.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;aspect.aspectRatio=1672f/941f;
+        }
+        private static RectTransform EnsureRect(Transform parent,string name,Vector2 min,Vector2 max)
+        {
+            var rect=parent.Find(name) as RectTransform;
+            if(rect==null){var go=new GameObject(name,typeof(RectTransform));rect=go.GetComponent<RectTransform>();rect.SetParent(parent,false);}
+            rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;rect.pivot=Vector2.one*.5f;return rect;
+        }
+        private static Image EnsurePanel(Transform parent,string name,Vector2 min,Vector2 max,Sprite frame)
+        {
+            var rect=EnsureRect(parent,name,min,max);var fill=rect.GetComponent<Image>()??rect.gameObject.AddComponent<Image>();
+            fill.sprite=VisualArtImporter.Sprite("white");fill.color=new Color32(39,29,22,236);fill.raycastTarget=false;
+            var trim=rect.Find("Wood Frame") as RectTransform;
+            if(trim==null){var go=new GameObject("Wood Frame",typeof(RectTransform),typeof(Image));trim=go.GetComponent<RectTransform>();trim.SetParent(rect,false);}
+            trim.anchorMin=Vector2.zero;trim.anchorMax=Vector2.one;trim.offsetMin=trim.offsetMax=Vector2.zero;
+            var edge=trim.GetComponent<Image>();edge.sprite=frame;edge.type=UnityEngine.UI.Image.Type.Sliced;edge.color=Color.white;edge.raycastTarget=false;
+            return fill;
+        }
+        private static Text EnsureHudText(Transform parent,string name,Vector2 min,Vector2 max,int fontSize,TextAnchor alignment)
+        {
+            var text=parent.Find(name)?.GetComponent<Text>();
+            if(text==null)text=Text(name,parent,string.Empty,Vector2.zero,new Vector2(100,40),fontSize,alignment);
+            var rect=text.rectTransform;rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;
+            text.fontSize=fontSize;text.alignment=alignment;text.color=new Color32(255,242,208,255);text.resizeTextForBestFit=true;
+            text.resizeTextMinSize=Mathf.Max(18,fontSize-7);text.resizeTextMaxSize=fontSize;text.horizontalOverflow=HorizontalWrapMode.Overflow;
+            text.verticalOverflow=VerticalWrapMode.Truncate;text.raycastTarget=false;
+            var outline=text.GetComponent<Outline>()??text.gameObject.AddComponent<Outline>();outline.effectColor=new Color(.10f,.055f,.025f,.95f);outline.effectDistance=new Vector2(1.5f,-1.5f);outline.useGraphicAlpha=true;
+            return text;
+        }
+        private static Image EnsureAtlasImage(Transform parent,string name,Vector2 min,Vector2 max,Texture2D atlas,int index)
+        {
+            var image=parent.Find(name)?.GetComponent<Image>();
+            if(image==null)image=Image(name,parent,"white",Vector2.one*.5f,Vector2.zero,Vector2.one);
+            var rect=image.rectTransform;rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;
+            var source=image.GetComponent<HomeMenuAtlasIcon>()??image.gameObject.AddComponent<HomeMenuAtlasIcon>();source.Atlas=atlas;source.Index=index;source.Columns=3;source.Rows=3;source.RefreshSprite();
+            image.preserveAspect=true;image.raycastTarget=false;image.color=Color.white;return image;
+        }
+        private static Image EnsureHudSprite(Transform parent,string name,Vector2 min,Vector2 max,string sprite)
+        {
+            var image=parent.Find(name)?.GetComponent<Image>();
+            if(image==null)image=Image(name,parent,sprite,Vector2.one*.5f,Vector2.zero,Vector2.one);
+            image.rectTransform.anchorMin=min;image.rectTransform.anchorMax=max;image.rectTransform.offsetMin=image.rectTransform.offsetMax=Vector2.zero;
+            image.sprite=VisualArtImporter.Sprite(sprite);image.preserveAspect=true;image.raycastTarget=false;return image;
+        }
+        private static void EnsureHomeHud(HomeScreen home)
+        {
+            var menu=home.Menu.transform;var hud=EnsureRect(menu,"Home Status HUD",new Vector2(.455f,.84f),new Vector2(.985f,.98f));
+            var frame=home.SecondaryDefault;
+            var player=EnsurePanel(hud,"Survivor Panel",new Vector2(0,.02f),new Vector2(.38f,.98f),frame).transform;
+            var gems=EnsurePanel(hud,"Gem Balance Panel",new Vector2(.40f,.02f),new Vector2(.685f,.98f),frame).transform;
+            var gold=EnsurePanel(hud,"Gold Balance Panel",new Vector2(.705f,.02f),new Vector2(.99f,.98f),frame).transform;
+            var icons=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Wildfolk/Art/home_remake_icons.png");
+            EnsureAtlasImage(player,"Survivor Portrait",new Vector2(.025f,.17f),new Vector2(.285f,.83f),icons,5);
+            home.PlayerNameText=EnsureHudText(player,"Player Name",new Vector2(.31f,.55f),new Vector2(.97f,.97f),32,TextAnchor.MiddleLeft);
+            home.PlayerLevelText=EnsureHudText(player,"Player Level",new Vector2(.31f,.04f),new Vector2(.97f,.43f),25,TextAnchor.MiddleLeft);
+            EnsureHudSprite(gems,"Gem Icon",new Vector2(.08f,.18f),new Vector2(.40f,.82f),"journal_gem");
+            EnsureHudSprite(gold,"Gold Icon",new Vector2(.08f,.18f),new Vector2(.40f,.82f),"journal_gold");
+            home.GemBalanceText=EnsureHudText(gems,"Gem Amount",new Vector2(.42f,.07f),new Vector2(.97f,.93f),29,TextAnchor.MiddleCenter);
+            home.GoldBalanceText=EnsureHudText(gold,"Gold Amount",new Vector2(.42f,.07f),new Vector2(.97f,.93f),29,TextAnchor.MiddleCenter);
+        }
+        private static GameObject EnsureBadge(Button button,GameObject existing)
+        {
+            if(button==null)return null;
+            var badge=existing!=null?existing:button.transform.Find("Notification Badge")?.gameObject;
+            if(badge==null){var image=Image("Notification Badge",button.transform,"journal_seal",Vector2.one*.5f,new Vector2(0,0),new Vector2(34,34));badge=image.gameObject;}
+            var graphic=badge.GetComponent<Image>()??badge.AddComponent<Image>();graphic.sprite=VisualArtImporter.Sprite("journal_seal");graphic.color=new Color32(236,63,43,255);graphic.raycastTarget=false;graphic.preserveAspect=true;
+            badge.name="Notification Badge";badge.SetActive(false);return badge;
         }
         private static void ApplyConfirmation(HomeScreen home)
         {
@@ -152,7 +254,7 @@ namespace Wildfolk.Editor
             var body=FindDeep(frame,"Message")?.GetComponent<Text>();
             if(body!=null){var rect=body.rectTransform;rect.anchorMin=rect.anchorMax=Vector2.one*.5f;rect.anchoredPosition=new Vector2(0,50);rect.sizeDelta=new Vector2(1580,250);body.alignment=TextAnchor.MiddleCenter;body.color=new Color32(245,238,210,255);body.fontSize=36;body.resizeTextForBestFit=true;body.resizeTextMinSize=28;body.resizeTextMaxSize=36;body.verticalOverflow=VerticalWrapMode.Overflow;body.horizontalOverflow=HorizontalWrapMode.Wrap;body.raycastTarget=false;}
             var cancel=FindDeep(frame,"Cancel")?.GetComponent<Button>();var start=FindDeep(frame,"Start New World")?.GetComponent<Button>();
-            ApplyMenuButton(home,cancel,false,string.Empty);ApplyMenuButton(home,start,true,string.Empty);
+            ApplyMenuButton(home,cancel,false,-1,-1);ApplyMenuButton(home,start,true,-1,-1);
             PlaceDialogButton(cancel,new Vector2(-292,-300),new Vector2(560,132));PlaceDialogButton(start,new Vector2(292,-300),new Vector2(640,132));
             ArrangeDialogButton(cancel,34);ArrangeDialogButton(start,36);
         }
@@ -161,7 +263,7 @@ namespace Wildfolk.Editor
         private static void PlaceDialogButton(Button button,Vector2 position,Vector2 size)
         {if(button==null)return;var rect=(RectTransform)button.transform;rect.anchorMin=rect.anchorMax=Vector2.one*.5f;rect.pivot=Vector2.one*.5f;rect.anchoredPosition=position;rect.sizeDelta=size;}
         private static void ArrangeDialogButton(Button button,int fontSize)
-        {if(button==null)return;var label=button.GetComponentInChildren<Text>(true);if(label==null)return;var rect=label.rectTransform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=new Vector2(38,8);rect.offsetMax=new Vector2(-24,-8);label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(245,238,210,255);label.fontSize=fontSize;label.resizeTextForBestFit=true;label.resizeTextMinSize=28;label.resizeTextMaxSize=fontSize;label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;}
+        {if(button==null)return;var label=button.transform.Find("Label")?.GetComponent<Text>()??button.GetComponentInChildren<Text>(true);if(label==null)return;var rect=label.rectTransform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=new Vector2(38,8);rect.offsetMax=new Vector2(-24,-8);label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(245,238,210,255);label.fontSize=fontSize;label.resizeTextForBestFit=true;label.resizeTextMinSize=28;label.resizeTextMaxSize=fontSize;label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;}
         private static readonly Color32 Ink=new Color32(49,63,48,255);
         private static Button JournalAction(Transform parent,string name,string key,Vector2 position,Vector2 size,UnityEngine.Events.UnityAction action,bool primary)
         {
@@ -172,17 +274,5 @@ namespace Wildfolk.Editor
         {
             size.y=Mathf.Max(120,size.y);return JournalUiBuilder.Action(parent,name,key,position,size,action,out _,primary);
         }
-        private static void Background()
-        {
-            WorldArt.SpriteMaterial=AssetDatabase.LoadAssetAtPath<Material>("Assets/Wildfolk/Art/WorldSprite.mat");var root=new GameObject("Quiet Woodland").transform;
-            var floor=WorldArt.Sprite("Forest Floor","ground",root,Vector2.zero,1,WorldSorting.Ground);var bounds=floor.sprite.bounds.size;floor.transform.localScale=new Vector3(40/bounds.x,23/bounds.y,1);
-            var trees=new[]{new Vector2(-14,7),new Vector2(-11,8),new Vector2(-8,8),new Vector2(-15,3),new Vector2(-12,5.5f),new Vector2(-11,-6),new Vector2(-15,-5),new Vector2(-1,7),new Vector2(3,8),new Vector2(10,-7),new Vector2(14,6)};
-            for(var i=0;i<trees.Length;i++)Prop(root,i%2==0 ? "tree_oak" : "tree_olive",trees[i],i%3==0 ? 1.5f : 1.1f);
-            Prop(root,"campfire",new Vector2(-5,-1.1f),1.55f);Prop(root,"fallen_log",new Vector2(-8,-2.7f),1.3f);Prop(root,"storage_chest",new Vector2(-1.5f,-3.1f),1.1f);Prop(root,"workbench",new Vector2(-7.5f,.5f),1.1f);
-            Prop(root,"rock_wide",new Vector2(-1.1f,2.2f),1.25f);Prop(root,"rock_split",new Vector2(-10,-.7f),.8f);
-            var random=new System.Random(452);for(var i=0;i<34;i++){var p=new Vector2((float)random.NextDouble()*31-16,(float)random.NextDouble()*16-8);WorldArt.Sprite("Grass","grass",root,p,.6f,WorldSorting.GroundDecoration);}
-        }
-        private static void Prop(Transform parent,string art,Vector2 position,float scale)
-        {var holder=WorldArt.Group(art,parent,position.x,position.y);WorldArt.Shadow(holder,2.1f*scale,.7f*scale);WorldArt.Sprite(art,art,holder,Vector2.zero,scale,20-Mathf.RoundToInt(position.y*10));}
     }
 }

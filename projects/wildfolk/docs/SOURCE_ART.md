@@ -108,3 +108,9 @@ III 원본 아트: tools/generate_tier_three_art.py(Pillow). 기존 Steel/Lanter
 `tools/InventoryUiArtGenerator.cs`와 `tools/generate_inventory_phase4c_art.ps1`가 Inventory용 panel, rail, button, slot, selected-slot의 절제된 flat 2D 표면을 결정적으로 생성한다. 기존 Lowfire 월드 배경, Item/Equipment 아이콘, 글꼴과 Unity UI 텍스트는 재사용한다. 외부 게임 스크린샷·텍스처·폰트는 프로젝트에 포함하지 않았다.
 
 `VisualArtImporter.cs`는 각 Sprite를 9-slice로 가져오며 얇은 가장자리로 모서리와 중앙을 유지한다. 해당 PNG와 편집 가능한 C# 생성 원본은 `client/Assets/Wildfolk/Art/` 및 `tools/`에 있다. 재생성 방법, 비교, 실제 Unity 캡처, 라이선스·실기기 한계는 [Inventory Phase 4C 기록](../validation/inventory-phase4c-commercial-ui-2026-11-07/README.md)을 따른다.
+
+## Home Screen Art/UI Full Remake · 2026-11-29
+
+Six separate image-generation outputs were prepared for the Home screen from the approved reference: a 1672×941 campsite background, three 9-slice/card surfaces, a 3×3 icon atlas, and a transparent Lowfire wordmark. The background is only scenery; no full-screen UI screenshot is embedded. Button wording, labels, dynamic values, and notifications remain real Unity UI content.
+
+The generated source PNGs and their SHA-256 manifest are retained in `art-source/home-screen-remake-2026-11-29/`. Unity copies are imported as Sprites by `VisualArtImporter.cs`; the long and square frames use explicit slice borders. `HomeMenuAtlasIcon.cs` displays atlas cells as independent icon sprites. No existing gameplay, inventory, crafting, or attendance-detail art was replaced. Full source mapping, image sizes, pixel review, and differences from the approved reference are documented in [the Home remake review](../validation/home-screen-remake-2026-11-29/REVIEW.md).

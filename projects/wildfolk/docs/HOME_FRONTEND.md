@@ -1,3 +1,9 @@
+## Home Screen Art/UI Full Remake · 2026-11-29
+
+The Home screen now uses a new campsite background, Lowfire wordmark, separated card and frame art, an account/economy HUD driven by current local and economy data, and the existing localized Unity buttons and routes. Empty and saved worlds use distinct primary actions. Storage, gameplay, inventory, crafting, and attendance detail scenes were not changed.
+
+The Unity scene and six generated source images are in `client/Assets/Wildfolk/Scenes/MainMenu.unity`, `client/Assets/Wildfolk/Art/home_remake_*.png`, and `art-source/home-screen-remake-2026-11-29/`. Labels remain Unity `Text`/localization content; the button art does not contain the screen or button wording. The final native-resolution review, captures, route tests, asset hashes, protected-local-state comparison, and remaining design differences are recorded in [the remake review](../validation/home-screen-remake-2026-11-29/REVIEW.md).
+
 ## Main Menu Phase 2B — A Soft Forest · 2026-11-06
 
 MainMenu H01/H02에 승인된 구현 후보 A — Soft Forest의 표면 PNG와 9-slice 규칙을 연결했다. 기존 MainMenu의 실제 Unity 캠프 배경, Lowfire 워드마크, 버튼 오브젝트와 route callback은 유지했다. H01은 저장이 검증되면 Continue를 primary로, 저장이 없으면 Start new world를 primary로 보이며 Single Player·Multiplayer·Class·Settings·Profile·Gem Store·Achievements·Attendance로 이어진다. H02는 기존 세계 교체 확인을 유지하고 취소와 새 세계 시작을 각각 보조/강조 버튼으로 표시한다.

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,8 @@ namespace Wildfolk
         public Sprite PrimaryDefault,PrimaryPressed,PrimaryDisabled;
         public Sprite SecondaryDefault,SecondarySelected,SecondaryPressed,SecondaryDisabled,DialogFrame;
         public Text SaveSummary,Status;
+        public Text PlayerNameText,PlayerLevelText,GemBalanceText,GoldBalanceText;
+        public GameObject AchievementBadge,AttendanceBadge;
         public FrontendPage Page {get;private set;}
         public bool CanContinue=>saved!=null;
         private SavedGame saved;
@@ -63,37 +66,65 @@ namespace Wildfolk
             AttendanceButton=AttendanceButton??FindMenuButton("Direct Attendance");
             SetButtonSurface(ProfileButton,false);SetButtonSurface(GemStoreButton,false);
             SetButtonSurface(AchievementButton,false);SetButtonSurface(AttendanceButton,false);
-            var label=SingleButton.GetComponentInChildren<Text>(true);var singleKey=saved==null?"home.new_action":"home.single";
+            var label=ButtonLabel(SingleButton);var singleKey=saved==null?"home.new_action":"home.single";
             var localized=label.GetComponent<LocalizedLabel>();if(localized!=null)localized.Key=singleKey;label.text=L.Text(singleKey);
             SaveSummary.text=saved==null ? L.Text("home.no_save") : L.Format("home.saved_day",Math.Floor(saved.Elapsed/Rules.Clock.CycleSeconds)+1);
             Status.text=statusKey==null ? string.Empty : L.Text(statusKey);
+            RefreshHomeHud();
             ApplyResponsiveLayout();
+        }
+        public void RefreshHomeHud()
+        {
+            var economy=GetComponent<EconomyScreen>();
+            var culture=CultureInfo.GetCultureInfo(L.Language=="ko"?"ko-KR":"en-US");
+            var classId=saved?.Player?.SessionClass;
+            try{if(string.IsNullOrEmpty(classId))classId=ClassProfiles.Local.Selected;}catch{classId="survivor";}
+            if(string.IsNullOrEmpty(classId)||!L.Has("journal.role."+classId))classId="survivor";
+            if(PlayerNameText!=null)PlayerNameText.text=L.Text("journal.role."+classId);
+            if(PlayerLevelText!=null)PlayerLevelText.text=L.Format("ui.hud.level",saved?.Player?.Growth?.Level??1);
+            if(GemBalanceText!=null)
+            {
+                int? balance=economy==null?null:economy.CachedGemBalance;
+                GemBalanceText.text=balance.HasValue?balance.Value.ToString("N0",culture):"—";
+            }
+            if(GoldBalanceText!=null)GoldBalanceText.text=saved?.Player==null?"—":saved.Player.Gold.ToString("N0",culture);
+            if(AchievementBadge!=null)AchievementBadge.SetActive(economy?.HasClaimableAchievements==true);
+            if(AttendanceBadge!=null)AttendanceBadge.SetActive(economy?.HasAvailableAttendance==true);
         }
         public void SetButtonSurface(Button button,bool primary,bool selected=false)
         {
             if(button==null)return;
-            var surface=button.GetComponent<Image>();if(surface==null)return;
+            var surface=button.transform.Find("Card Frame")?.GetComponent<Image>()??button.GetComponent<Image>();if(surface==null)return;
+            var hero=button==ContinueButton||button==SingleButton||button==MultiplayerButton;
             surface.type=Image.Type.Sliced;surface.raycastTarget=true;surface.color=Color.white;
-            var normal=primary?PrimaryDefault:SecondaryDefault;
+            var normal=hero?PrimaryDefault:SecondaryDefault;
             if(normal!=null)surface.sprite=normal;
-            button.targetGraphic=surface;button.transition=Selectable.Transition.SpriteSwap;
-            var state=button.spriteState;
-            state.highlightedSprite=primary?PrimaryDefault:SecondarySelected;
-            state.selectedSprite=selected?SecondarySelected:primary?PrimaryDefault:SecondarySelected;
-            state.pressedSprite=primary?PrimaryPressed:SecondaryPressed;
-            state.disabledSprite=primary?PrimaryDisabled:SecondaryDisabled;
-            button.spriteState=state;
-            var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=Color.white;
-            colors.selectedColor=Color.white;colors.pressedColor=Color.white;colors.disabledColor=Color.white;
-            colors.colorMultiplier=1;colors.fadeDuration=0;button.colors=colors;
+            button.targetGraphic=surface;button.transition=Selectable.Transition.ColorTint;
+            var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.14f,1.08f,.88f,1);
+            colors.selectedColor=new Color(1.08f,1.02f,.82f,1);colors.pressedColor=new Color(.78f,.61f,.39f,1);colors.disabledColor=new Color(.48f,.47f,.41f,1);
+            colors.colorMultiplier=1;colors.fadeDuration=.08f;button.colors=colors;
+            var cardArt=button.transform.Find("Card Art")?.GetComponent<RawImage>();
+            if(cardArt!=null)
+            {
+                cardArt.gameObject.SetActive(hero);
+                if(!hero)return;
+                var index=button==ContinueButton?0:button==SingleButton?1:button==MultiplayerButton?2:
+                    button==GemStoreButton?0:button==AttendanceButton?2:1;
+                var rect=(RectTransform)button.transform;var size=rect.rect.size;
+                var ratio=size.y>0?size.x/size.y:1f;var height=ratio>1?Mathf.Clamp01(1f/ratio):1f;
+                var center=index==0?.30f:index==1?.43f:.50f;var y=Mathf.Clamp(center-height*.5f,0,1-height);
+                cardArt.uvRect=new Rect(index/3f,y,1f/3f,height);
+            }
         }
-        public void RefreshMenuLayout(){lastScreenWidth=-1;lastScreenHeight=-1;ApplyResponsiveLayout();}
+        public void RefreshMenuLayout(){Canvas.ForceUpdateCanvases();lastScreenWidth=-1;lastScreenHeight=-1;ApplyResponsiveLayout();}
         private Button FindMenuButton(string name)
         {
             if(Menu==null)return null;
             var t=Menu.transform.Find("Field Journal/"+name)??Menu.transform.Find("Camp Records/"+name);
             return t==null?null:t.GetComponent<Button>();
         }
+        private static Text ButtonLabel(Button button)
+        {if(button==null)return null;var label=button.transform.Find("Label");return label!=null?label.GetComponent<Text>():button.GetComponentInChildren<Text>(true);}
         private void ApplyResponsiveLayout()
         {
             if(Menu==null||ContinueButton==null||SingleButton==null||MultiplayerButton==null)return;
@@ -101,71 +132,75 @@ namespace Wildfolk
             if(action==null)return;
             var records=Menu.transform.Find("Camp Records") as RectTransform;
             var compact=Screen.width<1000;
-            SetContainer(action,compact?new Vector2(.51f,.045f):new Vector2(.51f,.11f),compact?new Vector2(.985f,.955f):new Vector2(.985f,.89f));
-            if(records!=null)
-                SetContainer(records,compact?new Vector2(.51f,.045f):new Vector2(.04f,.035f),compact?new Vector2(.985f,.955f):new Vector2(.49f,.19f));
-            var w=action.rect.width;var h=action.rect.height;
-            if(w<1||h<1)return;
-            var gap=compact?Mathf.Clamp(h*.04f,30,36):Mathf.Clamp(h*.02f,16,24);
-            var headerH=compact?58f:56f;
-            var headerGap=compact?32f:12f;
-            var primaryH=compact?Mathf.Clamp(h*.14f,140,150):Mathf.Clamp(h*.13f,112,128);
-            var rowH=compact?Mathf.Clamp(h*.16f,142,152):Mathf.Clamp(h*.11f,88,108);
-            var utilityH=compact?Mathf.Clamp(h*.16f,142,152):Mathf.Clamp(h*.10f,82,100);
-            var footerH=compact?Mathf.Clamp(h*.24f,202,220):0f;
-            var top=h*.5f-headerH-headerGap;
-            var title=action.Find("Menu Title")?.GetComponent<Text>();
-            if(title!=null)
-            {
-                var rect=title.rectTransform;rect.anchorMin=rect.anchorMax=new Vector2(.5f,1f);rect.pivot=new Vector2(.5f,1f);
-                rect.anchoredPosition=new Vector2(0,-12);rect.sizeDelta=new Vector2(w*.92f,headerH);
-                title.alignment=TextAnchor.MiddleLeft;title.fontSize=compact?52:34;title.resizeTextForBestFit=true;
-                title.resizeTextMinSize=compact?40:26;title.resizeTextMaxSize=compact?52:34;
-            }
+            SetBounds(action,new Vector2(.465f,.125f),new Vector2(.985f,.815f));
+            if(records!=null)SetBounds(records,new Vector2(.035f,.035f),new Vector2(.435f,.235f));
+            var brand=Menu.transform.Find("Lowfire") as RectTransform;
+            if(brand!=null)SetBounds(brand,new Vector2(.025f,.665f),new Vector2(.405f,.935f));
+            var hud=Menu.transform.Find("Home Status HUD") as RectTransform;
+            if(hud!=null)SetBounds(hud,new Vector2(.455f,compact?.80f:.84f),new Vector2(.985f,.98f));
+            Canvas.ForceUpdateCanvases();
+            SetHudRow(PlayerNameText,new Vector2(.31f,.55f),new Vector2(.97f,.97f));
+            SetHudRow(PlayerLevelText,new Vector2(.31f,.04f),new Vector2(.97f,.43f));
+            SetHudFont(PlayerNameText,compact?42:32);SetHudFont(PlayerLevelText,compact?35:25);
+            SetHudFont(GemBalanceText,compact?36:29);SetHudFont(GoldBalanceText,compact?36:29);
+            var title=action.Find("Menu Title");if(title!=null)title.gameObject.SetActive(false);
             if(Status!=null)
             {
-                var rect=Status.rectTransform;rect.anchorMin=rect.anchorMax=new Vector2(.5f,1f);rect.pivot=new Vector2(.5f,1f);
-                rect.anchoredPosition=new Vector2(0,-headerH-4);rect.sizeDelta=new Vector2(w*.92f,42);
-                Status.alignment=TextAnchor.MiddleLeft;Status.fontSize=compact?30:24;Status.resizeTextForBestFit=true;
-                Status.resizeTextMinSize=compact?24:20;Status.resizeTextMaxSize=compact?30:24;
+                var rect=Status.rectTransform;rect.anchorMin=new Vector2(.04f,.295f);rect.anchorMax=new Vector2(.96f,.35f);rect.offsetMin=rect.offsetMax=Vector2.zero;
+                Status.alignment=TextAnchor.MiddleCenter;Status.fontSize=compact?32:24;Status.resizeTextForBestFit=true;
+                Status.resizeTextMinSize=compact?26:20;Status.resizeTextMaxSize=compact?32:24;
             }
-            var y=top-primaryH*.5f;var primary=CanContinue?ContinueButton:SingleButton;
-            Place(primary,0,y,w,primaryH);ArrangePrimaryButton(primary,w,compact?56:50,compact?52:40);
-            top-=primaryH+(compact?20:gap);
-            y=top-rowH*.5f;
+            var primary=CanContinue?ContinueButton:SingleButton;
+            SetBounds((RectTransform)primary.transform,new Vector2(.015f,.65f),new Vector2(.985f,.98f));
+            Canvas.ForceUpdateCanvases();
+            ArrangePrimaryButton(primary,((RectTransform)primary.transform).rect.width,compact?76:96,compact?56:60);
             if(CanContinue)
             {
-                var half=(w-gap)*.5f;
-                Place(SingleButton,-(half+gap)*.5f,y,half,rowH);ArrangeButton(SingleButton,half,compact?44:42,compact?42:34);
-                Place(MultiplayerButton,(half+gap)*.5f,y,half,rowH);ArrangeButton(MultiplayerButton,half,compact?44:42,compact?42:34);
+                SetBounds((RectTransform)SingleButton.transform,new Vector2(.015f,.36f),new Vector2(.49f,.62f));
+                SetBounds((RectTransform)MultiplayerButton.transform,new Vector2(.51f,.36f),new Vector2(.985f,.62f));
+                Canvas.ForceUpdateCanvases();
+                ArrangeStackedButton(SingleButton,compact?56:90,compact?46:34);
+                ArrangeStackedButton(MultiplayerButton,compact?56:90,compact?46:34);
             }
-            else{Place(MultiplayerButton,0,y,w,rowH);ArrangeButton(MultiplayerButton,w,compact?44:42,compact?42:34);}
-            top-=rowH+(compact?16:gap);var third=(w-gap*2)/3f;y=top-utilityH*.5f;
-            Place(ClassButton,-third-gap,y,third,utilityH);ArrangeButton(ClassButton,third,compact?36:30,compact?36:28);
-            Place(SettingsButton,0,y,third,utilityH);ArrangeButton(SettingsButton,third,compact?36:30,compact?36:28);
+            else
+            {
+                SetBounds((RectTransform)MultiplayerButton.transform,new Vector2(.015f,.36f),new Vector2(.985f,.62f));
+                Canvas.ForceUpdateCanvases();
+                ArrangeStackedButton(MultiplayerButton,compact?56:90,compact?46:34);
+            }
+            var classButton=ClassButton;
             var profile=ProfileButton??FindMenuButton("Account Entry");ProfileButton=profile;
-            Place(profile,third+gap,y,third,utilityH);ArrangeButton(profile,third,compact?36:30,compact?36:28);
+            if(classButton!=null)SetBounds((RectTransform)classButton.transform,new Vector2(.015f,.02f),new Vector2(.325f,.275f));
+            if(SettingsButton!=null)SetBounds((RectTransform)SettingsButton.transform,new Vector2(.345f,.02f),new Vector2(.655f,.275f));
+            if(profile!=null)SetBounds((RectTransform)profile.transform,new Vector2(.675f,.02f),new Vector2(.985f,.275f));
+            Canvas.ForceUpdateCanvases();
+            ArrangeButton(classButton,classButton==null?0:((RectTransform)classButton.transform).rect.width,compact?48:56,compact?42:30);
+            ArrangeButton(SettingsButton,SettingsButton==null?0:((RectTransform)SettingsButton.transform).rect.width,compact?48:56,compact?42:30);
+            ArrangeButton(profile,profile==null?0:((RectTransform)profile.transform).rect.width,compact?48:56,compact?42:30);
             var store=GemStoreButton??FindMenuButton("Gem Balance");GemStoreButton=store;
             var achievements=AchievementButton??FindMenuButton("Direct Achievements");AchievementButton=achievements;
             var attendance=AttendanceButton??FindMenuButton("Direct Attendance");AttendanceButton=attendance;
-            if(compact)
+            if(records!=null)
             {
-                top-=utilityH+68f;y=top-footerH*.5f;
-                Place(store,-third-gap,y,third,footerH);ArrangeFooterButton(store,third,footerH,52,34);
-                Place(achievements,0,y,third,footerH);ArrangeFooterButton(achievements,third,footerH,52,34);
-                Place(attendance,third+gap,y,third,footerH);ArrangeFooterButton(attendance,third,footerH,52,34);
+                var gap=compact?12:20;var width=(records.rect.width-gap*2)/3f;var height=records.rect.height*.88f;
+                Place(store,-width-gap,0,width,height);Place(achievements,0,0,width,height);Place(attendance,width+gap,0,width,height);
+                ArrangeFooterButton(store,width,height,compact?66:56,compact?44:30);
+                ArrangeFooterButton(achievements,width,height,compact?66:56,compact?44:30);
+                ArrangeFooterButton(attendance,width,height,compact?66:56,compact?44:30);
+                PlaceBadge(AchievementBadge,achievements);PlaceBadge(AttendanceBadge,attendance);
             }
-            else if(records!=null)
-            {
-                var footerWidth=records.rect.width;var footerHeight=Mathf.Clamp(records.rect.height*.70f,88,118);
-                var footerGap=Mathf.Clamp(footerWidth*.02f,16,24);var footerThird=(footerWidth-footerGap*2)/3f;
-                Place(store,-footerThird-footerGap,0,footerThird,footerHeight);ArrangeFooterButton(store,footerThird,footerHeight,38,24);
-                Place(achievements,0,0,footerThird,footerHeight);ArrangeFooterButton(achievements,footerThird,footerHeight,38,24);
-                Place(attendance,footerThird+footerGap,0,footerThird,footerHeight);ArrangeFooterButton(attendance,footerThird,footerHeight,38,24);
-            }
+            SetButtonSurface(ContinueButton,true);SetButtonSurface(SingleButton,!CanContinue);SetButtonSurface(MultiplayerButton,false);
+            SetButtonSurface(ClassButton,false);SetButtonSurface(SettingsButton,false);SetButtonSurface(profile,false);
+            SetButtonSurface(store,false);SetButtonSurface(achievements,false);SetButtonSurface(attendance,false);
         }
-        private void SetContainer(RectTransform rect,Vector2 min,Vector2 max)
-        {rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;rect.pivot=Vector2.one*.5f;}
+        private static void SetBounds(RectTransform rect,Vector2 min,Vector2 max)
+        {if(rect==null)return;rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;rect.pivot=Vector2.one*.5f;}
+        private static void SetHudFont(Text label,int size)
+        {if(label==null)return;label.fontSize=size;label.resizeTextForBestFit=true;label.resizeTextMinSize=Mathf.Max(18,size-7);label.resizeTextMaxSize=size;}
+        private static void SetHudRow(Text label,Vector2 min,Vector2 max)
+        {if(label==null)return;var rect=label.rectTransform;rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;}
+        private static void PlaceBadge(GameObject badge,Button owner)
+        {if(badge==null||owner==null)return;var rect=badge.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=new Vector2(.83f,.84f);rect.pivot=Vector2.one*.5f;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=Vector2.one*32;badge.transform.SetAsLastSibling();}
         private static void Place(Selectable item,float x,float y,float width,float height)
         {if(item!=null)Place((RectTransform)item.transform,x,y,width,height);}
         private static void Place(RectTransform rect,float x,float y,float width,float height)
@@ -179,12 +214,26 @@ namespace Wildfolk
                 var iconRect=icon as RectTransform;if(iconRect!=null){iconRect.anchorMin=iconRect.anchorMax=Vector2.one*.5f;iconRect.pivot=Vector2.one*.5f;iconRect.anchoredPosition=new Vector2(-width*.5f+iconSize*.5f+16,0);iconRect.sizeDelta=Vector2.one*iconSize;}
                 var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=new Color32(244,238,211,255);}
             }
-            var label=button.GetComponentInChildren<Text>(true);if(label==null)return;
+            var label=ButtonLabel(button);if(label==null)return;
             var rect=label.rectTransform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.pivot=Vector2.one*.5f;
             rect.offsetMin=new Vector2(iconSize+30,4);rect.offsetMax=new Vector2(-12,-4);
             label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=Mathf.Max(20,fontSize-6);label.resizeTextMaxSize=fontSize;
             label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+        }
+        private static void ArrangeStackedButton(Button button,float iconSize,int fontSize)
+        {
+            if(button==null)return;
+            var icon=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
+            if(icon!=null)
+            {
+                var rect=icon as RectTransform;if(rect!=null){rect.anchorMin=rect.anchorMax=new Vector2(.5f,.66f);rect.pivot=Vector2.one*.5f;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=Vector2.one*iconSize;}
+                var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=Color.white;}
+            }
+            var label=ButtonLabel(button);if(label==null)return;
+            var rectLabel=label.rectTransform;rectLabel.anchorMin=new Vector2(.04f,.18f);rectLabel.anchorMax=new Vector2(.96f,.58f);rectLabel.offsetMin=rectLabel.offsetMax=Vector2.zero;
+            label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(255,244,215,255);label.fontSize=fontSize;label.resizeTextForBestFit=true;
+            label.resizeTextMinSize=Mathf.Max(22,fontSize-4);label.resizeTextMaxSize=fontSize;label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
         }
         private void ArrangePrimaryButton(Button button,float width,float iconSize,int fontSize)
         {
@@ -195,9 +244,9 @@ namespace Wildfolk
                 var iconRect=icon as RectTransform;if(iconRect!=null){iconRect.anchorMin=iconRect.anchorMax=Vector2.one*.5f;iconRect.pivot=Vector2.one*.5f;iconRect.anchoredPosition=new Vector2(-width*.5f+iconSize*.5f+18,0);iconRect.sizeDelta=Vector2.one*iconSize;}
                 var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=new Color32(244,238,211,255);}
             }
-            var label=button.GetComponentInChildren<Text>(true);if(label!=null)
+            var label=ButtonLabel(button);if(label!=null)
             {
-                var rect=label.rectTransform;rect.anchorMin=new Vector2(0,.43f);rect.anchorMax=Vector2.one;rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,-2);
+                var rect=label.rectTransform;rect.anchorMin=new Vector2(0,.59f);rect.anchorMax=new Vector2(1,.93f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,-2);
                 label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
                 label.resizeTextForBestFit=true;label.resizeTextMinSize=fontSize-8;label.resizeTextMaxSize=fontSize;
                 label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
@@ -205,12 +254,12 @@ namespace Wildfolk
             if(SaveSummary!=null)
             {
                 if(SaveSummary.transform.parent!=button.transform)SaveSummary.transform.SetParent(button.transform,false);
-                var rect=SaveSummary.rectTransform;rect.anchorMin=Vector2.zero;rect.anchorMax=new Vector2(1,.46f);rect.offsetMin=new Vector2(iconSize+28,2);rect.offsetMax=new Vector2(-16,0);
+                var rect=SaveSummary.rectTransform;rect.anchorMin=new Vector2(0,.10f);rect.anchorMax=new Vector2(1,.44f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
                 SaveSummary.fontSize=compactFontSize(fontSize);SaveSummary.resizeTextForBestFit=true;SaveSummary.resizeTextMinSize=SaveSummary.fontSize-6;SaveSummary.resizeTextMaxSize=SaveSummary.fontSize;
                 SaveSummary.alignment=TextAnchor.MiddleCenter;SaveSummary.horizontalOverflow=HorizontalWrapMode.Overflow;SaveSummary.verticalOverflow=VerticalWrapMode.Truncate;SaveSummary.raycastTarget=false;
             }
         }
-        private static int compactFontSize(int primaryFontSize)=>primaryFontSize>40?28:24;
+        private static int compactFontSize(int primaryFontSize)=>primaryFontSize>40?38:24;
         private static void ArrangeFooterButton(Button button,float width,float height,float iconSize,int fontSize)
         {
             if(button==null)return;
@@ -220,8 +269,8 @@ namespace Wildfolk
                 var iconRect=icon as RectTransform;if(iconRect!=null){iconRect.anchorMin=iconRect.anchorMax=new Vector2(.5f,.68f);iconRect.pivot=Vector2.one*.5f;iconRect.anchoredPosition=Vector2.zero;iconRect.sizeDelta=Vector2.one*iconSize;}
                 var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=new Color32(244,238,211,255);}
             }
-            var label=button.GetComponentInChildren<Text>(true);if(label==null)return;
-            var rect=label.rectTransform;rect.anchorMin=new Vector2(.04f,0);rect.anchorMax=new Vector2(.96f,.40f);rect.offsetMin=new Vector2(2,1);rect.offsetMax=new Vector2(-2,0);
+            var label=ButtonLabel(button);if(label==null)return;
+            var rect=label.rectTransform;rect.anchorMin=new Vector2(.04f,.23f);rect.anchorMax=new Vector2(.96f,.55f);rect.offsetMin=new Vector2(2,0);rect.offsetMax=new Vector2(-2,0);
             label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=fontSize-6;label.resizeTextMaxSize=fontSize;
             label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
