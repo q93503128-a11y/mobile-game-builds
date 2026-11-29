@@ -96,6 +96,7 @@ The Unity Test Runner updated `C:\Users\skanya\AppData\LocalLow\DefaultCompany\L
 
 ## Commit and work time
 
-- Implementation commit: **to be recorded after commit**.
-- Start marker: protection snapshot at **2026-11-29 10:49:02 KST**.
-- End time and elapsed duration: **to be recorded after push**.
+- Implementation commit pushed to `main`: **ec427608baf4b9c5a12388bb99cca3a08e010b98**.
+- Work start (protection snapshot): **2026-11-29 10:49:02 KST**.
+- Work end (final QA and implementation push): **2026-11-29 13:36:09 KST**.
+- Elapsed: **02:47:06**.
