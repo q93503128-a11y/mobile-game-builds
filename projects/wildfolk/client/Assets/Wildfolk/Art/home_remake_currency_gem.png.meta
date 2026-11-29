@@ -1,0 +1,546 @@
+fileFormatVersion: 2
+guid: 74b3009b87ef2544f96db0307125d0f5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8205677811722793843
+    second: home_remake_currency_gem_0
+  - first:
+      213: -8905241364415548473
+    second: home_remake_currency_gem_1
+  - first:
+      213: -3357349608437022201
+    second: home_remake_currency_gem_2
+  - first:
+      213: 1685951982730527307
+    second: home_remake_currency_gem_3
+  - first:
+      213: -2115808369478402489
+    second: home_remake_currency_gem_4
+  - first:
+      213: -6895235673459363639
+    second: home_remake_currency_gem_5
+  - first:
+      213: -1453134459494303739
+    second: home_remake_currency_gem_6
+  - first:
+      213: -3889596336238848002
+    second: home_remake_currency_gem_7
+  - first:
+      213: 1993258005172966123
+    second: home_remake_currency_gem_8
+  - first:
+      213: -2861122846261956118
+    second: home_remake_currency_gem_9
+  - first:
+      213: 5281775145532425087
+    second: home_remake_currency_gem_10
+  - first:
+      213: -367061156120236383
+    second: home_remake_currency_gem_11
+  - first:
+      213: -6374623146288568847
+    second: home_remake_currency_gem_12
+  - first:
+      213: -5299410898279855675
+    second: home_remake_currency_gem_13
+  - first:
+      213: 7159099316012230210
+    second: home_remake_currency_gem_14
+  - first:
+      213: 8131876785057748612
+    second: home_remake_currency_gem_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 300
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: home_remake_currency_gem_0
+      rect:
+        serializedVersion: 2
+        x: 647
+        y: 1173
+        width: 116
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8c45fa71839f1e80800000000000000
+      internalID: -8205677811722793843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_1
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 18
+        width: 1163
+        height: 1148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c375ea392a3a6480800000000000000
+      internalID: -8905241364415548473
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_2
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 933
+        width: 38
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7028052b15c4861d0800000000000000
+      internalID: -3357349608437022201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_3
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 513
+        width: 28
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b42c40f4564b56710800000000000000
+      internalID: 1685951982730527307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_4
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 517
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74ef07c7f7323a2e0800000000000000
+      internalID: -2115808369478402489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_5
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 491
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c07ad000b33f40a0800000000000000
+      internalID: -6895235673459363639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_6
+      rect:
+        serializedVersion: 2
+        x: 107
+        y: 499
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50876fa78ed65dbe0800000000000000
+      internalID: -1453134459494303739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_7
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 489
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef792da7db0650ac0800000000000000
+      internalID: -3889596336238848002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_8
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 482
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be2d900589979ab10800000000000000
+      internalID: 1993258005172966123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_9
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 485
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae13dc12eef3b48d0800000000000000
+      internalID: -2861122846261956118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_10
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 150
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7382f4c282ac4940800000000000000
+      internalID: 5281775145532425087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_11
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 107
+        width: 13
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1aeeb92c2dfe7eaf0800000000000000
+      internalID: -367061156120236383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_12
+      rect:
+        serializedVersion: 2
+        x: 723
+        y: 85
+        width: 28
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f5ac7cc50ac887a0800000000000000
+      internalID: -6374623146288568847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_13
+      rect:
+        serializedVersion: 2
+        x: 744
+        y: 100
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c902319dd5b476b0800000000000000
+      internalID: -5299410898279855675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_14
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 15
+        width: 7
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 246a6aab5ea3a5360800000000000000
+      internalID: 7159099316012230210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: home_remake_currency_gem_15
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 0
+        width: 18
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 486dc9af9da3ad070800000000000000
+      internalID: 8131876785057748612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      home_remake_currency_gem_0: -8205677811722793843
+      home_remake_currency_gem_1: -8905241364415548473
+      home_remake_currency_gem_10: 5281775145532425087
+      home_remake_currency_gem_11: -367061156120236383
+      home_remake_currency_gem_12: -6374623146288568847
+      home_remake_currency_gem_13: -5299410898279855675
+      home_remake_currency_gem_14: 7159099316012230210
+      home_remake_currency_gem_15: 8131876785057748612
+      home_remake_currency_gem_2: -3357349608437022201
+      home_remake_currency_gem_3: 1685951982730527307
+      home_remake_currency_gem_4: -2115808369478402489
+      home_remake_currency_gem_5: -6895235673459363639
+      home_remake_currency_gem_6: -1453134459494303739
+      home_remake_currency_gem_7: -3889596336238848002
+      home_remake_currency_gem_8: 1993258005172966123
+      home_remake_currency_gem_9: -2861122846261956118
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

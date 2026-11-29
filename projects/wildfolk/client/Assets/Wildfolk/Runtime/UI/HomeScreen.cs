@@ -60,7 +60,7 @@ namespace Wildfolk
             SetButtonSurface(MultiplayerButton,false);
             SetButtonSurface(SettingsButton,false);
             SetButtonSurface(ClassButton,false);
-            ProfileButton=ProfileButton??FindMenuButton("Account Entry");
+            ProfileButton=ProfileButton??FindProfilePanelButton();
             GemStoreButton=GemStoreButton??FindMenuButton("Gem Balance");
             AchievementButton=AchievementButton??FindMenuButton("Direct Achievements");
             AttendanceButton=AttendanceButton??FindMenuButton("Direct Attendance");
@@ -94,16 +94,21 @@ namespace Wildfolk
         public void SetButtonSurface(Button button,bool primary,bool selected=false)
         {
             if(button==null)return;
-            var surface=button.transform.Find("Card Frame")?.GetComponent<Image>()??button.GetComponent<Image>();if(surface==null)return;
+            var cardFrame=button.transform.Find("Card Frame")?.GetComponent<Image>();
+            var panelFrame=button.transform.Find("Wood Frame")?.GetComponent<Image>();
+            var iconTransform=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
+            var icon=iconTransform!=null?iconTransform.GetComponent<Image>():null;
+            var surface=cardFrame!=null&&cardFrame.enabled?cardFrame:panelFrame??icon??button.GetComponent<Image>();if(surface==null)return;
             var hero=button==ContinueButton||button==SingleButton||button==MultiplayerButton;
-            surface.type=Image.Type.Sliced;surface.raycastTarget=true;surface.color=Color.white;
+            if(surface==cardFrame||surface==panelFrame)surface.type=Image.Type.Sliced;
+            surface.raycastTarget=true;surface.color=Color.white;
             var normal=hero?PrimaryDefault:SecondaryDefault;
-            if(normal!=null)surface.sprite=normal;
+            if(cardFrame!=null&&surface==cardFrame&&normal!=null)surface.sprite=normal;
             button.targetGraphic=surface;button.transition=Selectable.Transition.ColorTint;
             var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.14f,1.08f,.88f,1);
-            colors.selectedColor=new Color(1.08f,1.02f,.82f,1);colors.pressedColor=new Color(.78f,.61f,.39f,1);colors.disabledColor=new Color(.48f,.47f,.41f,1);
+            colors.selectedColor=new Color(1.08f,1.02f,.82f,1);colors.pressedColor=new Color(.78f,.61f,.39f,1);colors.disabledColor=new Color(.34f,.33f,.30f,1);
             colors.colorMultiplier=1;colors.fadeDuration=.08f;button.colors=colors;
-            var cardArt=button.transform.Find("Card Art")?.GetComponent<RawImage>();
+            var cardArt=(button.transform.Find("Card Art")??button.transform.Find("Card Art Mask/Card Art"))?.GetComponent<RawImage>();
             if(cardArt!=null)
             {
                 cardArt.gameObject.SetActive(hero);
@@ -123,6 +128,8 @@ namespace Wildfolk
             var t=Menu.transform.Find("Field Journal/"+name)??Menu.transform.Find("Camp Records/"+name);
             return t==null?null:t.GetComponent<Button>();
         }
+        private Button FindProfilePanelButton()
+        {return Menu==null?null:Menu.transform.Find("Home Status HUD/Survivor Panel")?.GetComponent<Button>();}
         private static Text ButtonLabel(Button button)
         {if(button==null)return null;var label=button.transform.Find("Label");return label!=null?label.GetComponent<Text>():button.GetComponentInChildren<Text>(true);}
         private void ApplyResponsiveLayout()
@@ -139,10 +146,10 @@ namespace Wildfolk
             var hud=Menu.transform.Find("Home Status HUD") as RectTransform;
             if(hud!=null)SetBounds(hud,new Vector2(.455f,compact?.80f:.84f),new Vector2(.985f,.98f));
             Canvas.ForceUpdateCanvases();
-            SetHudRow(PlayerNameText,new Vector2(.31f,.55f),new Vector2(.97f,.97f));
-            SetHudRow(PlayerLevelText,new Vector2(.31f,.04f),new Vector2(.97f,.43f));
-            SetHudFont(PlayerNameText,compact?42:32);SetHudFont(PlayerLevelText,compact?35:25);
-            SetHudFont(GemBalanceText,compact?36:29);SetHudFont(GoldBalanceText,compact?36:29);
+            SetHudRow(PlayerNameText,new Vector2(.31f,.50f),new Vector2(.97f,.83f));
+            SetHudRow(PlayerLevelText,new Vector2(.31f,.17f),new Vector2(.97f,.47f));
+            SetHudFont(PlayerNameText,compact?38:34);SetHudFont(PlayerLevelText,compact?32:27);
+            SetHudFont(GemBalanceText,compact?34:30);SetHudFont(GoldBalanceText,compact?34:30);
             var title=action.Find("Menu Title");if(title!=null)title.gameObject.SetActive(false);
             if(Status!=null)
             {
@@ -169,14 +176,12 @@ namespace Wildfolk
                 ArrangeStackedButton(MultiplayerButton,compact?56:90,compact?46:34);
             }
             var classButton=ClassButton;
-            var profile=ProfileButton??FindMenuButton("Account Entry");ProfileButton=profile;
-            if(classButton!=null)SetBounds((RectTransform)classButton.transform,new Vector2(.015f,.02f),new Vector2(.325f,.275f));
-            if(SettingsButton!=null)SetBounds((RectTransform)SettingsButton.transform,new Vector2(.345f,.02f),new Vector2(.655f,.275f));
-            if(profile!=null)SetBounds((RectTransform)profile.transform,new Vector2(.675f,.02f),new Vector2(.985f,.275f));
+            ProfileButton=ProfileButton??FindProfilePanelButton();
+            if(classButton!=null)SetBounds((RectTransform)classButton.transform,new Vector2(.055f,.02f),new Vector2(.485f,.275f));
+            if(SettingsButton!=null)SetBounds((RectTransform)SettingsButton.transform,new Vector2(.515f,.02f),new Vector2(.945f,.275f));
             Canvas.ForceUpdateCanvases();
-            ArrangeButton(classButton,classButton==null?0:((RectTransform)classButton.transform).rect.width,compact?48:56,compact?42:30);
-            ArrangeButton(SettingsButton,SettingsButton==null?0:((RectTransform)SettingsButton.transform).rect.width,compact?48:56,compact?42:30);
-            ArrangeButton(profile,profile==null?0:((RectTransform)profile.transform).rect.width,compact?48:56,compact?42:30);
+            ArrangeButton(classButton,classButton==null?0:((RectTransform)classButton.transform).rect.width,compact?60:56,compact?38:30);
+            ArrangeButton(SettingsButton,SettingsButton==null?0:((RectTransform)SettingsButton.transform).rect.width,compact?60:56,compact?38:30);
             var store=GemStoreButton??FindMenuButton("Gem Balance");GemStoreButton=store;
             var achievements=AchievementButton??FindMenuButton("Direct Achievements");AchievementButton=achievements;
             var attendance=AttendanceButton??FindMenuButton("Direct Attendance");AttendanceButton=attendance;
@@ -184,13 +189,13 @@ namespace Wildfolk
             {
                 var gap=compact?12:20;var width=(records.rect.width-gap*2)/3f;var height=records.rect.height*.88f;
                 Place(store,-width-gap,0,width,height);Place(achievements,0,0,width,height);Place(attendance,width+gap,0,width,height);
-                ArrangeFooterButton(store,width,height,compact?66:56,compact?44:30);
-                ArrangeFooterButton(achievements,width,height,compact?66:56,compact?44:30);
-                ArrangeFooterButton(attendance,width,height,compact?66:56,compact?44:30);
+                ArrangeFooterButton(store,width,height,compact?72:64,compact?38:30);
+                ArrangeFooterButton(achievements,width,height,compact?72:64,compact?38:30);
+                ArrangeFooterButton(attendance,width,height,compact?72:64,compact?38:30);
                 PlaceBadge(AchievementBadge,achievements);PlaceBadge(AttendanceBadge,attendance);
             }
             SetButtonSurface(ContinueButton,true);SetButtonSurface(SingleButton,!CanContinue);SetButtonSurface(MultiplayerButton,false);
-            SetButtonSurface(ClassButton,false);SetButtonSurface(SettingsButton,false);SetButtonSurface(profile,false);
+            SetButtonSurface(ClassButton,false);SetButtonSurface(SettingsButton,false);SetButtonSurface(ProfileButton,false);
             SetButtonSurface(store,false);SetButtonSurface(achievements,false);SetButtonSurface(attendance,false);
         }
         private static void SetBounds(RectTransform rect,Vector2 min,Vector2 max)
@@ -219,7 +224,7 @@ namespace Wildfolk
             rect.offsetMin=new Vector2(iconSize+30,4);rect.offsetMax=new Vector2(-12,-4);
             label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=Mathf.Max(20,fontSize-6);label.resizeTextMaxSize=fontSize;
-            label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
         }
         private static void ArrangeStackedButton(Button button,float iconSize,int fontSize)
         {
@@ -246,17 +251,17 @@ namespace Wildfolk
             }
             var label=ButtonLabel(button);if(label!=null)
             {
-                var rect=label.rectTransform;rect.anchorMin=new Vector2(0,.59f);rect.anchorMax=new Vector2(1,.93f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,-2);
+                var rect=label.rectTransform;rect.anchorMin=new Vector2(0,.48f);rect.anchorMax=new Vector2(1,.80f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
                 label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
                 label.resizeTextForBestFit=true;label.resizeTextMinSize=fontSize-8;label.resizeTextMaxSize=fontSize;
-                label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+                label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
             }
             if(SaveSummary!=null)
             {
                 if(SaveSummary.transform.parent!=button.transform)SaveSummary.transform.SetParent(button.transform,false);
-                var rect=SaveSummary.rectTransform;rect.anchorMin=new Vector2(0,.10f);rect.anchorMax=new Vector2(1,.44f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
+                var rect=SaveSummary.rectTransform;rect.anchorMin=new Vector2(0,.24f);rect.anchorMax=new Vector2(1,.48f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
                 SaveSummary.fontSize=compactFontSize(fontSize);SaveSummary.resizeTextForBestFit=true;SaveSummary.resizeTextMinSize=SaveSummary.fontSize-6;SaveSummary.resizeTextMaxSize=SaveSummary.fontSize;
-                SaveSummary.alignment=TextAnchor.MiddleCenter;SaveSummary.horizontalOverflow=HorizontalWrapMode.Overflow;SaveSummary.verticalOverflow=VerticalWrapMode.Truncate;SaveSummary.raycastTarget=false;
+                SaveSummary.alignment=TextAnchor.MiddleCenter;SaveSummary.horizontalOverflow=HorizontalWrapMode.Wrap;SaveSummary.verticalOverflow=VerticalWrapMode.Truncate;SaveSummary.raycastTarget=false;
             }
         }
         private static int compactFontSize(int primaryFontSize)=>primaryFontSize>40?38:24;
@@ -270,10 +275,10 @@ namespace Wildfolk
                 var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=new Color32(244,238,211,255);}
             }
             var label=ButtonLabel(button);if(label==null)return;
-            var rect=label.rectTransform;rect.anchorMin=new Vector2(.04f,.23f);rect.anchorMax=new Vector2(.96f,.55f);rect.offsetMin=new Vector2(2,0);rect.offsetMax=new Vector2(-2,0);
+            var rect=label.rectTransform;rect.anchorMin=new Vector2(.04f,.10f);rect.anchorMax=new Vector2(.96f,.40f);rect.offsetMin=new Vector2(2,0);rect.offsetMax=new Vector2(-2,0);
             label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=fontSize-6;label.resizeTextMaxSize=fontSize;
-            label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
         }
     }
 }

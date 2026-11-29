@@ -101,3 +101,9 @@ Git 마무리 시작은 20:29:03이며 그 전까지 총25분이다. EditMode는
 ## Home 소수정 / Multiplayer Foundation 1
 
 Single Player/Multiplayer/Settings의 Image는 기본 tint를 투명하게 하고 hover/focus/press 때만 낮은 농도의 강조를 준다. raycast 영역과 버튼 callback은 유지하며 Continue의 박스와 야전 수첩/배경은 바꾸지 않았다. 기존 이용 불가 페이지는 동일 수첩 재질의 Host/Join, Internet/Local Network, 참가 입력, 실제 발급 코드, Enter/Back 화면으로 대체했다. 이전 home.multi_title/body 미사용 번역 키는 제거했다. 새 UI/검수는 MULTIPLAYER_FOUNDATION.md에 기록한다.
+
+## Home UI quality pass · 2026-11-29
+
+The top profile panel is the existing profile navigation target; the duplicate footer profile entry is hidden. Runtime and editor layout now place profile name/level and primary play-card title/detail inside the visible portions of the frame art, accounting for the source PNGs' transparent margins. Hero art is clipped by alpha-derived contour masks, with a restrained tint inside the mask for text contrast. Class and Settings fills are clipped to their tile contours. Gem/Gold balance data and existing offline fallbacks are unchanged; claim badges remain driven by claimable reward state.
+
+SUIT Regular/SemiBold/Bold are bundled only for this Home typography pass under `client/Assets/Wildfolk/Resources/Fonts/SUIT/`, with the upstream OFL 1.1 notice alongside them. New Gem and Gold 2D icons are separate transparent PNGs. The Lowfire wordmark and campsite background are byte-identical to their pre-pass versions. See [Home UI quality review](../validation/home-ui-quality-2026-11-29/REVIEW.md) for source mappings, twelve saved/no-save layout captures plus pressed and disabled button-state captures, before/after references, and focused test results.

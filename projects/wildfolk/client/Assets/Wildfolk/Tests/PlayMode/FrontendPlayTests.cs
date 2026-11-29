@@ -80,8 +80,28 @@ namespace Wildfolk.Tests
             yield return pointer.Click(meta.DirectAchievementEntry.GetComponentInParent<Button>());Assert.That(meta.AchievementView.activeSelf,Is.True);meta.Back();Assert.That(Home.Menu.activeSelf,Is.True);
             yield return pointer.Click(meta.DirectAttendanceEntry.GetComponentInParent<Button>());Assert.That(meta.AttendanceView.activeSelf,Is.True);meta.Back();
             yield return pointer.Click(store.HomeEntry);Assert.That(store.View.activeSelf,Is.True);store.Close();Assert.That(Home.Menu.activeSelf,Is.True);
-            yield return pointer.Click(meta.HomeEntry.GetComponentInParent<Button>());Assert.That(meta.HubView.activeSelf,Is.True);
+            Assert.That(Home.ProfileButton,Is.SameAs(Home.Menu.transform.Find("Home Status HUD/Survivor Panel").GetComponent<Button>()));
+            Assert.That(Home.Menu.transform.Find("Field Journal/Account Entry").gameObject.activeSelf,Is.False,"The duplicate footer profile button must be removed from the visible Home UI.");
+            foreach(var button in new[]{Home.ContinueButton,Home.SingleButton,Home.MultiplayerButton,Home.ClassButton,Home.SettingsButton,Home.ProfileButton,Home.GemStoreButton,Home.AchievementButton,Home.AttendanceButton})
+            {
+                Assert.That(button.targetGraphic,Is.Not.Null,button.name+" needs a visible feedback target.");
+                Assert.That(button.transition,Is.EqualTo(Selectable.Transition.ColorTint),button.name+" must use the shared home button states.");
+                var colors=button.colors;Assert.That(colors.pressedColor,Is.Not.EqualTo(colors.normalColor),button.name+" pressed state must be visible.");
+                Assert.That(colors.disabledColor,Is.Not.EqualTo(colors.normalColor),button.name+" disabled state must be visible.");
+                if(button.gameObject.activeInHierarchy&&button.interactable)
+                {
+                    var graphic=button.targetGraphic;var originalColor=graphic.canvasRenderer.GetColor();
+                    button.interactable=false;yield return new WaitForSecondsRealtime(button.colors.fadeDuration+.03f);
+                    var disabledColor=graphic.canvasRenderer.GetColor();
+                    Assert.That(disabledColor,Is.Not.EqualTo(originalColor),button.name+" disabled tint must render on its visible target.");
+                    button.interactable=true;yield return new WaitForSecondsRealtime(button.colors.fadeDuration+.03f);
+                    Assert.That(Vector4.Distance(graphic.canvasRenderer.GetColor(),originalColor),Is.LessThan(.02f),button.name+" normal tint must return after re-enabling.");
+                }
+            }
+            yield return pointer.Click(Home.ProfileButton);Assert.That(meta.HubView.activeSelf,Is.True,"The whole top identity panel opens the existing profile and records hub.");
             yield return pointer.Click(meta.AchievementEntry.GetComponentInParent<Button>());Assert.That(meta.AchievementView.activeSelf,Is.True);meta.Back();Assert.That(meta.HubView.activeSelf,Is.True,"Records entered from Profile return to Profile");
+            yield return pointer.Click(meta.HubView.GetComponentsInChildren<Button>(true).Single(b=>b.name=="Account Settings"));
+            Assert.That(meta.Profile.View.activeSelf,Is.True,"Account settings remain reachable from the existing profile hub.");meta.Profile.Back();Assert.That(meta.HubView.activeSelf,Is.True);
             meta.CloseHub();yield return pointer.Click(Home.ClassButton);Assert.That(Home.GetComponent<ClassLobbyScreen>().View.activeSelf,Is.True);
         }
     }

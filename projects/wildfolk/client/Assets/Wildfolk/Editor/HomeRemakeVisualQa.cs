@@ -95,8 +95,10 @@ namespace Wildfolk.Editor
             }
             if(home==null||SceneFlow.IsTransitioning)throw new TimeoutException("Home scene did not become ready in the isolated profile.");
             if(home.CanContinue||home.ContinueButton.gameObject.activeSelf)throw new InvalidOperationException("Expected a clean no-save QA profile.");
+            ValidateHomeStructure(home,result);
             result.Checks.Add("PASS no-save profile hides Continue and uses the new-world primary action");
             yield return CaptureState(home,false,output,result);
+            yield return CaptureButtonFeedback(home,output,result);
 
             SceneManager.sceneLoaded+=DisableGameplaySimulation;
             home.BeginNew();
@@ -150,6 +152,7 @@ namespace Wildfolk.Editor
                 VisualGameView.Show(size.x,size.y);
                 for(var frame=0;frame<8;frame++)yield return null;
                 Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();
+                ValidateHomeLayout(home,locale,size);
                 if(!saved&&locale=="ko"&&size==Sizes[0])DumpPrimaryText(home);
                 if(Screen.width!=size.x||Screen.height!=size.y)
                     throw new InvalidOperationException("Game View size mismatch; expected "+size.x+"x"+size.y+" but rendered "+Screen.width+"x"+Screen.height+".");
@@ -174,6 +177,135 @@ namespace Wildfolk.Editor
                 Debug.Log("HOME_REMAKE_CAPTURE "+Path.GetFileName(path)+" "+width+"x"+height);
                 for(var frame=0;frame<5;frame++)yield return null;
             }
+        }
+
+        private static IEnumerator CaptureButtonFeedback(HomeScreen home,string output,Result result)
+        {
+            L.SetLanguage("ko");
+            VisualGameView.Show(844,390);
+            for(var frame=0;frame<8;frame++)yield return null;
+            yield return CaptureButtonFeedback(home.SingleButton,"pressed-ko-844x390.png",false,output,result);
+            yield return CaptureButtonFeedback(home.ClassButton,"disabled-ko-844x390.png",true,output,result);
+            home.SingleButton.targetGraphic.color=home.SingleButton.colors.normalColor;
+            home.ClassButton.interactable=true;
+            Canvas.ForceUpdateCanvases();
+        }
+
+        private static IEnumerator CaptureButtonFeedback(Button button,string file,bool disabled,string output,Result result)
+        {
+            if(button==null||button.targetGraphic==null)throw new InvalidOperationException("Cannot capture missing button feedback target: "+file);
+            if(disabled)button.interactable=false;
+            else button.targetGraphic.color=button.colors.pressedColor*button.colors.colorMultiplier;
+            if(disabled)yield return new WaitForSecondsRealtime(button.colors.fadeDuration+.03f);
+            else for(var frame=0;frame<2;frame++)yield return null;
+            Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();
+            var path=Path.Combine(output,file);ScreenCapture.CaptureScreenshot(path);
+            var until=Time.realtimeSinceStartup+30f;
+            while(!File.Exists(path)&&Time.realtimeSinceStartup<until)yield return null;
+            if(!File.Exists(path))throw new TimeoutException("Button feedback capture was not written: "+path);
+            yield return null;
+            var texture=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            var valid=ImageConversion.LoadImage(texture,File.ReadAllBytes(path));var width=texture.width;var height=texture.height;Object.Destroy(texture);
+            if(!valid||width!=844||height!=390)throw new InvalidDataException("Button feedback capture is not 844x390: "+file+" "+width+"x"+height);
+            using(var sha=SHA256.Create())
+            using(var stream=File.OpenRead(path))
+                result.Captures.Add(new CaptureRecord{State=disabled?"disabled":"pressed",Locale="ko",Width=width,Height=height,File=file,
+                    Sha256=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()});
+            if(disabled)button.interactable=true;
+            else button.targetGraphic.color=button.colors.normalColor;
+            for(var frame=0;frame<2;frame++)yield return null;
+            Debug.Log("HOME_REMAKE_BUTTON_STATE_CAPTURE "+file+" "+width+"x"+height);
+        }
+
+        private static void ValidateHomeStructure(HomeScreen home,Result result)
+        {
+            var profile=home.Menu.transform.Find("Home Status HUD/Survivor Panel");
+            if(profile==null||home.ProfileButton!=profile.GetComponent<Button>())throw new InvalidOperationException("The entire top profile panel is not connected to its Button.");
+            var legacy=home.Menu.transform.Find("Field Journal/Account Entry");
+            if(legacy!=null&&legacy.gameObject.activeSelf)throw new InvalidOperationException("The duplicate footer profile button is still visible.");
+            if(home.ProfileButton.onClick.GetPersistentEventCount()==0)throw new InvalidOperationException("The top profile panel has no persistent route to the existing profile view.");
+            var frame=profile.Find("Wood Frame")?.GetComponent<Image>();
+            if(frame==null||home.ProfileButton.targetGraphic!=frame)throw new InvalidOperationException("Profile panel press feedback is not bound to its visible frame.");
+            foreach(var name in new[]{"Survivor Panel","Gem Balance Panel","Gold Balance Panel"})
+            {
+                var panel=home.Menu.transform.Find("Home Status HUD/"+name);var interior=panel?.Find("Panel Interior Mask");
+                if(interior==null||interior.GetComponent<Mask>()==null||interior.GetComponent<Image>()?.sprite==null||interior.Find("Panel Interior Fill")?.GetComponent<Image>()==null)
+                    throw new InvalidOperationException("A Home HUD interior fill is not clipped to its frame: "+name);
+            }
+            foreach(var button in new[]{home.ClassButton,home.SettingsButton})
+            {
+                var interior=button.transform.Find("Button Interior Mask");
+                if(interior==null||interior.GetComponent<Mask>()==null||interior.GetComponent<Image>()?.sprite==null||interior.Find("Card Shade")?.GetComponent<Image>()==null)
+                    throw new InvalidOperationException("A navigation button fill is not clipped to its frame: "+button.name);
+            }
+            var heroButtons=new[]{home.ContinueButton,home.SingleButton,home.MultiplayerButton};
+            foreach(var button in heroButtons)
+            {
+                var mask=button.transform.Find("Card Art Mask");var maskImage=mask?.GetComponent<Image>();var stencil=mask?.GetComponent<Mask>();
+                var art=mask?.Find("Card Art")?.GetComponent<RawImage>();
+                if(maskImage==null||maskImage.sprite==null||stencil==null||stencil.showMaskGraphic||art==null||art.transform.parent!=mask)
+                    throw new InvalidOperationException("A primary play card is missing its contour mask: "+button.name);
+            }
+            foreach(var button in new[]{home.GemStoreButton,home.AchievementButton,home.AttendanceButton})
+            {
+                if(button==null)throw new InvalidOperationException("A Home footer action is missing.");
+                var frameImage=button.transform.Find("Card Frame")?.GetComponent<Image>();
+                var icon=(button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol"))?.GetComponent<Image>();
+                if(frameImage==null||frameImage.enabled||icon==null||button.targetGraphic!=icon)
+                    throw new InvalidOperationException("A footer action still uses a heavy card frame or lacks icon feedback: "+button.name);
+            }
+            result.Checks.Add("PASS profile panel route, hidden duplicate profile action, clipped play-card art, icon-first footer feedback");
+        }
+
+        private static void ValidateHomeLayout(HomeScreen home,string locale,Vector2Int size)
+        {
+            var buttons=new[]{home.ContinueButton,home.SingleButton,home.MultiplayerButton,home.ClassButton,home.SettingsButton,home.ProfileButton,home.GemStoreButton,home.AchievementButton,home.AttendanceButton};
+            var visible=new List<Button>();
+            foreach(var button in buttons)
+            {
+                if(button==null||!button.gameObject.activeInHierarchy)continue;
+                var bounds=ScreenBounds((RectTransform)button.transform);
+                if(bounds.xMin<-.5f||bounds.yMin<-.5f||bounds.xMax>Screen.width+.5f||bounds.yMax>Screen.height+.5f)
+                    throw new InvalidOperationException("Home button escapes the screen safe bounds at "+size.x+"x"+size.y+" "+locale+": "+button.name+" "+bounds);
+                if(button.targetGraphic==null||button.transition!=Selectable.Transition.ColorTint)
+                    throw new InvalidOperationException("Home button is missing shared press/disabled feedback: "+button.name);
+                var colors=button.colors;
+                if(colors.pressedColor==colors.normalColor||colors.disabledColor==colors.normalColor)
+                    throw new InvalidOperationException("Home button press/disabled states are not visually distinct: "+button.name);
+                visible.Add(button);
+            }
+            for(var i=0;i<visible.Count;i++)
+            for(var j=i+1;j<visible.Count;j++)
+            {
+                var a=ScreenBounds((RectTransform)visible[i].transform);var b=ScreenBounds((RectTransform)visible[j].transform);
+                if(a.Overlaps(b))throw new InvalidOperationException("Home touch areas overlap at "+size.x+"x"+size.y+" "+locale+": "+visible[i].name+" / "+visible[j].name);
+            }
+            var hud=home.Menu.transform.Find("Home Status HUD");
+            var player=hud?.Find("Survivor Panel") as RectTransform;var gems=hud?.Find("Gem Balance Panel") as RectTransform;var gold=hud?.Find("Gold Balance Panel") as RectTransform;
+            if(player==null||gems==null||gold==null||Mathf.Abs(player.rect.height-gems.rect.height)>.5f||Mathf.Abs(gems.rect.height-gold.rect.height)>.5f)
+                throw new InvalidOperationException("Player and currency panels do not share a height at "+size.x+"x"+size.y+".");
+            ValidateTextZone(home.PlayerNameText,.48f,.85f,"profile name",size,locale);
+            ValidateTextZone(home.PlayerLevelText,.15f,.50f,"profile level",size,locale);
+            var primary=home.CanContinue?home.ContinueButton:home.SingleButton;
+            var actionLabel=primary.transform.Find("Label")?.GetComponent<Text>();
+            ValidateTextZone(actionLabel,.46f,.82f,"primary action title",size,locale);
+            ValidateTextZone(home.SaveSummary,.22f,.50f,"primary action detail",size,locale);
+        }
+
+        private static void ValidateTextZone(Text label,float minAnchor,float maxAnchor,string name,Vector2Int size,string locale)
+        {
+            if(label==null||!label.isActiveAndEnabled)
+                throw new InvalidOperationException("Missing visible "+name+" at "+size.x+"x"+size.y+" "+locale+".");
+            var rect=label.rectTransform;
+            if(rect.anchorMin.y<minAnchor||rect.anchorMax.y>maxAnchor||rect.anchorMax.y<=rect.anchorMin.y)
+                throw new InvalidOperationException(name+" escapes the measured frame-safe text band at "+size.x+"x"+size.y+" "+locale+": "+rect.anchorMin+".."+rect.anchorMax);
+        }
+
+        private static Rect ScreenBounds(RectTransform rect)
+        {
+            var corners=new Vector3[4];rect.GetWorldCorners(corners);
+            var min=RectTransformUtility.WorldToScreenPoint(null,corners[0]);var max=RectTransformUtility.WorldToScreenPoint(null,corners[2]);
+            return Rect.MinMaxRect(Mathf.Min(min.x,max.x),Mathf.Min(min.y,max.y),Mathf.Max(min.x,max.x),Mathf.Max(min.y,max.y));
         }
 
         private static void DumpPrimaryText(HomeScreen home)

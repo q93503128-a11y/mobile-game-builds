@@ -101,16 +101,19 @@ namespace Wildfolk.Editor
             {home.SaveSummary.color=new Color32(245,238,210,255);home.SaveSummary.alignment=TextAnchor.MiddleCenter;home.SaveSummary.fontSize=30;home.SaveSummary.raycastTarget=false;}
 
             if(home.ClassButton==null)home.ClassButton=FindButton(field,"Class Journal Entry");
-            home.ProfileButton=FindButton(field,"Account Entry");
+            var oldProfileButton=FindButton(field,"Account Entry");
+            if(oldProfileButton!=null)oldProfileButton.gameObject.SetActive(false);
             home.GemStoreButton=records==null?null:FindButton(records,"Gem Balance");
             home.AchievementButton=records==null?null:FindButton(records,"Direct Achievements");
             home.AttendanceButton=records==null?null:FindButton(records,"Direct Attendance");
             ApplyMenuButton(home,home.ContinueButton,true,0,0);ApplyMenuButton(home,home.SingleButton,false,1,1);
             ApplyMenuButton(home,home.MultiplayerButton,false,2,2);ApplyMenuButton(home,home.SettingsButton,false,4,-1);
-            ApplyMenuButton(home,home.ClassButton,false,3,-1);ApplyMenuButton(home,home.ProfileButton,false,5,-1);
+            ApplyMenuButton(home,home.ClassButton,false,3,-1);
             ApplyMenuButton(home,home.GemStoreButton,false,6,-1);ApplyMenuButton(home,home.AchievementButton,false,7,-1);ApplyMenuButton(home,home.AttendanceButton,false,8,-1);
             EnsureHomeBackground(home.GetComponentInParent<Canvas>()?.transform);
             EnsureHomeHud(home);
+            EnsureProfilePanelButton(home);
+            ApplyHomeTypography(home);
             home.AchievementBadge=EnsureBadge(home.AchievementButton,home.AchievementBadge);
             home.AttendanceBadge=EnsureBadge(home.AttendanceButton,home.AttendanceBadge);
             ApplyConfirmation(home);
@@ -123,24 +126,52 @@ namespace Wildfolk.Editor
         private static void ApplyMenuButton(HomeScreen home,Button button,bool primary,int iconIndex,int artIndex)
         {
             if(button==null)return;
-            var baseImage=button.GetComponent<Image>();if(baseImage!=null){baseImage.enabled=false;baseImage.raycastTarget=false;baseImage.color=Color.clear;}
+            var baseImage=button.GetComponent<Image>();if(baseImage!=null){baseImage.enabled=true;baseImage.raycastTarget=true;baseImage.color=Color.clear;}
             var hero=button==home.ContinueButton||button==home.SingleButton||button==home.MultiplayerButton;
-            var raw=button.transform.Find("Card Art")?.GetComponent<RawImage>();
+            var utility=button==home.GemStoreButton||button==home.AchievementButton||button==home.AttendanceButton;
+            var navigationButton=button==home.ClassButton||button==home.SettingsButton;
+            var raw=FindDeep(button.transform,"Card Art")?.GetComponent<RawImage>();
             if(raw==null)
             {
                 var go=new GameObject("Card Art",typeof(RectTransform),typeof(RawImage));go.transform.SetParent(button.transform,false);go.transform.SetAsFirstSibling();raw=go.GetComponent<RawImage>();
             }
-            var artRect=raw.rectTransform;artRect.anchorMin=Vector2.zero;artRect.anchorMax=Vector2.one;artRect.offsetMin=new Vector2(18,18);artRect.offsetMax=new Vector2(-18,-18);
             var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Wildfolk/Art/home_remake_cards.png");
-            raw.texture=atlas;raw.uvRect=new Rect(Mathf.Clamp(artIndex,0,2)/3f,0,1f/3f,1);raw.color=Color.white;raw.raycastTarget=false;raw.gameObject.SetActive(artIndex>=0&&atlas!=null);
-            var shade=button.transform.Find("Card Shade")?.GetComponent<Image>();
+            raw.texture=atlas;raw.uvRect=new Rect(Mathf.Clamp(artIndex,0,2)/3f,0,1f/3f,1);raw.color=Color.white;raw.raycastTarget=false;raw.maskable=true;raw.gameObject.SetActive(artIndex>=0&&atlas!=null);
+            var shade=FindDeep(button.transform,"Card Shade")?.GetComponent<Image>();
             if(shade==null)shade=Image("Card Shade",button.transform,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero);
-            var shadeRect=shade.rectTransform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=new Vector2(18,18);shadeRect.offsetMax=new Vector2(-18,-18);
-            shade.color=artIndex>=0?new Color(.035f,.045f,.035f,.28f):new Color32(38,27,19,255);shade.raycastTarget=false;shade.transform.SetSiblingIndex(1);
+            if(hero)
+            {
+                var maskRect=button.transform.Find("Card Art Mask") as RectTransform;
+                if(maskRect==null){var go=new GameObject("Card Art Mask",typeof(RectTransform),typeof(Image),typeof(Mask));maskRect=go.GetComponent<RectTransform>();maskRect.SetParent(button.transform,false);}
+                maskRect.anchorMin=Vector2.zero;maskRect.anchorMax=Vector2.one;maskRect.offsetMin=maskRect.offsetMax=Vector2.zero;
+                var maskImage=maskRect.GetComponent<Image>();maskImage.sprite=VisualArtImporter.Sprite("home_remake_button_mask");maskImage.type=UnityEngine.UI.Image.Type.Sliced;maskImage.color=Color.white;maskImage.raycastTarget=false;
+                var stencil=maskRect.GetComponent<Mask>();stencil.showMaskGraphic=false;
+                raw.transform.SetParent(maskRect,false);shade.transform.SetParent(maskRect,false);maskRect.SetAsFirstSibling();
+                var artRect=raw.rectTransform;artRect.anchorMin=Vector2.zero;artRect.anchorMax=Vector2.one;artRect.offsetMin=artRect.offsetMax=Vector2.zero;
+                var shadeRect=shade.rectTransform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=shadeRect.offsetMax=Vector2.zero;
+            }
+            else
+            {
+                raw.transform.SetParent(button.transform,false);shade.transform.SetParent(button.transform,false);
+                var shadeRect=shade.rectTransform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=shadeRect.offsetMax=Vector2.zero;
+                if(navigationButton)
+                {
+                    var interior=button.transform.Find("Button Interior Mask") as RectTransform;
+                    if(interior==null){var go=new GameObject("Button Interior Mask",typeof(RectTransform),typeof(Image),typeof(Mask));interior=go.GetComponent<RectTransform>();interior.SetParent(button.transform,false);}
+                    interior.anchorMin=Vector2.zero;interior.anchorMax=Vector2.one;interior.offsetMin=interior.offsetMax=Vector2.zero;
+                    var interiorImage=interior.GetComponent<Image>();interiorImage.sprite=VisualArtImporter.Sprite("home_remake_tile_mask");interiorImage.type=UnityEngine.UI.Image.Type.Sliced;interiorImage.color=Color.white;interiorImage.raycastTarget=false;
+                    interior.GetComponent<Mask>().showMaskGraphic=false;
+                    shade.transform.SetParent(interior,false);shadeRect=shade.rectTransform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.offsetMin=shadeRect.offsetMax=Vector2.zero;
+                    interior.SetAsFirstSibling();
+                }
+            }
+            shade.color=artIndex>=0?new Color(.035f,.045f,.035f,.28f):navigationButton?new Color(.075f,.052f,.033f,.58f):new Color32(38,27,19,255);
+            shade.raycastTarget=false;shade.gameObject.SetActive(hero||navigationButton||(!utility&&!home.ClassButton&&!home.SettingsButton&&artIndex<0));
+            shade.transform.SetSiblingIndex(hero?1:0);
             var frame=button.transform.Find("Card Frame")?.GetComponent<Image>();
             if(frame==null)frame=Image("Card Frame",button.transform,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero,true);
             frame.rectTransform.anchorMin=Vector2.zero;frame.rectTransform.anchorMax=Vector2.one;frame.rectTransform.offsetMin=frame.rectTransform.offsetMax=Vector2.zero;
-            frame.sprite=hero?home.PrimaryDefault:home.SecondaryDefault;frame.type=UnityEngine.UI.Image.Type.Sliced;frame.color=Color.white;frame.raycastTarget=true;frame.preserveAspect=false;frame.transform.SetSiblingIndex(2);
+            frame.sprite=hero?home.PrimaryDefault:home.SecondaryDefault;frame.type=UnityEngine.UI.Image.Type.Sliced;frame.color=navigationButton?new Color(1,1,1,.82f):Color.white;frame.raycastTarget=true;frame.preserveAspect=false;frame.enabled=!utility;frame.transform.SetSiblingIndex(hero?1:1);
             home.SetButtonSurface(button,primary);
             var actionIcon=button.transform.Find("Action Icon");var legacyIcon=button.transform.Find("Navigation Symbol");
             var icon=actionIcon??legacyIcon;
@@ -183,11 +214,21 @@ namespace Wildfolk.Editor
         private static Image EnsurePanel(Transform parent,string name,Vector2 min,Vector2 max,Sprite frame)
         {
             var rect=EnsureRect(parent,name,min,max);var fill=rect.GetComponent<Image>()??rect.gameObject.AddComponent<Image>();
-            fill.sprite=VisualArtImporter.Sprite("white");fill.color=new Color32(39,29,22,236);fill.raycastTarget=false;
+            fill.sprite=VisualArtImporter.Sprite("white");fill.color=Color.clear;fill.raycastTarget=false;
+            var interior=rect.Find("Panel Interior Mask") as RectTransform;
+            if(interior==null){var go=new GameObject("Panel Interior Mask",typeof(RectTransform),typeof(Image),typeof(Mask));interior=go.GetComponent<RectTransform>();interior.SetParent(rect,false);}
+            interior.anchorMin=Vector2.zero;interior.anchorMax=Vector2.one;interior.offsetMin=interior.offsetMax=Vector2.zero;
+            var interiorImage=interior.GetComponent<Image>();interiorImage.sprite=VisualArtImporter.Sprite("home_remake_tile_mask");interiorImage.type=UnityEngine.UI.Image.Type.Sliced;interiorImage.color=Color.white;interiorImage.raycastTarget=false;
+            interior.GetComponent<Mask>().showMaskGraphic=false;
+            var interiorFill=interior.Find("Panel Interior Fill")?.GetComponent<Image>();
+            if(interiorFill==null)interiorFill=Image("Panel Interior Fill",interior,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero);
+            var interiorFillRect=interiorFill.rectTransform;interiorFillRect.anchorMin=Vector2.zero;interiorFillRect.anchorMax=Vector2.one;interiorFillRect.offsetMin=interiorFillRect.offsetMax=Vector2.zero;
+            interiorFill.color=new Color32(39,29,22,228);interiorFill.raycastTarget=false;interior.SetAsFirstSibling();
             var trim=rect.Find("Wood Frame") as RectTransform;
             if(trim==null){var go=new GameObject("Wood Frame",typeof(RectTransform),typeof(Image));trim=go.GetComponent<RectTransform>();trim.SetParent(rect,false);}
             trim.anchorMin=Vector2.zero;trim.anchorMax=Vector2.one;trim.offsetMin=trim.offsetMax=Vector2.zero;
             var edge=trim.GetComponent<Image>();edge.sprite=frame;edge.type=UnityEngine.UI.Image.Type.Sliced;edge.color=Color.white;edge.raycastTarget=false;
+            trim.SetSiblingIndex(1);
             return fill;
         }
         private static Text EnsureHudText(Transform parent,string name,Vector2 min,Vector2 max,int fontSize,TextAnchor alignment)
@@ -220,17 +261,50 @@ namespace Wildfolk.Editor
         {
             var menu=home.Menu.transform;var hud=EnsureRect(menu,"Home Status HUD",new Vector2(.455f,.84f),new Vector2(.985f,.98f));
             var frame=home.SecondaryDefault;
-            var player=EnsurePanel(hud,"Survivor Panel",new Vector2(0,.02f),new Vector2(.38f,.98f),frame).transform;
-            var gems=EnsurePanel(hud,"Gem Balance Panel",new Vector2(.40f,.02f),new Vector2(.685f,.98f),frame).transform;
-            var gold=EnsurePanel(hud,"Gold Balance Panel",new Vector2(.705f,.02f),new Vector2(.99f,.98f),frame).transform;
+            var player=EnsurePanel(hud,"Survivor Panel",new Vector2(0,.02f),new Vector2(.36f,.98f),frame).transform;
+            var gems=EnsurePanel(hud,"Gem Balance Panel",new Vector2(.38f,.02f),new Vector2(.68f,.98f),frame).transform;
+            var gold=EnsurePanel(hud,"Gold Balance Panel",new Vector2(.70f,.02f),new Vector2(.99f,.98f),frame).transform;
             var icons=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Wildfolk/Art/home_remake_icons.png");
             EnsureAtlasImage(player,"Survivor Portrait",new Vector2(.025f,.17f),new Vector2(.285f,.83f),icons,5);
-            home.PlayerNameText=EnsureHudText(player,"Player Name",new Vector2(.31f,.55f),new Vector2(.97f,.97f),32,TextAnchor.MiddleLeft);
-            home.PlayerLevelText=EnsureHudText(player,"Player Level",new Vector2(.31f,.04f),new Vector2(.97f,.43f),25,TextAnchor.MiddleLeft);
-            EnsureHudSprite(gems,"Gem Icon",new Vector2(.08f,.18f),new Vector2(.40f,.82f),"journal_gem");
-            EnsureHudSprite(gold,"Gold Icon",new Vector2(.08f,.18f),new Vector2(.40f,.82f),"journal_gold");
-            home.GemBalanceText=EnsureHudText(gems,"Gem Amount",new Vector2(.42f,.07f),new Vector2(.97f,.93f),29,TextAnchor.MiddleCenter);
-            home.GoldBalanceText=EnsureHudText(gold,"Gold Amount",new Vector2(.42f,.07f),new Vector2(.97f,.93f),29,TextAnchor.MiddleCenter);
+            home.PlayerNameText=EnsureHudText(player,"Player Name",new Vector2(.31f,.50f),new Vector2(.97f,.83f),32,TextAnchor.MiddleLeft);
+            home.PlayerLevelText=EnsureHudText(player,"Player Level",new Vector2(.31f,.17f),new Vector2(.97f,.47f),25,TextAnchor.MiddleLeft);
+            EnsureHudSprite(gems,"Gem Icon",new Vector2(.06f,.12f),new Vector2(.37f,.88f),"home_remake_currency_gem");
+            EnsureHudSprite(gold,"Gold Icon",new Vector2(.06f,.12f),new Vector2(.37f,.88f),"home_remake_currency_gold");
+            home.GemBalanceText=EnsureHudText(gems,"Gem Amount",new Vector2(.40f,.06f),new Vector2(.96f,.94f),29,TextAnchor.MiddleCenter);
+            home.GoldBalanceText=EnsureHudText(gold,"Gold Amount",new Vector2(.40f,.06f),new Vector2(.96f,.94f),29,TextAnchor.MiddleCenter);
+        }
+        private static void EnsureProfilePanelButton(HomeScreen home)
+        {
+            var panel=home.Menu.transform.Find("Home Status HUD/Survivor Panel");
+            if(panel==null)throw new InvalidOperationException("Home HUD survivor panel is missing.");
+            var button=panel.GetComponent<Button>()??panel.gameObject.AddComponent<Button>();
+            var frame=panel.Find("Wood Frame")?.GetComponent<Image>();
+            if(frame==null)throw new InvalidOperationException("Home HUD survivor frame is missing.");
+            frame.raycastTarget=true;button.targetGraphic=frame;button.transition=Selectable.Transition.ColorTint;
+            while(button.onClick.GetPersistentEventCount()>0)UnityEventTools.RemovePersistentListener(button.onClick,0);
+            var economy=home.GetComponent<EconomyScreen>();
+            var account=home.GetComponent<AccountProfileScreen>();
+            if(economy!=null)UnityEventTools.AddPersistentListener(button.onClick,economy.OpenHub);
+            else if(account!=null)UnityEventTools.AddPersistentListener(button.onClick,account.Open);
+            else throw new InvalidOperationException("No existing profile destination is attached to HomeScreen.");
+            home.ProfileButton=button;
+        }
+        private static void ApplyHomeTypography(HomeScreen home)
+        {
+            var root="Assets/Wildfolk/Resources/Fonts/SUIT/";
+            var regular=AssetDatabase.LoadAssetAtPath<Font>(root+"SUIT-Regular.ttf");
+            var semibold=AssetDatabase.LoadAssetAtPath<Font>(root+"SUIT-SemiBold.ttf");
+            var bold=AssetDatabase.LoadAssetAtPath<Font>(root+"SUIT-Bold.ttf");
+            if(regular==null||semibold==null||bold==null)throw new InvalidOperationException("SUIT home fonts have not imported.");
+            foreach(var label in home.Menu.GetComponentsInChildren<Text>(true))
+            {
+                var owner=label.GetComponentInParent<Button>();
+                var hero=owner==home.ContinueButton||owner==home.SingleButton||owner==home.MultiplayerButton;
+                var identity=label==home.PlayerNameText||label==home.PlayerLevelText||label==home.GemBalanceText||label==home.GoldBalanceText;
+                var utility=owner==home.ClassButton||owner==home.SettingsButton||owner==home.GemStoreButton||owner==home.AchievementButton||owner==home.AttendanceButton;
+                label.font=hero?bold:identity||utility?semibold:regular;
+                label.fontStyle=FontStyle.Normal;
+            }
         }
         private static GameObject EnsureBadge(Button button,GameObject existing)
         {
