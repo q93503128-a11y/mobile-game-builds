@@ -30,3 +30,7 @@ Android 우선, 세로형 9:16 화면의 2D 자동 물리 난투 + 장비 수집
 **HTML V0 시제품은 제작·커밋 완료.** [client/prototype/index.html](client/prototype/index.html)을 브라우저에서 열어 5탭과 전투·장비·상점·성장·던전을 직접 체험할 수 있다. CSS·JavaScript 포함 단일 파일이며 외부 라이브러리·구매 에셋 없이 동작한다. 임시 재화·장비·보상은 localStorage에 저장된다. **실제 Android 실기기 성능/저장 검증과 Godot 구현·결제 서버 연동은 아직 하지 않았다.**
 
 공용 규칙은 [루트 RULES.md](../../RULES.md)와 [저장소 구조 계약](../../docs/REPOSITORY_STRUCTURE.md), [dev-playbook 최신 main](https://github.com/q93503128-a11y/dev-playbook)을 따른다. project 전용 구현·문서 이외 다른 프로젝트를 변경하지 않는다.
+
+## 2026-12-02 연속 챕터 V0.2
+
+사용자 피드백을 반영해 **방을 하나 클리어할 때마다 홈으로 돌아오던 오류**를 수정했다. [브라우저 시제품](client/prototype/index.html)은 첫 1-1(잡몹 하나)에서 시작해 1-7까지 한 번의 챕터 도전으로 이어진다. 1-1 클리어 즉시 1-2 자동 진입, HP와 전투 중 특성 누적, 마지막 구간에서만 최종 보상/결과창 표시. 현재 7개 구간은 연속 플레이 검증용 축약 데모이며 궁수의 전설 2 전체 스테이지 길이나 물리 전투 완성도를 그대로 재현했다는 뜻이 아니다.
