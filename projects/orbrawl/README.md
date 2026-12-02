@@ -16,6 +16,7 @@ Android 우선, 세로형 9:16 화면의 2D 자동 물리 난투 + 장비 수집
 
 - [DESIGN_BIBLE.md](docs/DESIGN_BIBLE.md): **확정/채택/미확정 구분과 기획 최상위 정본**
 - [COMBAT_AND_STAGES.md](docs/COMBAT_AND_STAGES.md): 전투와 메인 스테이지/던전
+- [CHAPTERS_AND_RUN_SKILLS_V1.md](docs/CHAPTERS_AND_RUN_SKILLS_V1.md): 궁수의 전설 2의 3종 메인 챕터와 EXP 레벨업 3택1 스킬을 ORBRAWL에 맞게 재설계 (미구현)
 - [UI_UX.md](docs/UI_UX.md): 세로형 화면 구성·하단 탭·내비게이션
 - [PROGRESSION.md](docs/PROGRESSION.md): 공방체 골드 강화, 장비/숙련도
 - [ECONOMY_AND_GACHA.md](docs/ECONOMY_AND_GACHA.md): 가상 상품, 수익화, 재화와 권위

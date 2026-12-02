@@ -63,3 +63,12 @@
 | Capybara Go! Hard Mode 비공식 위키 | 장별 전투 일수(진행 단위)가 달라지는 구조. https://capybara-go.game-vault.net/wiki/Hard_Mode | 모든 챕터가 같은 개수의 교전으로 강제될 필요가 없다는 참고. 본 게임의 물리 전투와는 다른 방식임 |
 
 근거 신뢰 구분: 공식 앱 설명은 유형 존재 확인에 강함. 커뮤니티/공략 캡처는 특정 버전의 플레이 관찰에 유용하지만 모든 버전에 보편화하지 않음. 상기 보스 타입·공 수·챕터별 예시 이름은 ORBRAWL의 **독자적 제안**이며 원작의 확정 디자인이라고 주장하지 않는다.
+
+## 2026-12-02 — 메인 챕터 3종/전투 중 스킬 획득 조사
+
+- 공식 v1.0.6 App Store: Room/Defense/Survival 3종: https://apps.apple.com/si/app/archero-2/id6502820653
+- 게임 위키 Campaign: Room 50방(10방 보스)/Waves 50웨이브(10웨이브 보스)/Timed 6분(3·6분 보스) 및 마일스톤 보상: https://archero-2.game-vault.net/wiki/Campaign
+- 국내 2025-03 플레이 공략: 세 진행 형식과 시간형 최종 보스·구간 변형: https://twilightdiary.tistory.com/7
+- LevelWinner 2025-05 가이드: 적 EXP 레벨업 3택1, 일반/희귀/에픽/전설 능력, 특수 이벤트, 웨이브형/시간형 EXP 수령 시점: https://www.levelwinner.com/archero-2-beginners-guide/
+- 스킬 위키: 획득 경로와 한 판 임시 스킬, 일부 중복 획득 효과: https://archero-2.game-vault.net/wiki/Skills
+- 자세한 ORBRAWL 도입 설계(원작 확인/독자 기준안/미확정 분리): [CHAPTERS_AND_RUN_SKILLS_V1.md](CHAPTERS_AND_RUN_SKILLS_V1.md)
