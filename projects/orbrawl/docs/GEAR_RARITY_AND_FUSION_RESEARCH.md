@@ -1,6 +1,6 @@
 # ORBRAWL — 장비 등급·S계열·효과 해금·합성 조사 (2026-12-02)
 
-> 외부 사례 검증 문서. **ORBRAWL의 장비 희귀도 단계 수·S/SS 여부·합성 재료량·해금 임계값은 아직 사용자 최종 결정이 아니다.** 이 문서를 제품 수치 정본으로 취급하지 않는다. 출처의 일부는 2025년 버전의 팬 위키이며 라이브 빌드 업데이트 여부는 재검증 필요.
+> 외부 사례 검증 문서. **ORBRAWL의 장비 희귀도 단계 수·S/SS 여부·합성 재료량·해금 임계값은 아직 사용자 최종 결정이 아니다.** 이 문서를 제품 수치 정본으로 취급하지 않는다. 출처의 일부는 2025년 버전의 팬 위키이며 라이브 빌드 업데이트 여부는 재검증 필요. **2026-12-02 최신 확정 장비 6슬롯과 기본 스탯은 카피바라 Go!식**이며, 이 문서 안의 Archero 2 슬롯 구성은 외부 연구 사실로만 남긴다.
 
 ## 1. 핵심 분류: 서로 독립인 4개 축
 
@@ -15,7 +15,7 @@
 |---|---|---|
 | Archero 2 | S-Grade 장비는 Epic 희귀도부터 시작. 같은 S 장비를 Legendary/Mythic/Chaotic 단계까지 승급. 일반 장비와 S급 합성 표가 다르며, 부위별 S 세트 존재. 희귀도별 특수 효과 해금 | https://dqservice.fyi/wiki/archero2/en/gear/ (팬 위키, 2026-12-02 조회) |
 | Archero 2 | 일반 장비/특수 장비 6종 슬롯: 무기, 갑옷, 투구, 신발, 목걸이, 반지. 장비 슬롯을 바꾸면 강화 투자 레벨이 승계됨 | https://archero-2.game-vault.net/wiki/Gear (팬 위키) |
-| Capybara Go! | 무기, 갑옷, 반지 2, 장신구 2의 6개 슬롯. 장착 전환 시 기존 슬롯 강화 수준 승계, 레벨다운·승급 환급 기능. 중복 장비·동일 유형 재료를 소비하여 합성하고 중간 단계 +1/+2/+3 존재 | https://capybara-go.game-vault.net/wiki/Equipment (팬 위키) |
+| Capybara Go! | 무기(ATK), 갑옷(HP), 반지×2(ATK+DEF), 장신구×2(HP+DEF)의 6슬롯. 장착 전환 시 해당 위치 강화 승계, 레벨다운·승급 환급, 같은 유형 재료 소비 합성 및 중간 단계 +1/+2/+3. **ORBRAWL 최신 채택 대상** | https://capybara-go.game-vault.net/wiki/Equipment (커뮤니티 위키, 2026-06-06 판) |
 | Capybara Go! | **Whisperer** 무기: 고급에서 치명타 단검 추가, 희귀에서 분노 회복, 에픽에서 전역 공격력 +25%, 전설에서 단검 피해 +35%, 신화에서 단검 명중마다 치명타율 +2%/치명타 피해 +5%, 최대 10중첩. **무기의 고유 빌드가 희귀도 성장에 따라 강화되는 실제 사례** | https://capybara-go.game-vault.net/wiki/Whisperer (2025-03-29 문서 버전) |
 | Capybara Go! | **Skysplitter** 무기: 전설에서 검기 피해 강화, 신화에서 적 현재 HP 비례 추가 고정 피해 해금 | https://capybara-go.game-vault.net/wiki/Skysplitter (2025-03-29 문서 버전) |
 | Archero 2 | S장비 세트(Dragoon, Griffin, Oracle 등)의 개별 장비에 Epic/Legendary/Mythic/Chaotic 등의 구간별 특수 효과/강화 효과. 예: Griffin Claw — 가까이서 공격 시 보너스, 신화에서 상위 강화, Chaotic에서 근거리 피격 피해 감소 | https://dqservice.fyi/wiki/archero2/en/sets/ |
