@@ -36,3 +36,13 @@
 - 공식/커뮤니티 스크린샷은 **링크와 관찰 메모**만 공개 저장소에 보관한다. 무단 이미지 복제·유료 에셋 추출 금지.
 - 개발 전후 캡처는 ORBRAWL 자체 구현 화면만 테스트 결과로 보관한다.
 - 참고한 **화면 정보 구조와 조작 방식**을 사용하되 고유 그림·장식·UI 원본은 제작하지 않고 복제하지 않는다.
+
+## 2026-12-02 스테이지/보스 화면 사례 링크 추가
+
+- [Archero 2 — 보스 회전 보호물·위험구역 이미지 및 공략](https://dnjmgames2100.hatenablog.com/entry/2025/04/19/143303) — 회전 보호체/위험 범위 시각
+- [Archero 2 — Seal Battle 원형 위험구역 스크린샷](https://dnjmgames2100.hatenablog.com/entry/2025/02/06/232039) — 원형 스테이지, 다중 회전 장애물/시간 HUD
+- [Archero 2 공식 앱 소개](https://apps.apple.com/si/app/archero-2/id6502820653) — Room/Defense/Survival 3모드 존재 공식 확인
+- [Survivor.io — Special Ops 2보스 임무 안내](https://mturbogamer.com/2023/04/survivor-io-special-ops-guide-coins-grade/) — 동시 2보스 및 처치 조건
+- [Survivor.io — 사각형 맵 챕터 커뮤니티 비교](https://www.reddit.com/r/Survivorio/comments/1b81qy6/) — 공간/진행 길이 변형
+
+타 게임의 화면 이미지는 원본 사이트에서 확인하며 저장소로 복제하지 않는다.
