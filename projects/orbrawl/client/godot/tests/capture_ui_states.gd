@@ -1,0 +1,96 @@
+extends SceneTree
+
+var main_node: Node
+var profile: Node
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	root.size = Vector2i(320, 700)
+	main_node = load("res://scenes/Main.tscn").instantiate()
+	root.add_child(main_node)
+	await process_frame
+	await process_frame
+	var ui: Control = main_node.get("ui") as Control
+	profile = root.get_node("ProfileStore")
+	var chapter: Array[Dictionary] = load("res://scripts/chapter_data.gd").encounters()
+	profile.call("finish_run", 1, false, true)
+	ui.call("show_rewards", profile, chapter)
+	await process_frame
+	await process_frame
+	var rewards_capture := _save_capture("rewards-320x700.png")
+	var gold_before := int(profile.get("gold"))
+	var claim_button := _find_button(ui, "받기")
+	var claim_found: bool = claim_button != null
+	var claim_enabled: bool = claim_found and not claim_button.disabled
+	if claim_button:
+		claim_button.pressed.emit()
+	await process_frame
+	await process_frame
+	var reward_after := int(profile.get("gold"))
+	var reward_has_claim := bool(profile.call("has_claimed_stage_reward", 1))
+	var reward_claimed: bool = claim_found and claim_enabled and reward_after == gold_before + 100 and reward_has_claim
+	print("QA_REWARD found=%s enabled=%s before=%d after=%d claimed=%s" % [claim_found, claim_enabled, gold_before, reward_after, reward_has_claim])
+	var duplicate_blocked: bool = not bool(profile.call("claim_stage_reward", 1, chapter[0].get("reward", {})))
+	ui.call("show_offer", profile)
+	await process_frame
+	await process_frame
+	var offer_capture := _save_capture("offer-320x700.png")
+	var offer_gold_before := int(profile.get("gold"))
+	var offer_gems_before := int(profile.get("gems"))
+	var purchase_button := _find_button(ui, "보급품 받기")
+	var purchase_found: bool = purchase_button != null
+	var purchase_enabled: bool = purchase_found and not purchase_button.disabled
+	if purchase_button:
+		purchase_button.pressed.emit()
+	await process_frame
+	await process_frame
+	var offer_gold_after := int(profile.get("gold"))
+	var offer_gems_after := int(profile.get("gems"))
+	var offer_flag := bool(profile.get("offer_purchased"))
+	var offer_purchased: bool = purchase_found and purchase_enabled and offer_flag and offer_gold_after == offer_gold_before + 450 and offer_gems_after == offer_gems_before - 900
+	print("QA_OFFER found=%s enabled=%s before=%d/%d after=%d/%d flag=%s" % [purchase_found, purchase_enabled, offer_gold_before, offer_gems_before, offer_gold_after, offer_gems_after, offer_flag])
+	var toast: Label = ui.get("toast_label") as Label
+	if toast:
+		toast.visible = false
+	var choices: Array = load("res://scripts/chapter_data.gd").skill_choices()
+	ui.call("show_skill_choices", choices)
+	await process_frame
+	await process_frame
+	var skill_capture := _save_capture("skill-choice-320x700.png")
+	var demo_victory := {"victory": true, "stage_index": 3, "best_stage": 3, "elapsed_seconds": 181, "gold": 510, "gems": 15, "parts": 8, "reward_text": "구간 보상 금화 510 · 완주 보상 금화 400 · 수정 20", "skills": ["공격력 강화", "바람의 숨결"]}
+	ui.call("show_result", demo_victory, profile, chapter)
+	await process_frame
+	await process_frame
+	var victory_capture := _save_capture("victory-result-320x700.png")
+	var passed: bool = rewards_capture == OK and offer_capture == OK and skill_capture == OK and victory_capture == OK and reward_claimed and duplicate_blocked and offer_purchased and choices.size() == 3
+	print("QA_UI pass=%s reward_claim=%s duplicate_blocked=%s offer_purchase=%s skill_options=%d captures=%d/%d/%d/%d" % [passed, reward_claimed, duplicate_blocked, offer_purchased, choices.size(), rewards_capture, offer_capture, skill_capture, victory_capture])
+	quit(0 if passed else 2)
+
+func _find_button(node: Node, label: String) -> Button:
+	if node is Button and (node as Button).text == label:
+		return node as Button
+	for child in node.get_children():
+		var found := _find_button(child, label)
+		if found:
+			return found
+	return null
+
+func _save_capture(file_name: String) -> int:
+	if DisplayServer.get_name() == "headless":
+		return ERR_UNAVAILABLE
+	var texture: ViewportTexture = root.get_texture()
+	if texture == null:
+		return ERR_UNAVAILABLE
+	return texture.get_image().save_png(_qa_path(file_name))
+
+func _qa_path(file_name: String) -> String:
+	var temp_root := OS.get_environment("TEMP")
+	if temp_root.is_empty():
+		temp_root = OS.get_environment("TMPDIR")
+	if temp_root.is_empty():
+		temp_root = OS.get_user_data_dir()
+	var folder := temp_root.path_join("orbrawl_qa")
+	DirAccess.make_dir_recursive_absolute(folder)
+	return folder.path_join(file_name)
