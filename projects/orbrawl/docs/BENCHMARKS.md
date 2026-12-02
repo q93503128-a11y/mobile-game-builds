@@ -23,6 +23,10 @@
 
 - [WEAPONS_AND_RUN_UPGRADES_RESEARCH.md](WEAPONS_AND_RUN_UPGRADES_RESEARCH.md): Ball of Ages, Weapon Ball Fight, Weapon Ball Battles, Archero 2, Survivor.io, Brotato의 무기·시너지·3선택 강화 구조 비교. 아직 정식 무기 슬롯 수·스킬 구성을 확정하지 않는다.
 
+## 장비 희귀도·S계열·효과 해금 연구
+
+- [GEAR_RARITY_AND_FUSION_RESEARCH.md](GEAR_RARITY_AND_FUSION_RESEARCH.md): Archero 2·Capybara Go! 장비 계열(S)/희귀도(에픽·전설·신화)/강화레벨/합성을 분리하고, 실존 무기 등급별 특수효과 해금 사례 정리. 게임 적용 방식은 아직 제안으로 유지.
+
 ## 최종 선택과 폐기 이력
 
 - 하단 메뉴는 **상점 → 장비 → 홈 → 모험 → 성장**, 중앙이 홈.
