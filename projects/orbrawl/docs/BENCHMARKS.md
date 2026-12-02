@@ -27,6 +27,13 @@
 
 - [GEAR_RARITY_AND_FUSION_RESEARCH.md](GEAR_RARITY_AND_FUSION_RESEARCH.md): Archero 2·Capybara Go! 장비 계열(S)/희귀도(에픽·전설·신화)/강화레벨/합성을 분리하고, 실존 무기 등급별 특수효과 해금 사례 정리. 게임 적용 방식은 아직 제안으로 유지.
 
+## 2026-12-02 장비 6슬롯·부위별 기본 능력치 확인
+
+- **Archero 2**는 무기/목걸이/반지의 강화 기본 스탯이 **ATK**, 갑옷/투구/신발의 강화 기본 스탯이 **HP**인 6부위 장비 구조. 강화 투자도 개별 아이템보다 장비 부위에 귀속되어 장비 교체 시 유지됨. https://archero-2.game-vault.net/wiki/Gear , https://archero2hub.com/en/gear/upgrade , https://mturbogamer.com/2026/10/archero-2-gear-upgrade-guide/ (비공식 게임 공략/위키, 2026-12-02 재검증)
+- **Capybara Go!**는 무기/갑옷/반지×2/장신구×2의 6슬롯으로 부위가 다름. https://capybara-go.game-vault.net/wiki/Equipment . ORBRAWL 사용자가 이번에 채택한 기준은 **궁수의 전설 2의 6종 부위**, 카피바라 Go!는 공방체 골드 성장/등급별 효과 참고로 별도 사용.
+- 스크린샷 화면 참고: https://www.9game.cn/gjcs2/10628556.html (중국어 장비 화면), https://constante.tistory.com/entry/궁수의전설2-무과금-공략-가이드-20레벨-돌파-후기-요약 (한국어 장비 화면). 화면 배치와 자료를 관찰용으로 쓰고 자산 재배포 금지.
+- **ORBRAWL V0 기준안:** [EQUIPMENT_COMBAT_V0.md](EQUIPMENT_COMBAT_V0.md) — 6부위 스탯, 일반/S 계열, 슬롯 강화, 무기/한 판 보조 공격, 스테이지 강화 최소 규칙. 실제 원작의 세부 수치 복제 아님.
+
 ## 최종 선택과 폐기 이력
 
 - 하단 메뉴는 **상점 → 장비 → 홈 → 모험 → 성장**, 중앙이 홈.
