@@ -15,6 +15,10 @@
 | Legend of Slime / Legend of Mushroom / Blade Idle 등 | 던전/성장 화면 비교 당시 제시된 사례 | 최종 디자인 채택 근거가 아님 | 사용자가 부적합하다고 지적한 화면/스타일을 ORBRAWL 정본으로 되살리지 않음 |
 | Casual Fantasy GUI (Survivor-like) 유료 에셋 | 판타지 버튼, 파란색·금색 입체감, 장비 카드와 UI 밀도 | **미감 참고만**. 유사한 독자 무료 자산을 제작 | 구매하지 않은 유료 파일 사용/역추출 금지 |
 
+## 스크린샷 링크·화면별 관찰 기록
+
+- [SCREENSHOT_REFERENCES.md](SCREENSHOT_REFERENCES.md): 사용자 첨부 8장 식별 대장과 공식 원작/벤치마크 갤러리 링크. 원본 이미지는 GitHub에 미업로드.
+
 ## 최종 선택과 폐기 이력
 
 - 하단 메뉴는 **상점 → 장비 → 홈 → 모험 → 성장**, 중앙이 홈.
