@@ -19,6 +19,10 @@
 
 - [SCREENSHOT_REFERENCES.md](SCREENSHOT_REFERENCES.md): 사용자 첨부 8장 식별 대장과 공식 원작/벤치마크 갤러리 링크. 원본 이미지는 GitHub에 미업로드.
 
+## 무기·한 판 내 강화 외부 조사
+
+- [WEAPONS_AND_RUN_UPGRADES_RESEARCH.md](WEAPONS_AND_RUN_UPGRADES_RESEARCH.md): Ball of Ages, Weapon Ball Fight, Weapon Ball Battles, Archero 2, Survivor.io, Brotato의 무기·시너지·3선택 강화 구조 비교. 아직 정식 무기 슬롯 수·스킬 구성을 확정하지 않는다.
+
 ## 최종 선택과 폐기 이력
 
 - 하단 메뉴는 **상점 → 장비 → 홈 → 모험 → 성장**, 중앙이 홈.
