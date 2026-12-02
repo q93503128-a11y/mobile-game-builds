@@ -1,6 +1,6 @@
 # ORBRAWL (오브롤)
 
-**상태:** 프리프로덕션 / 기획 문서 등록 (2026-12-02). HTML 시제품과 Godot 프로젝트는 아직 생성되지 않았다.
+**상태:** 프리프로덕션 / HTML 시제품 V0 구현·Chromium 기본 기능 검증 완료 (2026-12-02). 정식 Godot 프로젝트는 아직 생성되지 않았다.
 
 ## 게임 정체성
 
@@ -22,9 +22,11 @@ Android 우선, 세로형 9:16 화면의 2D 자동 물리 난투 + 장비 수집
 - [BENCHMARKS.md](docs/BENCHMARKS.md): 게임별 참고 구조와 권리 주의
 - [HTML_PROTOTYPE.md](docs/HTML_PROTOTYPE.md): 제작 예정인 브라우저 시제품 범위
 - [ROADMAP.md](docs/ROADMAP.md): 작업 순서와 완료 조건
+- [브라우저 실행형 시제품](client/prototype/index.html): 홈·장비·상점·성장·모험·물리 전투 연결
+- [시제품 QA](tests/PROTOTYPE_QA.md): 기능 검증 결과와 추가 검수 범위
 
 ## 작업과 구현 범위
 
-우선은 기획과 화면 구조를 기록한다. 다음 작업에서 브라우저용 **홈/장비/상점/성장/모험/전투가 실제로 연결되는 세로형 HTML 시제품**을 만든 뒤 시각·조작·전투감을 검토한다. 그 후 Godot 정식 구현으로 옮긴다. 지금은 코드를 구현하거나 HTML 시제품이 작동한다고 주장하지 않는다.
+**HTML V0 시제품은 제작·커밋 완료.** [client/prototype/index.html](client/prototype/index.html)을 브라우저에서 열어 5탭과 전투·장비·상점·성장·던전을 직접 체험할 수 있다. CSS·JavaScript 포함 단일 파일이며 외부 라이브러리·구매 에셋 없이 동작한다. 임시 재화·장비·보상은 localStorage에 저장된다. **실제 Android 실기기 성능/저장 검증과 Godot 구현·결제 서버 연동은 아직 하지 않았다.**
 
 공용 규칙은 [루트 RULES.md](../../RULES.md)와 [저장소 구조 계약](../../docs/REPOSITORY_STRUCTURE.md), [dev-playbook 최신 main](https://github.com/q93503128-a11y/dev-playbook)을 따른다. project 전용 구현·문서 이외 다른 프로젝트를 변경하지 않는다.
