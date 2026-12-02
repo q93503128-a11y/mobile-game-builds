@@ -72,3 +72,18 @@
 - LevelWinner 2025-05 가이드: 적 EXP 레벨업 3택1, 일반/희귀/에픽/전설 능력, 특수 이벤트, 웨이브형/시간형 EXP 수령 시점: https://www.levelwinner.com/archero-2-beginners-guide/
 - 스킬 위키: 획득 경로와 한 판 임시 스킬, 일부 중복 획득 효과: https://archero-2.game-vault.net/wiki/Skills
 - 자세한 ORBRAWL 도입 설계(원작 확인/독자 기준안/미확정 분리): [CHAPTERS_AND_RUN_SKILLS_V1.md](CHAPTERS_AND_RUN_SKILLS_V1.md)
+
+## 2026-12-02 공싸움 쇼츠·설치물/무기 고유 효과 추가 조사
+
+**실제로 열람한 범위:** [Earclacks YouTube 채널의 Shorts 제목/목록](https://www.youtube.com/@Earclacks/shorts)에는 Crossbow vs Flask, Katana vs Drilly, Super Hammer vs Super Scimitar, Trident vs Boomerang, Super Sword vs Super Scroll 등의 조합이 확인된다. **유튜브 쇼츠 원본 영상 프레임을 재생해 관찰한 것은 아니며, 특정 쇼츠의 화면상 동작을 검증했다고 단정하지 않음.**
+
+**개발자 직접 게시한 게임 업데이트 기록:** [Weapon Ball Fight 공식 App Store](https://apps.apple.com/nl/app/weapon-ball-fight/id6749248257)에는 다음 기능이 구체적으로 나타난다.
+- Wrench: 실제 포탑의 크기·회전속도·발사방향을 변경/수정한 이력이 있음 → **별도 공격 설치물** 사례.
+- Trapper, Lasso, Flamethrower, Orbital, Minigun, Crossbow 등 회전 검과 다른 동작의 무기군. 정확한 배치·발동 조건은 패치 노트만으로 확정할 수 없음.
+- 커스텀 맵 오브젝트: Spike, Bounce Pad, Bear Trap, Grenade, 이동 트리거, 기존 Portals/Volcanos/Hot Potatoes. → **전장 설치물·충돌 반응** 사례.
+- Super Bow는 1회 3발 발사를 명시. → **높은 단계에서 기본 무기의 실제 공격 패턴 변화** 사례.
+- Custom Balls는 회전속도·거리·공의 크기·튕김 정도·벽 충돌 이벤트 등의 행동 설정을 지원. → 기초 물리/트리거 분리 필요.
+
+**ORBRAWL 적용 판단(독자 제안, 아직 구현·확정 아님):** 무기별 고유 기본 동작 + 고등급/S급 장비의 희귀도 해금 능력 + 레벨업 시 얻는 챕터 임시 능력으로 나눈다. 예를 들어 벽 반사에 따라 출혈 가시/공격 룬을 일시 설치, 렌치형 무기가 일정 횟수 충돌 시 포탑 설치, S급 에픽에서 작은 포탑 1개, 전설에서 지속시간/투사체 패턴 변화, 신화에서 벽 충돌 시 2연타 반격. **이 구체적인 장비 효과/단계는 원작 사실이 아니며 ORBRAWL 설계 후보**다.
+
+**물리 관련 안전 장치:** 설치물의 동시 개수·지속 시간·재설치 쿨타임, 벽/문 생성 위치 충돌, 적에게만 타격되는 판정, 방 전환 시 제거/유지 여부, 공이 빠져나갈 공간을 보장하는 교착 방지가 필요. 기존 사용자 피드백인 **당구공처럼 직선 이동·벽 충돌에 따른 반사**를 바탕으로 하고, 능력/넉백으로만 순간 경로가 변하게 해야 함.
