@@ -9,12 +9,24 @@ namespace Wildfolk.Editor
         private const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
         [MenuItem("Wildfolk/View 1920x1080")]
-        public static void ShowReference() => Show(1920,1080);
+        public static void ShowReference() => SetSize(1920,1080);
 
         [MenuItem("Wildfolk/View 2400x1080")]
-        public static void ShowWide() => Show(2400,1080);
+        public static void ShowWide() => SetSize(2400,1080);
 
+        public static void SetSize(int width,int height)
+        {
+            SelectExistingGameViewSize(width,height);
+        }
+
+        // Compatibility for existing QA callers. This selects a size on an already-open Game View;
+        // it does not open, show, or focus an Editor window.
         public static void Show(int width,int height)
+        {
+            SelectExistingGameViewSize(width,height);
+        }
+
+        private static void SelectExistingGameViewSize(int width,int height)
         {
             var assembly=typeof(UnityEditor.Editor).Assembly;
             var sizesType=assembly.GetType("UnityEditor.GameViewSizes",true);

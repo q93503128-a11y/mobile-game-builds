@@ -18,6 +18,7 @@ namespace Wildfolk.Editor
         private const string ActiveKey="Lowfire.HomeRemakeVisualQa.Active";
         private const string FinishingKey="Lowfire.HomeRemakeVisualQa.Finishing";
         private const string ExitKey="Lowfire.HomeRemakeVisualQa.ExitCode";
+        private const string PreviousProfileKey="Lowfire.HomeRemakeVisualQa.PreviousProfile";
         private static readonly Vector2Int[] Sizes={new Vector2Int(844,390),new Vector2Int(1280,720),new Vector2Int(1920,1080)};
 
         static HomeRemakeVisualQa()
@@ -34,14 +35,18 @@ namespace Wildfolk.Editor
             output=Path.GetFullPath(output);
             if(Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0)throw new InvalidOperationException("QA output directory must be empty: "+output);
             Directory.CreateDirectory(output);
-            var profile=Path.Combine(Path.GetTempPath(),"Lowfire-Home-Remake-QA-"+Guid.NewGuid().ToString("N"));
+            var profileRoot=Environment.GetEnvironmentVariable("LOWFIRE_HOME_REMAKE_PROFILE_ROOT");
+            if(string.IsNullOrWhiteSpace(profileRoot))profileRoot=Path.GetTempPath();
+            else{profileRoot=Path.GetFullPath(profileRoot);Directory.CreateDirectory(profileRoot);}
+            var profile=Path.Combine(profileRoot,"Lowfire-Home-Remake-QA-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(profile);
+            UnityEditor.SessionState.SetString(PreviousProfileKey,UnityEditor.SessionState.GetString("Wildfolk.QA.Directory",""));
             UnityEditor.SessionState.SetString("Wildfolk.QA.Directory",profile);
             UnityEditor.SessionState.SetString("Lowfire.HomeRemakeVisualQa.Output",output);
             UnityEditor.SessionState.SetBool(ActiveKey,true);
             UnityEditor.SessionState.SetBool(FinishingKey,false);
             EditorSceneManager.OpenScene(FrontendSceneBuilder.ScenePath);
-            VisualGameView.Show(Sizes[0].x,Sizes[0].y);
+            VisualGameView.SetSize(Sizes[0].x,Sizes[0].y);
             Application.runInBackground=true;
             EditorApplication.isPlaying=true;
         }
@@ -58,7 +63,14 @@ namespace Wildfolk.Editor
             {
                 var exit=UnityEditor.SessionState.GetInt(ExitKey,1);
                 UnityEditor.SessionState.SetBool(FinishingKey,false);
-                EditorApplication.delayCall+=()=>EditorApplication.Exit(exit);
+                UnityEditor.SessionState.SetString("Wildfolk.QA.Directory",UnityEditor.SessionState.GetString(PreviousProfileKey,""));
+                UnityEditor.SessionState.SetString(PreviousProfileKey,"");
+                SceneFlow.Repository=SaveRepository.Default();
+                EditorApplication.delayCall+=()=>
+                {
+                    if(!string.Equals(Environment.GetEnvironmentVariable("LOWFIRE_HOME_REMAKE_KEEP_EDITOR"),"1",StringComparison.Ordinal))
+                        EditorApplication.Exit(exit);
+                };
             }
         }
 
@@ -149,7 +161,7 @@ namespace Wildfolk.Editor
             foreach(var size in Sizes)
             {
                 L.SetLanguage(locale);
-                VisualGameView.Show(size.x,size.y);
+                VisualGameView.SetSize(size.x,size.y);
                 for(var frame=0;frame<8;frame++)yield return null;
                 Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();
                 ValidateHomeLayout(home,locale,size);
@@ -182,7 +194,7 @@ namespace Wildfolk.Editor
         private static IEnumerator CaptureButtonFeedback(HomeScreen home,string output,Result result)
         {
             L.SetLanguage("ko");
-            VisualGameView.Show(844,390);
+            VisualGameView.SetSize(844,390);
             for(var frame=0;frame<8;frame++)yield return null;
             yield return CaptureButtonFeedback(home.SingleButton,"pressed-ko-844x390.png",false,output,result);
             yield return CaptureButtonFeedback(home.ClassButton,"disabled-ko-844x390.png",true,output,result);
@@ -246,19 +258,34 @@ namespace Wildfolk.Editor
                 if(maskImage==null||maskImage.sprite==null||stencil==null||stencil.showMaskGraphic||art==null||art.transform.parent!=mask)
                     throw new InvalidOperationException("A primary play card is missing its contour mask: "+button.name);
             }
+            var recordsBoard=home.Menu.transform.Find("Camp Records")?.GetComponent<Image>();
+            if(recordsBoard!=null&&recordsBoard.enabled)
+                throw new InvalidOperationException("The footer still uses a single shared signboard instead of independent menu buttons.");
             foreach(var button in new[]{home.GemStoreButton,home.AchievementButton,home.AttendanceButton})
             {
                 if(button==null)throw new InvalidOperationException("A Home footer action is missing.");
                 var frameImage=button.transform.Find("Card Frame")?.GetComponent<Image>();
                 var icon=(button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol"))?.GetComponent<Image>();
-                if(frameImage==null||frameImage.enabled||icon==null||button.targetGraphic!=icon)
-                    throw new InvalidOperationException("A footer action still uses a heavy card frame or lacks icon feedback: "+button.name);
+                var label=button.transform.Find("Label")?.GetComponent<Text>();
+                if(frameImage==null||!frameImage.enabled||frameImage.sprite!=home.SecondaryDefault||!frameImage.raycastTarget||icon==null||label==null||button.targetGraphic!=frameImage)
+                    throw new InvalidOperationException("A footer action is missing its independent framed hit target, icon, or label: "+button.name);
             }
-            result.Checks.Add("PASS profile panel route, hidden duplicate profile action, clipped play-card art, icon-first footer feedback");
+            foreach(var button in new[]{home.ContinueButton,home.SingleButton})
+            {
+                var plaque=button.transform.Find("Action Detail Plaque");
+                var mask=plaque?.Find("Detail Plaque Interior");
+                var maskImage=mask?.GetComponent<Image>();
+                if(plaque?.GetComponent<Image>()?.sprite!=home.PrimaryDefault||mask?.GetComponent<Mask>()==null||maskImage==null||maskImage.sprite==null||!maskImage.sprite.name.Contains("button_mask")||mask.Find("Detail Plaque Fill")?.GetComponent<Image>()==null)
+                    throw new InvalidOperationException("A primary action is missing the framed, clipped detail plaque: "+button.name);
+            }
+            if(home.SaveSummary.GetComponent<Outline>()==null||home.SaveSummary.GetComponent<Shadow>()==null)
+                throw new InvalidOperationException("The play-card detail line is missing independent contrast treatment.");
+            result.Checks.Add("PASS profile route, clipped scenic cards, framed primary detail plaque, three independent footer buttons, and button-state feedback");
         }
 
         private static void ValidateHomeLayout(HomeScreen home,string locale,Vector2Int size)
         {
+            Canvas.ForceUpdateCanvases();
             var buttons=new[]{home.ContinueButton,home.SingleButton,home.MultiplayerButton,home.ClassButton,home.SettingsButton,home.ProfileButton,home.GemStoreButton,home.AchievementButton,home.AttendanceButton};
             var visible=new List<Button>();
             foreach(var button in buttons)
@@ -272,6 +299,25 @@ namespace Wildfolk.Editor
                 var colors=button.colors;
                 if(colors.pressedColor==colors.normalColor||colors.disabledColor==colors.normalColor)
                     throw new InvalidOperationException("Home button press/disabled states are not visually distinct: "+button.name);
+                var icon=(button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol"))?.GetComponent<Image>();
+                var label=button.transform.Find("Label")?.GetComponent<Text>();
+                if(label!=null&&label.isActiveAndEnabled&&label.text.Length>0)
+                {
+                    var visibleCharacters=label.cachedTextGenerator.characterCountVisible;
+                    if(visibleCharacters<label.text.Length)
+                        throw new InvalidOperationException("Rendered button label is truncated at "+size.x+"x"+size.y+" "+locale+": "+button.name+" visible="+visibleCharacters+" expected="+label.text.Length+" text='"+label.text+"'.");
+                }
+                if(icon!=null&&label!=null&&icon.gameObject.activeInHierarchy)
+                {
+                    var iconBounds=ScreenBounds(icon.rectTransform);var labelBounds=ScreenBounds(label.rectTransform);
+                    if(iconBounds.Overlaps(labelBounds))
+                        throw new InvalidOperationException("The button icon collides with its localized label at "+size.x+"x"+size.y+" "+locale+": "+button.name);
+                    var buttonBounds=ScreenBounds((RectTransform)button.transform);
+                    if(!Contains(buttonBounds,iconBounds,1f))
+                        throw new InvalidOperationException("Button icon leaves its visible frame at "+size.x+"x"+size.y+" "+locale+": "+button.name+" button="+buttonBounds+" icon="+iconBounds);
+                    if(!Contains(buttonBounds,labelBounds,1f))
+                        throw new InvalidOperationException("Button label leaves its visible frame at "+size.x+"x"+size.y+" "+locale+": "+button.name+" button="+buttonBounds+" label="+labelBounds);
+                }
                 visible.Add(button);
             }
             for(var i=0;i<visible.Count;i++)
@@ -288,8 +334,13 @@ namespace Wildfolk.Editor
             ValidateTextZone(home.PlayerLevelText,.15f,.50f,"profile level",size,locale);
             var primary=home.CanContinue?home.ContinueButton:home.SingleButton;
             var actionLabel=primary.transform.Find("Label")?.GetComponent<Text>();
-            ValidateTextZone(actionLabel,.46f,.82f,"primary action title",size,locale);
+            ValidateTextZone(actionLabel,.48f,.98f,"primary action title",size,locale);
             ValidateTextZone(home.SaveSummary,.22f,.50f,"primary action detail",size,locale);
+            var plaque=primary.transform.Find("Action Detail Plaque");
+            if(plaque==null||!plaque.gameObject.activeInHierarchy)
+                throw new InvalidOperationException("Primary action detail plaque is not visible at "+size.x+"x"+size.y+" "+locale+".");
+            if(ScreenBounds(actionLabel.rectTransform).Overlaps(ScreenBounds(home.SaveSummary.rectTransform)))
+                throw new InvalidOperationException("Primary action title and detail collide at "+size.x+"x"+size.y+" "+locale+".");
         }
 
         private static void ValidateTextZone(Text label,float minAnchor,float maxAnchor,string name,Vector2Int size,string locale)
@@ -299,6 +350,11 @@ namespace Wildfolk.Editor
             var rect=label.rectTransform;
             if(rect.anchorMin.y<minAnchor||rect.anchorMax.y>maxAnchor||rect.anchorMax.y<=rect.anchorMin.y)
                 throw new InvalidOperationException(name+" escapes the measured frame-safe text band at "+size.x+"x"+size.y+" "+locale+": "+rect.anchorMin+".."+rect.anchorMax);
+            if(label.preferredHeight>rect.rect.height+1f)
+                throw new InvalidOperationException(name+" preferred height exceeds its rendered text area at "+size.x+"x"+size.y+" "+locale+": allocated="+rect.rect.height+" required="+label.preferredHeight+".");
+            var visibleCharacters=label.cachedTextGenerator.characterCountVisible;
+            if(label.text.Length>0&&visibleCharacters<label.text.Length)
+                throw new InvalidOperationException(name+" is truncated at "+size.x+"x"+size.y+" "+locale+": visible="+visibleCharacters+" expected="+label.text.Length+" text='"+label.text+"'.");
         }
 
         private static Rect ScreenBounds(RectTransform rect)
@@ -307,6 +363,9 @@ namespace Wildfolk.Editor
             var min=RectTransformUtility.WorldToScreenPoint(null,corners[0]);var max=RectTransformUtility.WorldToScreenPoint(null,corners[2]);
             return Rect.MinMaxRect(Mathf.Min(min.x,max.x),Mathf.Min(min.y,max.y),Mathf.Max(min.x,max.x),Mathf.Max(min.y,max.y));
         }
+
+        private static bool Contains(Rect outer,Rect inner,float tolerance)
+        {return inner.xMin>=outer.xMin-tolerance&&inner.yMin>=outer.yMin-tolerance&&inner.xMax<=outer.xMax+tolerance&&inner.yMax<=outer.yMax+tolerance;}
 
         private static void DumpPrimaryText(HomeScreen home)
         {

@@ -1,0 +1,122 @@
+{
+    "Passed": true,
+    "Captures": [
+        {
+            "State": "no-save",
+            "Locale": "ko",
+            "File": "no-save-ko-844x390.png",
+            "Sha256": "cef1e13bd9bfb5ff65ca6217efb1dac042282d7fdd22d28591ce2bcafd55af57",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "no-save",
+            "Locale": "ko",
+            "File": "no-save-ko-1280x720.png",
+            "Sha256": "3341bf5361d100b462b69bfbfb06091964e335bef840c85d27b0e9702e3557e5",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "no-save",
+            "Locale": "ko",
+            "File": "no-save-ko-1920x1080.png",
+            "Sha256": "69ac44066b287e2c5f6f39ce999b4fa2ecc491efa831f1f8092134eb49c01e68",
+            "Width": 1920,
+            "Height": 1080
+        },
+        {
+            "State": "no-save",
+            "Locale": "en",
+            "File": "no-save-en-844x390.png",
+            "Sha256": "74b10894e96a6c5fdf035fbd898594bdaf612e7a01216b2ac65e6414413f3c37",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "no-save",
+            "Locale": "en",
+            "File": "no-save-en-1280x720.png",
+            "Sha256": "a45ef8aa4168b6d14c22e8fb369973accf9334a8dfa5374e3345f08264aed4b7",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "no-save",
+            "Locale": "en",
+            "File": "no-save-en-1920x1080.png",
+            "Sha256": "243bfacf577045781acb3f241107f27cad2001dfb4e383e0f80bffd21f29fd63",
+            "Width": 1920,
+            "Height": 1080
+        },
+        {
+            "State": "pressed",
+            "Locale": "ko",
+            "File": "pressed-ko-844x390.png",
+            "Sha256": "53a229467de5cac0fee57306ac2d16a24c3acd91c88c99961d77b72f0e70e662",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "disabled",
+            "Locale": "ko",
+            "File": "disabled-ko-844x390.png",
+            "Sha256": "6a0249da979bd318be7df036dab5d15ffe5ac2b571412b588e5fdc74c0a1a9a3",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "saved",
+            "Locale": "ko",
+            "File": "saved-ko-844x390.png",
+            "Sha256": "4a5aa23a47ea7da210bc8f0a05378cc23e0c3f09c1de0380af6076e0abf6b0c9",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "saved",
+            "Locale": "ko",
+            "File": "saved-ko-1280x720.png",
+            "Sha256": "3d46b06347324caff2c178ea04000e9c1b9da0cb8e54f2ed3eb3a29575c5815b",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "saved",
+            "Locale": "ko",
+            "File": "saved-ko-1920x1080.png",
+            "Sha256": "6d03a590218ada5289ba4b339b743bc9c953f122fef30d3a45b47795a36721bb",
+            "Width": 1920,
+            "Height": 1080
+        },
+        {
+            "State": "saved",
+            "Locale": "en",
+            "File": "saved-en-844x390.png",
+            "Sha256": "ef7fd22ef9e6f0fce5e2eedf382fe29b834cef8af80b75d284d5981ff3ce47ef",
+            "Width": 844,
+            "Height": 390
+        },
+        {
+            "State": "saved",
+            "Locale": "en",
+            "File": "saved-en-1280x720.png",
+            "Sha256": "150f5314e6424f5eeb945acefe8b1719f720ee9ead8cb55681f31169a3a34158",
+            "Width": 1280,
+            "Height": 720
+        },
+        {
+            "State": "saved",
+            "Locale": "en",
+            "File": "saved-en-1920x1080.png",
+            "Sha256": "671e69226da9225f44a4dcddbee420e285ebbcc40b41cf6625c1d980df49ea51",
+            "Width": 1920,
+            "Height": 1080
+        }
+    ],
+    "Checks": [
+        "PASS profile route, clipped scenic cards, framed primary detail plaque, three independent footer buttons, and button-state feedback",
+        "PASS no-save profile hides Continue and uses the new-world primary action",
+        "PASS generated and saved a disposable world; Continue is enabled on return to Home"
+    ]
+}

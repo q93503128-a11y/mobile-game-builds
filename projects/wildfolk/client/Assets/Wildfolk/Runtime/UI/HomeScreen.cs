@@ -98,9 +98,11 @@ namespace Wildfolk
             var panelFrame=button.transform.Find("Wood Frame")?.GetComponent<Image>();
             var iconTransform=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
             var icon=iconTransform!=null?iconTransform.GetComponent<Image>():null;
-            var surface=cardFrame!=null&&cardFrame.enabled?cardFrame:panelFrame??icon??button.GetComponent<Image>();if(surface==null)return;
+            var utility=button==GemStoreButton||button==AchievementButton||button==AttendanceButton;
+            var surface=utility?cardFrame??panelFrame??button.GetComponent<Image>():cardFrame!=null&&cardFrame.enabled?cardFrame:panelFrame??icon??button.GetComponent<Image>();if(surface==null)return;
             var hero=button==ContinueButton||button==SingleButton||button==MultiplayerButton;
-            if(surface==cardFrame||surface==panelFrame)surface.type=Image.Type.Sliced;
+            if(utility&&cardFrame!=null)cardFrame.enabled=true;
+            if(!utility&&(surface==cardFrame||surface==panelFrame))surface.type=Image.Type.Sliced;
             surface.raycastTarget=true;surface.color=Color.white;
             var normal=hero?PrimaryDefault:SecondaryDefault;
             if(cardFrame!=null&&surface==cardFrame&&normal!=null)surface.sprite=normal;
@@ -139,8 +141,15 @@ namespace Wildfolk
             if(action==null)return;
             var records=Menu.transform.Find("Camp Records") as RectTransform;
             var compact=Screen.width<1000;
-            SetBounds(action,new Vector2(.465f,.125f),new Vector2(.985f,.815f));
-            if(records!=null)SetBounds(records,new Vector2(.035f,.035f),new Vector2(.435f,.235f));
+            // Give the action column enough vertical room for the primary title at mobile landscape sizes.
+            // Its top edge stays aligned below the status HUD while the extra height is taken from unused space below.
+            SetBounds(action,new Vector2(.465f,.04f),new Vector2(.985f,.82f));
+            if(records!=null)
+            {
+                SetBounds(records,new Vector2(.035f,.035f),new Vector2(.435f,.27f));
+                var signboard=records.GetComponent<Image>();
+                if(signboard!=null){signboard.enabled=false;signboard.raycastTarget=false;signboard.color=Color.clear;}
+            }
             var brand=Menu.transform.Find("Lowfire") as RectTransform;
             if(brand!=null)SetBounds(brand,new Vector2(.025f,.665f),new Vector2(.405f,.935f));
             var hud=Menu.transform.Find("Home Status HUD") as RectTransform;
@@ -148,8 +157,8 @@ namespace Wildfolk
             Canvas.ForceUpdateCanvases();
             SetHudRow(PlayerNameText,new Vector2(.31f,.50f),new Vector2(.97f,.83f));
             SetHudRow(PlayerLevelText,new Vector2(.31f,.17f),new Vector2(.97f,.47f));
-            SetHudFont(PlayerNameText,compact?38:34);SetHudFont(PlayerLevelText,compact?32:27);
-            SetHudFont(GemBalanceText,compact?34:30);SetHudFont(GoldBalanceText,compact?34:30);
+            SetHudFont(PlayerNameText,compact?40:36);SetHudFont(PlayerLevelText,compact?34:30);
+            SetHudFont(GemBalanceText,compact?36:32);SetHudFont(GoldBalanceText,compact?36:32);
             var title=action.Find("Menu Title");if(title!=null)title.gameObject.SetActive(false);
             if(Status!=null)
             {
@@ -158,40 +167,43 @@ namespace Wildfolk
                 Status.resizeTextMinSize=compact?26:20;Status.resizeTextMaxSize=compact?32:24;
             }
             var primary=CanContinue?ContinueButton:SingleButton;
-            SetBounds((RectTransform)primary.transform,new Vector2(.015f,.65f),new Vector2(.985f,.98f));
+            SetBounds((RectTransform)primary.transform,new Vector2(.015f,.61f),new Vector2(.985f,.97f));
             Canvas.ForceUpdateCanvases();
-            ArrangePrimaryButton(primary,((RectTransform)primary.transform).rect.width,compact?76:96,compact?56:60);
+            ArrangePrimaryButton(primary,((RectTransform)primary.transform).rect.width,compact?92:104,compact?64:68);
+            SetPrimaryDetailPlaque(ContinueButton,primary==ContinueButton);
+            SetPrimaryDetailPlaque(SingleButton,primary==SingleButton);
             if(CanContinue)
             {
-                SetBounds((RectTransform)SingleButton.transform,new Vector2(.015f,.36f),new Vector2(.49f,.62f));
-                SetBounds((RectTransform)MultiplayerButton.transform,new Vector2(.51f,.36f),new Vector2(.985f,.62f));
+                SetBounds((RectTransform)SingleButton.transform,new Vector2(.015f,.39f),new Vector2(.985f,.59f));
+                SetBounds((RectTransform)MultiplayerButton.transform,new Vector2(.015f,.16f),new Vector2(.985f,.36f));
                 Canvas.ForceUpdateCanvases();
-                ArrangeStackedButton(SingleButton,compact?56:90,compact?46:34);
-                ArrangeStackedButton(MultiplayerButton,compact?56:90,compact?46:34);
+                ArrangeStackedButton(SingleButton,compact?60:86,compact?48:44);
+                ArrangeStackedButton(MultiplayerButton,compact?60:86,compact?48:44);
             }
             else
             {
-                SetBounds((RectTransform)MultiplayerButton.transform,new Vector2(.015f,.36f),new Vector2(.985f,.62f));
+                SetBounds((RectTransform)MultiplayerButton.transform,new Vector2(.015f,.39f),new Vector2(.985f,.59f));
                 Canvas.ForceUpdateCanvases();
-                ArrangeStackedButton(MultiplayerButton,compact?56:90,compact?46:34);
+                ArrangeStackedButton(MultiplayerButton,compact?60:86,compact?48:44);
             }
             var classButton=ClassButton;
             ProfileButton=ProfileButton??FindProfilePanelButton();
-            if(classButton!=null)SetBounds((RectTransform)classButton.transform,new Vector2(.055f,.02f),new Vector2(.485f,.275f));
-            if(SettingsButton!=null)SetBounds((RectTransform)SettingsButton.transform,new Vector2(.515f,.02f),new Vector2(.945f,.275f));
+            var utilityMinY=CanContinue?.005f:.16f;var utilityMaxY=CanContinue?.14f:.36f;
+            if(classButton!=null)SetBounds((RectTransform)classButton.transform,new Vector2(.055f,utilityMinY),new Vector2(.485f,utilityMaxY));
+            if(SettingsButton!=null)SetBounds((RectTransform)SettingsButton.transform,new Vector2(.515f,utilityMinY),new Vector2(.945f,utilityMaxY));
             Canvas.ForceUpdateCanvases();
-            ArrangeButton(classButton,classButton==null?0:((RectTransform)classButton.transform).rect.width,compact?60:56,compact?38:30);
-            ArrangeButton(SettingsButton,SettingsButton==null?0:((RectTransform)SettingsButton.transform).rect.width,compact?60:56,compact?38:30);
+            ArrangeButton(classButton,classButton==null?0:((RectTransform)classButton.transform).rect.width,compact?78:82,compact?42:38);
+            ArrangeButton(SettingsButton,SettingsButton==null?0:((RectTransform)SettingsButton.transform).rect.width,compact?78:82,compact?42:38);
             var store=GemStoreButton??FindMenuButton("Gem Balance");GemStoreButton=store;
             var achievements=AchievementButton??FindMenuButton("Direct Achievements");AchievementButton=achievements;
             var attendance=AttendanceButton??FindMenuButton("Direct Attendance");AttendanceButton=attendance;
             if(records!=null)
             {
-                var gap=compact?12:20;var width=(records.rect.width-gap*2)/3f;var height=records.rect.height*.88f;
+                var gap=compact?12:20;var inset=compact?12:24;var width=(records.rect.width-inset*2-gap*2)/3f;var height=records.rect.height*.92f;
                 Place(store,-width-gap,0,width,height);Place(achievements,0,0,width,height);Place(attendance,width+gap,0,width,height);
-                ArrangeFooterButton(store,width,height,compact?72:64,compact?38:30);
-                ArrangeFooterButton(achievements,width,height,compact?72:64,compact?38:30);
-                ArrangeFooterButton(attendance,width,height,compact?72:64,compact?38:30);
+                ArrangeFooterButton(store,width,height,compact?58:72,compact?40:36);
+                ArrangeFooterButton(achievements,width,height,compact?58:72,compact?40:36);
+                ArrangeFooterButton(attendance,width,height,compact?58:72,compact?40:36);
                 PlaceBadge(AchievementBadge,achievements);PlaceBadge(AttendanceBadge,attendance);
             }
             SetButtonSurface(ContinueButton,true);SetButtonSurface(SingleButton,!CanContinue);SetButtonSurface(MultiplayerButton,false);
@@ -205,7 +217,9 @@ namespace Wildfolk
         private static void SetHudRow(Text label,Vector2 min,Vector2 max)
         {if(label==null)return;var rect=label.rectTransform;rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;}
         private static void PlaceBadge(GameObject badge,Button owner)
-        {if(badge==null||owner==null)return;var rect=badge.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=new Vector2(.83f,.84f);rect.pivot=Vector2.one*.5f;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=Vector2.one*32;badge.transform.SetAsLastSibling();}
+        {if(badge==null||owner==null)return;var rect=badge.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=new Vector2(.88f,.89f);rect.pivot=Vector2.one*.5f;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=Vector2.one*26;badge.transform.SetAsLastSibling();}
+        private static void SetPrimaryDetailPlaque(Button button,bool visible)
+        {var plaque=button?.transform.Find("Action Detail Plaque");if(plaque!=null)plaque.gameObject.SetActive(visible);}
         private static void Place(Selectable item,float x,float y,float width,float height)
         {if(item!=null)Place((RectTransform)item.transform,x,y,width,height);}
         private static void Place(RectTransform rect,float x,float y,float width,float height)
@@ -213,6 +227,8 @@ namespace Wildfolk
         private static void ArrangeButton(Button button,float width,float iconSize,int fontSize)
         {
             if(button==null)return;
+            var height=((RectTransform)button.transform).rect.height;
+            iconSize=Mathf.Min(iconSize,height*.76f,width*.28f);
             var icon=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
             if(icon!=null)
             {
@@ -222,27 +238,41 @@ namespace Wildfolk
             var label=ButtonLabel(button);if(label==null)return;
             var rect=label.rectTransform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.pivot=Vector2.one*.5f;
             rect.offsetMin=new Vector2(iconSize+30,4);rect.offsetMax=new Vector2(-12,-4);
-            label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
+            label.alignment=TextAnchor.MiddleLeft;label.color=new Color32(255,244,215,255);label.fontSize=fontSize;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=Mathf.Max(20,fontSize-6);label.resizeTextMaxSize=fontSize;
             label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
         }
         private static void ArrangeStackedButton(Button button,float iconSize,int fontSize)
         {
             if(button==null)return;
+            var buttonRect=(RectTransform)button.transform;
+            var width=buttonRect.rect.width;
+            var height=buttonRect.rect.height;
+            iconSize=Mathf.Min(iconSize,height*.70f,width*.18f);
             var icon=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
+            var label=ButtonLabel(button);if(label==null)return;
+            label.color=new Color32(255,244,215,255);label.fontSize=fontSize;label.resizeTextForBestFit=true;
+            label.resizeTextMinSize=Mathf.Max(22,fontSize-5);label.resizeTextMaxSize=fontSize;label.fontStyle=FontStyle.Bold;label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+            Canvas.ForceUpdateCanvases();
+            var gap=Mathf.Clamp(fontSize*.30f,14,22);
+            var textWidth=Mathf.Min(label.preferredWidth+8,width*.62f);
+            textWidth=Mathf.Max(fontSize*2.2f,textWidth);
+            if(textWidth+iconSize+gap>width*.88f)textWidth=Mathf.Max(96,width*.88f-iconSize-gap);
             if(icon!=null)
             {
-                var rect=icon as RectTransform;if(rect!=null){rect.anchorMin=rect.anchorMax=new Vector2(.5f,.66f);rect.pivot=Vector2.one*.5f;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=Vector2.one*iconSize;}
+                var iconRect=icon as RectTransform;if(iconRect!=null){iconRect.anchorMin=iconRect.anchorMax=new Vector2(.5f,.5f);iconRect.pivot=Vector2.one*.5f;iconRect.anchoredPosition=new Vector2(-(textWidth+gap)*.5f,0);iconRect.sizeDelta=Vector2.one*iconSize;}
                 var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=Color.white;}
             }
-            var label=ButtonLabel(button);if(label==null)return;
-            var rectLabel=label.rectTransform;rectLabel.anchorMin=new Vector2(.04f,.18f);rectLabel.anchorMax=new Vector2(.96f,.58f);rectLabel.offsetMin=rectLabel.offsetMax=Vector2.zero;
-            label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(255,244,215,255);label.fontSize=fontSize;label.resizeTextForBestFit=true;
-            label.resizeTextMinSize=Mathf.Max(22,fontSize-4);label.resizeTextMaxSize=fontSize;label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+            var rectLabel=label.rectTransform;rectLabel.anchorMin=rectLabel.anchorMax=new Vector2(.5f,.5f);rectLabel.pivot=Vector2.one*.5f;
+            rectLabel.anchoredPosition=new Vector2((iconSize+gap)*.5f,0);rectLabel.sizeDelta=new Vector2(textWidth,Mathf.Min(height*.76f,fontSize*1.7f));
+            label.alignment=TextAnchor.MiddleLeft;
         }
         private void ArrangePrimaryButton(Button button,float width,float iconSize,int fontSize)
         {
             if(button==null)return;
+            var buttonRect=(RectTransform)button.transform;
+            var height=buttonRect.rect.height;
+            iconSize=Mathf.Min(iconSize,height*.66f,width*.16f);
             var icon=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
             if(icon!=null)
             {
@@ -251,34 +281,54 @@ namespace Wildfolk
             }
             var label=ButtonLabel(button);if(label!=null)
             {
-                var rect=label.rectTransform;rect.anchorMin=new Vector2(0,.48f);rect.anchorMax=new Vector2(1,.80f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
-                label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
-                label.resizeTextForBestFit=true;label.resizeTextMinSize=fontSize-8;label.resizeTextMaxSize=fontSize;
+                var rect=label.rectTransform;rect.anchorMin=new Vector2(0,.50f);rect.anchorMax=new Vector2(1,.97f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
+                label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(255,244,215,255);label.fontSize=fontSize;label.fontStyle=FontStyle.Bold;
+                label.resizeTextForBestFit=false;
                 label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+                ApplyTextDepth(label,1.5f,2f);
+                label.transform.SetAsLastSibling();
             }
             if(SaveSummary!=null)
             {
                 if(SaveSummary.transform.parent!=button.transform)SaveSummary.transform.SetParent(button.transform,false);
-                var rect=SaveSummary.rectTransform;rect.anchorMin=new Vector2(0,.24f);rect.anchorMax=new Vector2(1,.48f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
-                SaveSummary.fontSize=compactFontSize(fontSize);SaveSummary.resizeTextForBestFit=true;SaveSummary.resizeTextMinSize=SaveSummary.fontSize-6;SaveSummary.resizeTextMaxSize=SaveSummary.fontSize;
+                var rect=SaveSummary.rectTransform;rect.anchorMin=new Vector2(0,.25f);rect.anchorMax=new Vector2(1,.48f);rect.offsetMin=new Vector2(iconSize+28,0);rect.offsetMax=new Vector2(-16,0);
+                SaveSummary.fontSize=fontSize>40?34:32;SaveSummary.fontStyle=FontStyle.Bold;SaveSummary.resizeTextForBestFit=false;
                 SaveSummary.alignment=TextAnchor.MiddleCenter;SaveSummary.horizontalOverflow=HorizontalWrapMode.Wrap;SaveSummary.verticalOverflow=VerticalWrapMode.Truncate;SaveSummary.raycastTarget=false;
+                ApplyTextDepth(SaveSummary,1.2f,1.8f);
+                SaveSummary.transform.SetAsLastSibling();
+            }
+            var plaque=button.transform.Find("Action Detail Plaque") as RectTransform;
+            if(plaque!=null)
+            {
+                var left=Mathf.Clamp01((iconSize+19f)/Mathf.Max(1,width));
+                plaque.anchorMin=new Vector2(left,.22f);plaque.anchorMax=new Vector2(.96f,.51f);plaque.offsetMin=plaque.offsetMax=Vector2.zero;
+                plaque.SetSiblingIndex(Mathf.Min(2,button.transform.childCount-1));
             }
         }
-        private static int compactFontSize(int primaryFontSize)=>primaryFontSize>40?38:24;
+        private static void ApplyTextDepth(Text text,float outlineSize,float shadowSize)
+        {
+            if(text==null)return;
+            var outline=text.GetComponent<Outline>()??text.gameObject.AddComponent<Outline>();
+            outline.effectColor=new Color(.08f,.045f,.025f,.96f);outline.effectDistance=new Vector2(outlineSize,-outlineSize);outline.useGraphicAlpha=true;
+            var shadow=text.GetComponent<Shadow>()??text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor=new Color(.08f,.045f,.025f,.82f);shadow.effectDistance=new Vector2(0,-shadowSize);shadow.useGraphicAlpha=true;
+        }
         private static void ArrangeFooterButton(Button button,float width,float height,float iconSize,int fontSize)
         {
             if(button==null)return;
+            iconSize=Mathf.Min(iconSize,Mathf.Min(height*.56f,width*.48f));
             var icon=button.transform.Find("Action Icon")??button.transform.Find("Navigation Symbol");
             if(icon!=null)
             {
-                var iconRect=icon as RectTransform;if(iconRect!=null){iconRect.anchorMin=iconRect.anchorMax=new Vector2(.5f,.68f);iconRect.pivot=Vector2.one*.5f;iconRect.anchoredPosition=Vector2.zero;iconRect.sizeDelta=Vector2.one*iconSize;}
+                var iconRect=icon as RectTransform;if(iconRect!=null){iconRect.anchorMin=iconRect.anchorMax=new Vector2(.5f,.72f);iconRect.pivot=Vector2.one*.5f;iconRect.anchoredPosition=Vector2.zero;iconRect.sizeDelta=Vector2.one*iconSize;}
                 var image=icon.GetComponent<Image>();if(image!=null){image.preserveAspect=true;image.raycastTarget=false;image.color=new Color32(244,238,211,255);}
             }
             var label=ButtonLabel(button);if(label==null)return;
-            var rect=label.rectTransform;rect.anchorMin=new Vector2(.04f,.10f);rect.anchorMax=new Vector2(.96f,.40f);rect.offsetMin=new Vector2(2,0);rect.offsetMax=new Vector2(-2,0);
-            label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(244,238,211,255);label.fontSize=fontSize;
+            var rect=label.rectTransform;rect.anchorMin=new Vector2(.04f,.06f);rect.anchorMax=new Vector2(.96f,.42f);rect.offsetMin=new Vector2(2,0);rect.offsetMax=new Vector2(-2,0);
+            label.alignment=TextAnchor.MiddleCenter;label.color=new Color32(255,244,215,255);label.fontSize=fontSize;label.fontStyle=FontStyle.Bold;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=fontSize-6;label.resizeTextMaxSize=fontSize;
             label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
+            ApplyTextDepth(label,1.1f,1.5f);
         }
     }
 }

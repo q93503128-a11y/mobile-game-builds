@@ -82,7 +82,7 @@ namespace Wildfolk.Editor
             var fieldImage=field.GetComponent<Image>();if(fieldImage!=null){fieldImage.enabled=false;fieldImage.raycastTarget=false;}
             if(records!=null)
             {
-                var recordsImage=records.GetComponent<Image>();if(recordsImage!=null){recordsImage.enabled=false;recordsImage.raycastTarget=false;}
+                var recordsImage=records.GetComponent<Image>();if(recordsImage!=null){recordsImage.enabled=false;recordsImage.color=Color.clear;recordsImage.raycastTarget=false;}
             }
             foreach(Transform child in field)if(child.name=="Page Rule")child.gameObject.SetActive(false);
 
@@ -98,7 +98,11 @@ namespace Wildfolk.Editor
                 home.Status.color=new Color32(255,206,164,255);home.Status.fontSize=26;home.Status.alignment=TextAnchor.MiddleCenter;home.Status.resizeTextForBestFit=true;home.Status.resizeTextMinSize=21;home.Status.resizeTextMaxSize=26;home.Status.raycastTarget=false;
             }
             if(home.SaveSummary!=null)
-            {home.SaveSummary.color=new Color32(245,238,210,255);home.SaveSummary.alignment=TextAnchor.MiddleCenter;home.SaveSummary.fontSize=30;home.SaveSummary.raycastTarget=false;}
+            {
+                home.SaveSummary.color=new Color32(255,244,215,255);home.SaveSummary.alignment=TextAnchor.MiddleCenter;home.SaveSummary.fontSize=30;home.SaveSummary.raycastTarget=false;
+                var outline=home.SaveSummary.GetComponent<Outline>()??home.SaveSummary.gameObject.AddComponent<Outline>();outline.effectColor=new Color(.08f,.045f,.025f,.96f);outline.effectDistance=new Vector2(1.2f,-1.2f);outline.useGraphicAlpha=true;
+                var shadow=home.SaveSummary.GetComponent<Shadow>()??home.SaveSummary.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(.08f,.045f,.025f,.82f);shadow.effectDistance=new Vector2(0,-1.8f);shadow.useGraphicAlpha=true;
+            }
 
             if(home.ClassButton==null)home.ClassButton=FindButton(field,"Class Journal Entry");
             var oldProfileButton=FindButton(field,"Account Entry");
@@ -110,6 +114,8 @@ namespace Wildfolk.Editor
             ApplyMenuButton(home,home.MultiplayerButton,false,2,2);ApplyMenuButton(home,home.SettingsButton,false,4,-1);
             ApplyMenuButton(home,home.ClassButton,false,3,-1);
             ApplyMenuButton(home,home.GemStoreButton,false,6,-1);ApplyMenuButton(home,home.AchievementButton,false,7,-1);ApplyMenuButton(home,home.AttendanceButton,false,8,-1);
+            EnsurePrimaryActionPlaque(home.ContinueButton,home.PrimaryDefault);
+            EnsurePrimaryActionPlaque(home.SingleButton,home.PrimaryDefault);
             EnsureHomeBackground(home.GetComponentInParent<Canvas>()?.transform);
             EnsureHomeHud(home);
             EnsureProfilePanelButton(home);
@@ -165,13 +171,13 @@ namespace Wildfolk.Editor
                     interior.SetAsFirstSibling();
                 }
             }
-            shade.color=artIndex>=0?new Color(.035f,.045f,.035f,.28f):navigationButton?new Color(.075f,.052f,.033f,.58f):new Color32(38,27,19,255);
+            shade.color=artIndex>=0?new Color(.035f,.045f,.035f,.36f):navigationButton?new Color(.075f,.052f,.033f,.58f):new Color32(38,27,19,255);
             shade.raycastTarget=false;shade.gameObject.SetActive(hero||navigationButton||(!utility&&!home.ClassButton&&!home.SettingsButton&&artIndex<0));
             shade.transform.SetSiblingIndex(hero?1:0);
             var frame=button.transform.Find("Card Frame")?.GetComponent<Image>();
             if(frame==null)frame=Image("Card Frame",button.transform,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero,true);
             frame.rectTransform.anchorMin=Vector2.zero;frame.rectTransform.anchorMax=Vector2.one;frame.rectTransform.offsetMin=frame.rectTransform.offsetMax=Vector2.zero;
-            frame.sprite=hero?home.PrimaryDefault:home.SecondaryDefault;frame.type=UnityEngine.UI.Image.Type.Sliced;frame.color=navigationButton?new Color(1,1,1,.82f):Color.white;frame.raycastTarget=true;frame.preserveAspect=false;frame.enabled=!utility;frame.transform.SetSiblingIndex(hero?1:1);
+            frame.sprite=hero?home.PrimaryDefault:home.SecondaryDefault;frame.type=UnityEngine.UI.Image.Type.Sliced;frame.color=navigationButton?new Color(1,1,1,.92f):Color.white;frame.raycastTarget=true;frame.preserveAspect=false;frame.enabled=true;frame.transform.SetSiblingIndex(1);
             home.SetButtonSurface(button,primary);
             var actionIcon=button.transform.Find("Action Icon");var legacyIcon=button.transform.Find("Navigation Symbol");
             var icon=actionIcon??legacyIcon;
@@ -193,7 +199,25 @@ namespace Wildfolk.Editor
             {
                 label.color=new Color32(255,244,215,255);label.raycastTarget=false;
                 var outline=label.GetComponent<Outline>()??label.gameObject.AddComponent<Outline>();outline.effectColor=new Color(.10f,.055f,.025f,.95f);outline.effectDistance=new Vector2(2,-2);outline.useGraphicAlpha=true;
+                var shadow=label.GetComponent<Shadow>()??label.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(.08f,.045f,.025f,.82f);shadow.effectDistance=new Vector2(0,-1.5f);shadow.useGraphicAlpha=true;
             }
+        }
+        private static void EnsurePrimaryActionPlaque(Button button,Sprite frameSprite)
+        {
+            if(button==null)return;
+            var rect=button.transform.Find("Action Detail Plaque") as RectTransform;
+            if(rect==null){var go=new GameObject("Action Detail Plaque",typeof(RectTransform),typeof(Image));rect=go.GetComponent<RectTransform>();rect.SetParent(button.transform,false);}
+            var image=rect.GetComponent<Image>();image.sprite=frameSprite;image.type=UnityEngine.UI.Image.Type.Sliced;image.color=Color.white;image.raycastTarget=false;
+            var mask=rect.Find("Detail Plaque Interior") as RectTransform;
+            if(mask==null){var go=new GameObject("Detail Plaque Interior",typeof(RectTransform),typeof(Image),typeof(Mask));mask=go.GetComponent<RectTransform>();mask.SetParent(rect,false);}
+            mask.anchorMin=Vector2.zero;mask.anchorMax=Vector2.one;mask.offsetMin=new Vector2(12,12);mask.offsetMax=new Vector2(-12,-12);
+            var maskImage=mask.GetComponent<Image>();maskImage.sprite=VisualArtImporter.Sprite("home_remake_button_mask");maskImage.type=UnityEngine.UI.Image.Type.Sliced;maskImage.color=Color.white;maskImage.raycastTarget=false;
+            mask.GetComponent<Mask>().showMaskGraphic=false;
+            var fill=mask.Find("Detail Plaque Fill")?.GetComponent<Image>();
+            if(fill==null)fill=Image("Detail Plaque Fill",mask,"white",Vector2.one*.5f,Vector2.zero,Vector2.zero);
+            var fillRect=fill.rectTransform;fillRect.anchorMin=Vector2.zero;fillRect.anchorMax=Vector2.one;fillRect.offsetMin=fillRect.offsetMax=Vector2.zero;
+            fill.color=new Color32(39,27,18,205);fill.raycastTarget=false;
+            var frame=button.transform.Find("Card Frame");rect.SetSiblingIndex(frame==null?0:frame.GetSiblingIndex()+1);
         }
         private static void EnsureHomeBackground(Transform canvas)
         {
