@@ -66,27 +66,16 @@ func show_home(profile: Node, chapter: Array) -> void:
 	_clear(screen_root)
 	_clear(modal_root)
 	battle_refs.clear()
-	backdrop.visible = true
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 8)
-	screen_root.add_child(margin)
-	var stack := VBoxContainer.new()
-	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 8)
-	margin.add_child(stack)
-	stack.add_child(_profile_header(profile))
-	stack.add_child(_hero())
-	stack.add_child(_chapter_card(profile, chapter))
-	stack.add_child(_offer_banner(profile))
-	var start := _button("전투 시작", true, 21)
-	start.custom_minimum_size.y = 64
-	start.pressed.connect(func() -> void: start_requested.emit())
-	stack.add_child(start)
-	stack.add_child(_bottom_nav("home"))
+	backdrop.visible = false
+	var home := Control.new()
+	home.set_script(load("res://scripts/ui/home_screen.gd"))
+	home.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen_root.add_child(home)
+	home.call("setup", profile, chapter)
+	home.connect("start_requested", func() -> void: start_requested.emit())
+	home.connect("reward_requested", func() -> void: reward_requested.emit())
+	home.connect("offer_requested", func() -> void: offer_requested.emit())
+	home.connect("nav_requested", func(section: String) -> void: nav_requested.emit(section))
 
 func _profile_header(profile: Node) -> Control:
 	var wrapper := VBoxContainer.new()
