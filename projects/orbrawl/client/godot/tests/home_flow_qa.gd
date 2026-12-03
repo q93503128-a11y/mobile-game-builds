@@ -45,6 +45,33 @@ func _run() -> void:
 	await process_frame
 	home = screen_root.get_child(0)
 	refs = home.get("refs")
+	(refs.get("menu_button") as Button).pressed.emit()
+	await process_frame
+	if not (refs.get("menu_overlay") as Control).visible:
+		_fail("Content menu did not open.")
+		return
+	(refs.get("menu_buttons")[3] as Button).pressed.emit()
+	await process_frame
+	if str(main_scene.get("current_view")) != "adventure":
+		_fail("Content menu did not route to the existing adventure view.")
+		return
+	print("HOME_FLOW content_menu=adventure pass=true")
+
+	main_scene.call("_return_home")
+	await process_frame
+	home = screen_root.get_child(0)
+	refs = home.get("refs")
+	(refs.get("left_major_button") as Button).pressed.emit()
+	await process_frame
+	if str(main_scene.get("current_view")) != "growth":
+		_fail("Left major home shortcut did not route to the existing growth view.")
+		return
+	print("HOME_FLOW major_shortcut=growth pass=true")
+
+	main_scene.call("_return_home")
+	await process_frame
+	home = screen_root.get_child(0)
+	refs = home.get("refs")
 	(refs.get("start") as Button).emit_signal("pressed")
 	await process_frame
 	if str(main_scene.get("current_view")) != "battle":

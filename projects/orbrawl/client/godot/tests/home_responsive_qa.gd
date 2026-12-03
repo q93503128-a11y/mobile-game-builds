@@ -18,30 +18,47 @@ func _run() -> void:
 		var ui := main_scene.get("ui") as Control
 		var screen_root := ui.get("screen_root") as Control
 		var home := screen_root.get_child(0) as Control
-		var headline := _find_label(home, "ORBRAWL")
+		var headline := _find_label(home, "초록의 회랑")
 		var action := _find_label(home, "전투 시작")
 		var bounds_ok := true
-		for key in ["header", "logo", "chapter_selector", "character_shadow", "hero", "offer_card", "rewards_panel", "start", "bottom_nav"]:
+		for key in ["header", "chapter_selector", "character_shadow", "hero", "offer_card", "rewards_panel", "start", "status_strip", "bottom_nav", "menu_button", "left_major_button", "right_major_button"]:
 			var control: Control = home.get("refs").get(key)
 			bounds_ok = _within_screen(control, viewport_size, key) and bounds_ok
 		for index in range(home.get("refs").get("reward_buttons").size()):
 			var reward_button: Control = home.get("refs").get("reward_buttons")[index]
 			bounds_ok = _within_screen(reward_button, viewport_size, "reward_%d" % index) and bounds_ok
 		var refs: Dictionary = home.get("refs")
-		for key in ["chapter_previous", "chapter_next", "power_panel"]:
+		for key in ["chapter_previous", "chapter_next", "power_panel", "wallet_row"]:
 			bounds_ok = _within_screen(refs.get(key), viewport_size, key) and bounds_ok
+		var wallet_row: Control = refs.get("wallet_row")
+		var wallet_debug := ""
+		for index in range(wallet_row.get_child_count()):
+			var wallet_chip := wallet_row.get_child(index) as Control
+			wallet_debug += "%s:%s " % [wallet_chip.position, wallet_chip.size]
+			bounds_ok = _within_screen(wallet_chip, viewport_size, "wallet_%d" % index) and bounds_ok
+		for action_group in [refs.get("left_actions"), refs.get("right_actions"), refs.get("support_buttons")]:
+			for index in range(action_group.size()):
+				bounds_ok = _within_screen(action_group[index] as Control, viewport_size, "action_%d" % index) and bounds_ok
 		for index in range(refs.get("nav_buttons").size()):
 			bounds_ok = _within_screen(refs.get("nav_buttons")[index], viewport_size, "nav_%d" % index) and bounds_ok
 		var offer: Control = refs.get("offer_card")
-		var offer_content_ok := Rect2(Vector2.ZERO, offer.size).encloses((refs.get("offer_icon") as Control).get_rect()) and Rect2(Vector2.ZERO, offer.size).encloses((refs.get("offer_label") as Control).get_rect())
-		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and offer_content_ok and not refs.has("left_actions") and not refs.has("right_actions") and not refs.has("gear_shortcut") and not refs.has("adventure_shortcut")
+		var offer_icon: Control = refs.get("offer_icon")
+		var offer_label: Control = refs.get("offer_label")
+		var offer_content_ok := Rect2(Vector2.ZERO, offer.size).encloses(Rect2(offer_icon.position, offer_icon.size)) and Rect2(Vector2.ZERO, offer.size).encloses(Rect2(offer_label.position, offer_label.size))
+		(refs.get("menu_button") as Button).pressed.emit()
+		await process_frame
+		var menu_open: bool = (refs.get("menu_overlay") as Control).visible
+		(refs.get("menu_close") as Button).pressed.emit()
+		await process_frame
+		var menu_closed: bool = not (refs.get("menu_overlay") as Control).visible
+		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and wallet_row.get_child_count() == 3 and offer_content_ok and refs.get("left_actions").size() == 3 and refs.get("right_actions").size() == 3 and refs.get("support_buttons").size() == 2 and refs.get("reward_buttons").size() == 3 and refs.has("gear_shortcut") and refs.has("adventure_shortcut") and menu_open and menu_closed
 		var text_ok := headline != null and action != null and headline.size.y >= 16 and action.size.y >= 16 and _labels_fit(home)
 		var image := root.get_texture().get_image()
 		var path := folder.path_join("home-%dx%d.png" % [viewport_size.x, viewport_size.y])
 		var capture_error := image.save_png(path)
 		var passed: bool = bounds_ok and text_ok and controls_ok and capture_error == OK
 		all_passed = all_passed and passed
-		print("HOME_LAYOUT size=%s pass=%s bounds=%s text=%s controls=%s ui_scale=%.2f headline=%s action=%s capture=%d path=%s" % [viewport_size, passed, bounds_ok, text_ok, controls_ok, home.call("_text_scale"), _label_debug(headline), _label_debug(action), capture_error, path])
+		print("HOME_LAYOUT size=%s pass=%s bounds=%s text=%s controls=%s ui_scale=%.2f wallets=%s headline=%s action=%s capture=%d path=%s" % [viewport_size, passed, bounds_ok, text_ok, controls_ok, home.call("_text_scale"), wallet_debug.strip_edges(), _label_debug(headline), _label_debug(action), capture_error, path])
 		main_scene.queue_free()
 		await process_frame
 	quit(0 if all_passed else 2)
@@ -75,8 +92,9 @@ func _labels_fit(node: Node) -> bool:
 	if node is Label and (node as Label).is_visible_in_tree():
 		var label := node as Label
 		var minimum_width := label.get_minimum_size().x
-		if label.size.x + 1.0 < minimum_width:
-			print("HOME_TEXT_OUT text=%s width=%.1f required=%.1f" % [label.text, label.size.x, minimum_width])
+		var minimum_height := label.get_minimum_size().y
+		if label.size.x + 1.0 < minimum_width or label.size.y + 1.0 < minimum_height:
+			print("HOME_TEXT_OUT text=%s size=%s required=(%.1f,%.1f)" % [label.text, label.size, minimum_width, minimum_height])
 			fits = false
 	for child in node.get_children():
 		fits = _labels_fit(child) and fits

@@ -1,4 +1,6 @@
-# 홈 화면 에셋 출처 및 매핑
+# 홈 화면 에셋 출처 및 매핑 — 이전 시안
+
+> 아래 표는 이전 홈 시안의 기록이다. 현재 홈 화면은 `capybara_review/`의 새 독립 에셋을 사용한다. 현재 에셋의 출처·매핑은 [`capybara_review/ASSET_PROVENANCE.md`](capybara_review/ASSET_PROVENANCE.md)를 본다.
 
 ## 생성형 이미지에서 파생한 독립 아이콘
 

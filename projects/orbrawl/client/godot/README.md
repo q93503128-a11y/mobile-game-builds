@@ -30,7 +30,7 @@ godot --path $project --script res://tests/playthrough_qa.gd
 
 ## 로비 홈 디자인
 
-홈 화면은 `scripts/ui/home_screen.gd`에서 데이터와 상호작용을 별도로 구성합니다. 로고 마크, 재화·콘텐츠·보상·하단 메뉴 아이콘은 `assets/home/icons/`의 개별 투명 PNG이며, 패널·버튼·재화 칩·진행 바 프레임은 `assets/home/frames/`의 NinePatch 재사용 SVG입니다. 생성된 아이콘 아틀라스와 에셋 매핑은 `assets/home/ASSET_PROVENANCE.md`에 기록했습니다. 홈에는 Noto Sans KR 가변 글꼴을 사용하고 해당 OFL 전문을 함께 포함했습니다. 다른 화면의 기존 글꼴은 유지합니다.
+홈 화면은 `scripts/ui/home_screen.gd`에서 화면 요소와 기존 `ProfileStore` 데이터 연결을 분리해 구성합니다. Capybara Go!의 레이아웃을 기준으로 삼은 검토용 화면이며, 원작 이미지를 사용하지 않고 ORBRAWL용 그래픽을 새로 제작했습니다. 배경, CTA, 챕터 배너, 좌우 버튼 표면, 하단 탭 표면, 재화·콘텐츠·보상 아이콘을 개별 이미지로 유지하고, 크기 변경이 필요한 프레임만 NinePatch SVG로 사용합니다. 현재 에셋·데이터 매핑은 `assets/home/capybara_review/ASSET_PROVENANCE.md`에 기록했습니다. 글꼴은 OFL 전문을 포함한 Noto Sans KR 가변 글꼴이며 다른 화면의 기존 글꼴은 유지합니다. 원본 디자인과 비교한 뒤 사용자가 수정 방향을 정하기 전까지 이 화면은 1차 재현본입니다.
 
 Windows 데스크톱 실행은 현재 모니터의 사용 가능 영역 안에 9:16 창을 맞추고 가운데 배치합니다. 창 크기 조절을 허용하며 캔버스 비율은 유지합니다. Android/iOS 실행에는 데스크톱 창 크기 조절을 적용하지 않습니다.
 
