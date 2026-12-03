@@ -56,6 +56,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_changed)
 	ui.call("show_home", ProfileStore, chapter)
 	call_deferred("_capture_home_if_requested")
+	if _should_fit_portrait_window():
+		call_deferred("_fit_portrait_window")
 	if user_args.has("--qa-auto-start"):
 		var start_timer := get_tree().create_timer(0.45, true)
 		start_timer.timeout.connect(_start_chapter)
@@ -66,6 +68,32 @@ func _capture_home_if_requested() -> void:
 			await get_tree().create_timer(0.35, true).timeout
 			_capture_image(arg.trim_prefix("--capture-home="), true)
 			return
+
+func _should_fit_portrait_window() -> bool:
+	if DisplayServer.get_name() == "headless" or OS.get_name() in ["Android", "iOS"]:
+		return false
+	if OS.get_cmdline_args().has("--script"):
+		return false
+	for argument in user_args:
+		if argument.begins_with("--qa-") or argument.begins_with("--capture-result="):
+			return false
+	return true
+
+func _fit_portrait_window() -> void:
+	var window := get_window()
+	var screen_index := DisplayServer.window_get_current_screen()
+	var usable := DisplayServer.screen_get_usable_rect(screen_index)
+	if usable.size.x <= 0 or usable.size.y <= 0:
+		return
+	var available := usable.size - Vector2i(24, 64)
+	var target_height := maxi(available.y, 1)
+	var target_width := roundi(float(target_height) * 9.0 / 16.0)
+	if target_width > available.x:
+		target_width = maxi(available.x, 1)
+		target_height = roundi(float(target_width) * 16.0 / 9.0)
+	window.min_size = Vector2i(mini(target_width, 320), mini(target_height, 568))
+	window.size = Vector2i(target_width, target_height)
+	window.position = usable.position + (usable.size - window.size) / 2
 
 func _capture_image(path: String, quit_after: bool = false) -> void:
 	if path.is_empty():

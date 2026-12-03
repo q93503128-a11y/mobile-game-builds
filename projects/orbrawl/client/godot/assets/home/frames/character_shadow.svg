@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128" viewBox="0 0 512 128">
+  <defs>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#071529" stop-opacity=".68"/>
+      <stop offset=".42" stop-color="#10243c" stop-opacity=".48"/>
+      <stop offset=".76" stop-color="#15263b" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#15263b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="256" cy="64" rx="250" ry="60" fill="url(#shadow)"/>
+</svg>

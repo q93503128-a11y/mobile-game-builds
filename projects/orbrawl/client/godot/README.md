@@ -27,3 +27,11 @@ godot --path $project --script res://tests/playthrough_qa.gd
 홈, 3교전 방형 챕터, EXP 3택1, 검/창/활/망치 공격, 보스 원거리 예고 공격, 자동 문 이동, 승패 결과, 단계/완주 보상과 예시 상품이 포함됩니다. 장비 탭은 6슬롯 구조만 보여주며 실제 장비 수집·장착·강화·합성은 미구현입니다. Defense/Survival 모드, 실제 결제, 서버, Android APK/실기기 검수도 포함되지 않습니다.
 
 한국어 글꼴 Gowun Dodum을 `assets/fonts/`에 포함했습니다. 라이선스 고지는 `assets/fonts/OFL.txt`를 확인하세요.
+
+## 로비 홈 디자인
+
+홈 화면은 `scripts/ui/home_screen.gd`에서 데이터와 상호작용을 별도로 구성합니다. 로고 마크, 재화·콘텐츠·보상·하단 메뉴 아이콘은 `assets/home/icons/`의 개별 투명 PNG이며, 패널·버튼·재화 칩·진행 바 프레임은 `assets/home/frames/`의 NinePatch 재사용 SVG입니다. 생성된 아이콘 아틀라스와 에셋 매핑은 `assets/home/ASSET_PROVENANCE.md`에 기록했습니다. 홈에는 Noto Sans KR 가변 글꼴을 사용하고 해당 OFL 전문을 함께 포함했습니다. 다른 화면의 기존 글꼴은 유지합니다.
+
+Windows 데스크톱 실행은 현재 모니터의 사용 가능 영역 안에 9:16 창을 맞추고 가운데 배치합니다. 창 크기 조절을 허용하며 캔버스 비율은 유지합니다. Android/iOS 실행에는 데스크톱 창 크기 조절을 적용하지 않습니다.
+
+홈 검수에는 `home_flow_qa.gd`의 오퍼·보상·탭·전투 시작 흐름과 `home_responsive_qa.gd`의 320×700, 393×873, 450×800 레이아웃 캡처를 사용합니다. 실제 Android 기기, 노치/세이프 에어리어와 터치 체감은 이 검수에 포함되지 않습니다.

@@ -24,7 +24,7 @@ func _run() -> void:
 	await process_frame
 	print("HOME_FLOW offer=open pass=true")
 
-	home.get("refs").get("left_actions")[0].emit_signal("pressed")
+	home.get("refs").get("reward_buttons")[0].emit_signal("pressed")
 	await process_frame
 	if _find_label(ui.get("modal_root"), "여정 보상") == null:
 		_fail("Reward shortcut did not open the existing rewards view.")
@@ -33,9 +33,8 @@ func _run() -> void:
 	await process_frame
 	print("HOME_FLOW rewards=open pass=true")
 
-	var nav: Control = home.get("refs").get("bottom_nav")
-	var tabs: HBoxContainer = nav.get_child(0).get_child(0)
-	(tabs.get_child(1) as Button).emit_signal("pressed")
+	var tabs: Array = home.get("refs").get("nav_buttons")
+	(tabs[1] as Button).emit_signal("pressed")
 	await process_frame
 	if str(main_scene.get("current_view")) != "gear":
 		_fail("Gear tab did not route through the existing navigation.")

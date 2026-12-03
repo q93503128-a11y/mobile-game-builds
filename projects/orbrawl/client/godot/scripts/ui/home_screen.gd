@@ -5,27 +5,53 @@ signal reward_requested
 signal offer_requested
 signal nav_requested(section: String)
 
-const INK := Color("#101e38")
-const NAVY := Color("#142c50")
-const NAVY_LIGHT := Color("#294a76")
-const GOLD := Color("#ffd35f")
-const WHITE := Color("#fff9ed")
-const MUTED := Color("#c9d9eb")
-const CYAN := Color("#77d9f4")
+const ICONS := {
+	"orb": "orb_logo",
+	"coin": "coin",
+	"gem": "gem",
+	"parts": "growth_token",
+	"chest_gold": "chest_gold",
+	"chest_blue": "chest_blue",
+	"chest_purple": "chest_purple",
+	"offer": "chest_gift",
+	"shop": "shop",
+	"gear": "armor",
+	"home": "home",
+	"adventure": "compass",
+	"growth": "growth",
+	"power": "swords"
+}
+
+const ICON_ROOT := "res://assets/home/icons/"
+const FRAME_ROOT := "res://assets/home/frames/"
+const HOME_FONT_PATH := "res://assets/fonts/NotoSansKR-Variable.ttf"
+
+const WHITE := Color("#fff8e9")
+const MUTED := Color("#c8d9eb")
+const GOLD := Color("#ffd452")
 
 var profile: Node
 var chapter: Array = []
 var refs: Dictionary = {}
+var _home_font: FontVariation
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_layout)
+	var source_font := load(HOME_FONT_PATH) as FontFile
+	_home_font = FontVariation.new()
+	_home_font.base_font = source_font
+	_home_font.variation_opentype = {"wght": 900.0}
+	_home_font.variation_embolden = 1.2
+
 
 func setup(profile_data: Node, chapter_data: Array) -> void:
 	profile = profile_data
 	chapter = chapter_data.duplicate(true)
 	_build()
 	call_deferred("_layout")
+
 
 func _build() -> void:
 	var background := TextureRect.new()
@@ -35,6 +61,10 @@ func _build() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
+
+	var shadow := _svg_rect("character_shadow.svg")
+	add_child(shadow)
+	refs["character_shadow"] = shadow
 
 	var hero := TextureRect.new()
 	hero.texture = load("res://assets/home/orb_knight_hero.png") as Texture2D
@@ -47,384 +77,426 @@ func _build() -> void:
 	_build_header()
 	_build_logo()
 	_build_chapter_selector()
-	_build_side_actions()
 	_build_offer()
 	_build_rewards()
 	_build_start_action()
 	_build_bottom_nav()
 
+
 func _build_header() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.075, 0.15, 0.94), Color("#7594bb"), 15, 1, 5))
-	add_child(panel)
-	refs["header"] = panel
-	var margin := _margin(panel, 7, 5, 7, 5)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 3)
-	margin.add_child(stack)
+	var header := Control.new()
+	_add_nine_patch(header, FRAME_ROOT + "panel_navy.svg", Vector4i(44, 44, 44, 44))
+	add_child(header)
+	refs["header"] = header
 
-	var identity := HBoxContainer.new()
-	identity.add_theme_constant_override("separation", 6)
-	identity.custom_minimum_size.y = 50 * _text_scale()
-	var avatar := PanelContainer.new()
-	avatar.custom_minimum_size = Vector2(48, 46) * _text_scale()
-	avatar.add_theme_stylebox_override("panel", _style(Color("#315c98"), Color("#f3d072"), 19, 2, 2))
-	avatar.add_child(_icon("avatar", Color("#70dfbd"), Vector2(33, 33)))
-	identity.add_child(avatar)
-	var name_box := VBoxContainer.new()
-	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_box.add_theme_constant_override("separation", 0)
-	name_box.add_child(_label("초록의 기사", 21, WHITE))
-	name_box.add_child(_label("Lv. 1  ·  숲의 수호자", 13, MUTED))
-	identity.add_child(name_box)
-	var power := PanelContainer.new()
-	power.custom_minimum_size = Vector2(98, 44) * _text_scale()
-	power.add_theme_stylebox_override("panel", _style(Color("#203d64"), Color("#f6c548"), 11, 1, 1))
+	var profile_row := HBoxContainer.new()
+	profile_row.add_theme_constant_override("separation", 8)
+	profile_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(profile_row)
+	refs["profile_row"] = profile_row
+
+	var portrait := Control.new()
+	portrait.custom_minimum_size = Vector2(58, 58)
+	_add_nine_patch(portrait, FRAME_ROOT + "button_gold.svg", Vector4i(42, 42, 42, 42))
+	var avatar := _icon("orb", Vector2(45, 45))
+	avatar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	avatar.offset_left = 5
+	avatar.offset_top = 5
+	avatar.offset_right = -5
+	avatar.offset_bottom = -5
+	portrait.add_child(avatar)
+	profile_row.add_child(portrait)
+
+	var identity := VBoxContainer.new()
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.alignment = BoxContainer.ALIGNMENT_CENTER
+	identity.add_theme_constant_override("separation", -1)
+	identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	identity.add_child(_label("초록의 기사", 20, WHITE))
+	identity.add_child(_label("Lv. 1  ·  숲의 수호자", 12, MUTED))
+	profile_row.add_child(identity)
+
+	var power := Control.new()
+	_add_nine_patch(power, FRAME_ROOT + "button_blue.svg", Vector4i(42, 42, 42, 42))
+	header.add_child(power)
+	refs["power_panel"] = power
 	var power_row := HBoxContainer.new()
+	power_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	power_row.offset_left = 8
+	power_row.offset_top = 4
+	power_row.offset_right = -7
+	power_row.offset_bottom = -4
 	power_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	power_row.add_theme_constant_override("separation", 3)
-	power_row.add_child(_icon("power", GOLD, Vector2(28, 29)))
-	var power_copy := VBoxContainer.new()
-	power_copy.add_theme_constant_override("separation", -2)
-	power_copy.add_child(_label("전투력", 12, GOLD))
-	power_copy.add_child(_label(_number(profile.combat_power()), 17, WHITE))
-	power_row.add_child(power_copy)
+	power_row.add_theme_constant_override("separation", 4)
+	power_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	power.add_child(power_row)
-	identity.add_child(power)
-	stack.add_child(identity)
+	power_row.add_child(_icon("power", Vector2(42, 42)))
+	var power_copy := VBoxContainer.new()
+	power_copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	power_copy.add_theme_constant_override("separation", -1)
+	power_copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	power_copy.add_child(_label("전투력", 14, GOLD))
+	power_copy.add_child(_label(_number(profile.combat_power()), 20, WHITE))
+	power_row.add_child(power_copy)
 
-	var wallet := HBoxContainer.new()
-	wallet.add_theme_constant_override("separation", 4)
-	wallet.add_child(_wallet_chip("gold", profile.gold, Color("#ffca43")))
-	wallet.add_child(_wallet_chip("gem", profile.gems, Color("#d591ff")))
-	wallet.add_child(_wallet_chip("parts", profile.parts, Color("#75e2a3")))
-	stack.add_child(wallet)
+	var wallet_row := HBoxContainer.new()
+	wallet_row.add_theme_constant_override("separation", 6)
+	header.add_child(wallet_row)
+	refs["wallet_row"] = wallet_row
+	for item: Dictionary in [
+		{"key": "coin", "value": int(profile.gold)},
+		{"key": "gem", "value": int(profile.gems)},
+		{"key": "parts", "value": int(profile.parts)}
+	]:
+		var chip := _wallet_chip(str(item.key), int(item.value))
+		wallet_row.add_child(chip)
 
-func _wallet_chip(kind: String, value: int, color: Color) -> Control:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size.y = 34 * _text_scale()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.13, 0.25, 0.96), Color(0.51, 0.69, 0.88, 0.62), 10, 1, 1))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 3)
-	row.add_child(_icon(kind, color, Vector2(23, 23)))
-	var amount := _label(_number(value), 15, WHITE)
-	amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(amount)
-	var plus := Button.new()
-	plus.text = "+"
-	plus.custom_minimum_size = Vector2(20, 23) * _text_scale()
-	plus.add_theme_font_size_override("font_size", roundi(15 * _text_scale()))
-	_button_style(plus, Color("#28bd68"), Color("#b7ffd0"), 8, 1)
-	plus.pressed.connect(func() -> void: offer_requested.emit())
-	row.add_child(plus)
-	_margin(panel, 4, 2, 3, 2).add_child(row)
-	return panel
 
-func _build_logo() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.13, 0.25, 0.9), Color("#d6c0ff"), 22, 2, 4))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 4)
-	row.add_child(_icon("logo", GOLD, Vector2(33, 33)))
-	var name := _label("ORBRAWL", 34, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	name.add_theme_color_override("font_outline_color", Color("#162049"))
-	name.add_theme_constant_override("outline_size", 4)
-	row.add_child(name)
-	panel.add_child(row)
-	add_child(panel)
-	refs["logo"] = panel
-
-func _build_chapter_selector() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.095, 0.18, 0.48), Color("#b8d8fa"), 17, 1, 4))
-	add_child(panel)
-	refs["chapter_panel"] = panel
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	var previous := _arrow_button("‹")
-	previous.pressed.connect(func() -> void: nav_requested.emit("adventure"))
-	row.add_child(previous)
-	var copy := VBoxContainer.new()
-	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", -2)
-	copy.add_child(_label("제1장  ·  초록의 회랑", 20, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-	var next_stage := _next_stage()
-	var stage_title := str(chapter[next_stage - 1].get("title", "첫 대결")) if not chapter.is_empty() else "첫 대결"
-	copy.add_child(_label("다음 교전  1-%d  ·  %s" % [next_stage, stage_title], 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	row.add_child(copy)
-	var next := _arrow_button("›")
-	next.pressed.connect(func() -> void: nav_requested.emit("adventure"))
-	row.add_child(next)
-	_margin(panel, 5, 4, 5, 4).add_child(row)
-
-func _arrow_button(text_value: String) -> Button:
-	var button := Button.new()
-	button.text = text_value
-	button.custom_minimum_size = Vector2(32, 38) * _text_scale()
-	button.add_theme_font_size_override("font_size", roundi(23 * _text_scale()))
-	_button_style(button, Color(0.16, 0.34, 0.55, 0.92), Color("#9bc5eb"), 12, 1)
-	return button
-
-func _build_side_actions() -> void:
-	var left := [
-		_quick_button("reward", "보상", "reward"),
-		_quick_button("offer", "보급", "offer")
-	]
-	var right := [
-		_quick_button("adventure", "모험", "adventure"),
-		_quick_button("gear", "장비", "gear"),
-		_quick_button("growth", "성장", "growth")
-	]
-	refs["left_actions"] = left
-	refs["right_actions"] = right
-	for action in left + right:
-		add_child(action)
-
-func _quick_button(kind: String, text_value: String, action: String) -> Button:
-	var button := Button.new()
+func _wallet_chip(kind: String, value: int) -> Button:
+	var button := _framed_button(FRAME_ROOT + "resource_chip.svg", Vector4i(28, 24, 28, 24))
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_stylebox_override("normal", _style(Color(0.045, 0.14, 0.28, 0.90), Color("#78a8d0"), 13, 1, 3))
-	button.add_theme_stylebox_override("hover", _style(Color(0.09, 0.23, 0.39, 0.98), GOLD, 13, 2, 4))
-	button.add_theme_stylebox_override("pressed", _style(Color("#10264a"), GOLD, 13, 2, 1))
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_top = 2
-	box.offset_bottom = -2
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 0)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_icon(kind, GOLD, Vector2(34, 34)))
-	box.add_child(_label(text_value, 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-	button.add_child(box)
-	button.pressed.connect(func() -> void:
-		if action == "reward":
-			reward_requested.emit()
-		elif action == "offer":
-			offer_requested.emit()
-		else:
-			nav_requested.emit(action)
-	)
-	return button
-
-func _build_offer() -> void:
-	var button := Button.new()
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_stylebox_override("normal", _style(Color(0.14, 0.12, 0.25, 0.95), Color("#f2bc4c"), 15, 2, 5))
-	button.add_theme_stylebox_override("hover", _style(Color(0.22, 0.17, 0.33, 0.98), Color("#fff0a5"), 15, 2, 5))
-	button.add_theme_stylebox_override("pressed", _style(Color("#352345"), Color("#f2bc4c"), 15, 2, 1))
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 4
-	row.offset_top = 5
-	row.offset_right = -3
-	row.offset_bottom = -5
-	row.add_theme_constant_override("separation", 2)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_icon("offer", Color("#bc73ef"), Vector2(30, 34)))
-	var copy := VBoxContainer.new()
-	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", -2)
-	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	copy.add_child(_label("첫 보급", 14, WHITE))
-	copy.add_child(_label("수정 %s" % _number(ProfileStore.OFFER_COST_GEMS), 11, GOLD))
-	row.add_child(copy)
-	button.add_child(row)
-	button.disabled = bool(profile.get("offer_purchased"))
-	button.pressed.connect(func() -> void: offer_requested.emit())
-	add_child(button)
-	refs["offer_card"] = button
-
-func _build_rewards() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.045, 0.09, 0.18, 0.95), Color("#a5c5e9"), 16, 2, 5))
-	add_child(panel)
-	refs["rewards_panel"] = panel
-	var body := _margin(panel, 7, 4, 7, 4)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 2)
-	body.add_child(stack)
-	var heading := HBoxContainer.new()
-	heading.add_theme_constant_override("separation", 3)
-	heading.add_child(_icon("reward", GOLD, Vector2(20, 19)))
-	var title := _label("챕터 진행 보상", 16, WHITE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(title)
-	var details := Button.new()
-	details.text = "상세  ›"
-	details.add_theme_font_size_override("font_size", roundi(12 * _text_scale()))
-	details.custom_minimum_size = Vector2(54, 26) * _text_scale()
-	_button_style(details, Color("#24496e"), Color("#83b3dc"), 9, 1)
-	details.pressed.connect(func() -> void: reward_requested.emit())
-	heading.add_child(details)
-	stack.add_child(heading)
-	var progress := ProgressBar.new()
-	progress.show_percentage = false
-	progress.custom_minimum_size.y = 6 * _text_scale()
-	progress.min_value = 0
-	progress.max_value = maxf(float(chapter.size()), 1.0)
-	progress.value = clampf(float(profile.get("highest_stage_reached")), 0, progress.max_value)
-	progress.add_theme_stylebox_override("background", _style(Color("#10213d"), Color(0.4, 0.6, 0.8, 0.4), 4, 1, 0))
-	progress.add_theme_stylebox_override("fill", _style(Color("#ffd047"), Color("#fff1a0"), 4, 1, 0))
-	stack.add_child(progress)
-	var stages := HBoxContainer.new()
-	stages.add_theme_constant_override("separation", 3)
-	var count := maxi(chapter.size(), 1)
-	for i in range(count):
-		var index := i + 1
-		var stage_button := Button.new()
-		stage_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stage_button.custom_minimum_size.y = 48 * _text_scale()
-		var claimed := bool(profile.call("has_claimed_stage_reward", index))
-		var available := bool(profile.call("can_claim_stage_reward", index))
-		var border := Color("#6fe3a6") if claimed else GOLD if available else Color("#637b99")
-		var fill := Color(0.055, 0.24, 0.22, 0.96) if claimed else Color(0.24, 0.19, 0.09, 0.96) if available else Color(0.045, 0.12, 0.21, 0.96)
-		_button_style(stage_button, fill, border, 9, 1)
-		var stage_row := HBoxContainer.new()
-		stage_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		stage_row.offset_left = 2
-		stage_row.offset_right = -2
-		stage_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		stage_row.add_theme_constant_override("separation", 2)
-		stage_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stage_row.add_child(_icon("chest", Color("#ffd05b") if i == 0 else Color("#87d6f2") if i == 1 else Color("#bd85f1"), Vector2(28, 28)))
-		var status := "완료" if claimed else "받기" if available else "%02d" % index
-		var label := _label("1-%d\n%s" % [index, status], 13, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		stage_row.add_child(label)
-		stage_button.add_child(stage_row)
-		stage_button.pressed.connect(func() -> void: reward_requested.emit())
-		stages.add_child(stage_button)
-	stack.add_child(stages)
-
-func _build_start_action() -> void:
-	var start := Button.new()
-	start.focus_mode = Control.FOCUS_NONE
-	start.add_theme_stylebox_override("normal", _style(Color("#ffd347"), Color("#fff3a4"), 26, 3, 9))
-	start.add_theme_stylebox_override("hover", _style(Color("#ffe375"), Color("#fff7c3"), 26, 3, 10))
-	start.add_theme_stylebox_override("pressed", _style(Color("#eaa72f"), Color("#fff0a0"), 26, 3, 3))
-	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 4
+	row.offset_left = 9
 	row.offset_top = 3
-	row.offset_right = -4
+	row.offset_right = -8
 	row.offset_bottom = -3
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_icon("power", Color("#f7ad29"), Vector2(55, 55)))
+	button.add_child(row)
+	row.add_child(_icon(kind, Vector2(35, 35)))
+	var amount := _label(_number(value), 18, WHITE)
+	amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(amount)
+	row.add_child(_svg_rect("plus_badge.svg", Vector2(30, 30)))
+	button.pressed.connect(func() -> void: offer_requested.emit())
+	return button
+
+
+func _build_logo() -> void:
+	var logo := Control.new()
+	add_child(logo)
+	refs["logo"] = logo
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo.add_child(row)
+	row.add_child(_icon("orb", Vector2(64, 64)))
+	var wordmark := _label("ORBRAWL", 42, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	wordmark.add_theme_color_override("font_outline_color", Color("#171b51"))
+	wordmark.add_theme_constant_override("outline_size", 5)
+	row.add_child(wordmark)
+
+
+func _build_chapter_selector() -> void:
+	var selector := Control.new()
+	add_child(selector)
+	refs["chapter_selector"] = selector
 	var copy := VBoxContainer.new()
+	copy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", -3)
+	copy.add_theme_constant_override("separation", -2)
 	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := _label("전투 시작", 30, Color("#3a230b"), HORIZONTAL_ALIGNMENT_CENTER)
-	title.add_theme_color_override("font_outline_color", Color("#fff5cf"))
-	title.add_theme_constant_override("outline_size", 1)
-	copy.add_child(title)
-	copy.add_child(_label("제1장 · 자동 진행", 14, Color("#694718"), HORIZONTAL_ALIGNMENT_CENTER))
-	row.add_child(copy)
-	start.add_child(row)
-	start.pressed.connect(func() -> void: start_requested.emit())
+	selector.add_child(copy)
+	copy.add_child(_label("제1장", 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var chapter_title := _label("초록의 회랑", 31, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	chapter_title.add_theme_color_override("font_outline_color", Color("#0b1b3b"))
+	chapter_title.add_theme_constant_override("outline_size", 5)
+	copy.add_child(chapter_title)
+	var next_stage := _next_stage()
+	var stage_title := str(chapter[next_stage - 1].get("title", "첫 대결")) if not chapter.is_empty() else "첫 대결"
+	copy.add_child(_label("다음 교전  1-%d  ·  %s" % [next_stage, stage_title], 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+
+	var previous := _chapter_arrow("‹")
+	add_child(previous)
+	refs["chapter_previous"] = previous
+	previous.pressed.connect(func() -> void: nav_requested.emit("adventure"))
+	var next := _chapter_arrow("›")
+	add_child(next)
+	refs["chapter_next"] = next
+	next.pressed.connect(func() -> void: nav_requested.emit("adventure"))
+
+
+func _chapter_arrow(glyph: String) -> Button:
+	var button := _framed_button(FRAME_ROOT + "button_blue.svg", Vector4i(42, 42, 42, 42))
+	button.focus_mode = Control.FOCUS_NONE
+	var label := _label(glyph, 35, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(label)
+	return button
+
+
+func _build_offer() -> void:
+	var purchased := bool(profile.get("offer_purchased"))
+	var offer := _framed_button(FRAME_ROOT + "panel_offer.svg", Vector4i(40, 40, 40, 40))
+	offer.focus_mode = Control.FOCUS_NONE
+	add_child(offer)
+	refs["offer_card"] = offer
+	var offer_icon := _icon("offer", Vector2(53, 53))
+	offer.add_child(offer_icon)
+	refs["offer_icon"] = offer_icon
+	var offer_label := _label("초보 패키지", 11, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	offer.add_child(offer_label)
+	refs["offer_label"] = offer_label
+	offer.disabled = purchased
+	offer.modulate = Color(0.65, 0.72, 0.83, 1.0) if purchased else Color.WHITE
+	if purchased:
+		offer_label.text = "수령 완료"
+	offer.pressed.connect(func() -> void: offer_requested.emit())
+
+
+func _build_rewards() -> void:
+	var panel := Control.new()
+	_add_nine_patch(panel, FRAME_ROOT + "panel_navy.svg", Vector4i(44, 44, 44, 44))
+	add_child(panel)
+	refs["rewards_panel"] = panel
+
+	var title_icon := _icon("chest_gold", Vector2(30, 30))
+	panel.add_child(title_icon)
+	refs["rewards_title_icon"] = title_icon
+	var title := _label("챕터 진척도 보상", 19, WHITE)
+	panel.add_child(title)
+	refs["rewards_title"] = title
+
+	var track := _nine_patch(FRAME_ROOT + "progress_track.svg", Vector4i(24, 22, 24, 22))
+	panel.add_child(track)
+	refs["progress_track"] = track
+	var fill := _nine_patch(FRAME_ROOT + "progress_fill.svg", Vector4i(22, 20, 22, 20))
+	panel.add_child(fill)
+	refs["progress_fill"] = fill
+
+	var reward_buttons: Array[Button] = []
+	var reward_icons: Array[TextureRect] = []
+	var reward_labels: Array[Label] = []
+	var count := maxi(chapter.size(), 1)
+	for index in range(count):
+		var button := _framed_button("", Vector4i.ZERO)
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void: reward_requested.emit())
+		panel.add_child(button)
+		var chest_key: String = ["chest_gold", "chest_blue", "chest_purple"][mini(index, 2)]
+		var chest := _icon(chest_key, Vector2(56, 56))
+		button.add_child(chest)
+		var badge := _svg_rect("claim_check.svg", Vector2(21, 21))
+		button.add_child(badge)
+		var stage_index := index + 1
+		var stage_label := _label("1-%d\n잠김" % stage_index, 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		panel.add_child(stage_label)
+		reward_buttons.append(button)
+		reward_icons.append(chest)
+		reward_labels.append(stage_label)
+	refs["reward_buttons"] = reward_buttons
+	refs["reward_icons"] = reward_icons
+	refs["reward_labels"] = reward_labels
+	refs["stage_count"] = count
+
+
+func _build_start_action() -> void:
+	var start := _framed_button(FRAME_ROOT + "button_gold_cta.svg", Vector4i(70, 58, 70, 58))
+	start.focus_mode = Control.FOCUS_NONE
 	add_child(start)
 	refs["start"] = start
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	start.add_child(row)
+	row.add_child(_icon("power", Vector2(61, 61)))
+	var title := _label("전투 시작", 36, Color("#3b270a"), HORIZONTAL_ALIGNMENT_CENTER)
+	title.add_theme_color_override("font_outline_color", Color("#fff0a0"))
+	title.add_theme_constant_override("outline_size", 2)
+	row.add_child(title)
+	start.pressed.connect(func() -> void: start_requested.emit())
 
-	refs["gear_shortcut"] = _quick_button("gear", "장비", "gear")
-	add_child(refs.gear_shortcut)
-	refs["adventure_shortcut"] = _quick_button("adventure", "모험", "adventure")
-	add_child(refs.adventure_shortcut)
 
 func _build_bottom_nav() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.065, 0.13, 0.97), Color("#94b6df"), 17, 2, 7))
+	var panel := Control.new()
+	_add_nine_patch(panel, FRAME_ROOT + "panel_navy.svg", Vector4i(44, 44, 44, 44))
 	add_child(panel)
 	refs["bottom_nav"] = panel
-	var margin := _margin(panel, 4, 3, 4, 4)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	margin.add_child(row)
 	var tabs := [
-		{"id":"shop", "name":"상점", "icon":"shop", "color":Color("#ee6c59")},
-		{"id":"gear", "name":"장비", "icon":"gear", "color":Color("#c4b2ff")},
-		{"id":"home", "name":"홈", "icon":"home", "color":Color("#ffd452")},
-		{"id":"adventure", "name":"모험", "icon":"adventure", "color":Color("#64d8ef")},
-		{"id":"growth", "name":"성장", "icon":"growth", "color":Color("#7ce885")}
+		{"id": "shop", "name": "상점", "icon": "shop"},
+		{"id": "gear", "name": "장비", "icon": "gear"},
+		{"id": "home", "name": "홈", "icon": "home"},
+		{"id": "adventure", "name": "모험", "icon": "adventure"},
+		{"id": "growth", "name": "성장", "icon": "growth"}
 	]
+	var nav_buttons: Array[Button] = []
 	for tab: Dictionary in tabs:
-		var id := str(tab.id)
-		var selected := id == "home"
-		var button := Button.new()
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var selected := str(tab.id) == "home"
+		var frame_path := FRAME_ROOT + ("button_gold.svg" if selected else "button_blue.svg")
+		var button := _framed_button(frame_path, Vector4i(42, 42, 42, 42))
 		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_stylebox_override("normal", _style(Color("#ffca48") if selected else Color(0.08, 0.16, 0.30, 0.98), Color("#fff0a0") if selected else Color("#5f80a7"), 13, 2 if selected else 1, 3))
-		button.add_theme_stylebox_override("hover", _style(Color("#ffe071") if selected else Color("#213e68"), Color("#fff7c8") if selected else CYAN, 13, 2, 4))
-		button.add_theme_stylebox_override("pressed", _style(Color("#e4a52d") if selected else Color("#102441"), GOLD, 13, 2, 1))
+		panel.add_child(button)
 		var content := VBoxContainer.new()
 		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		content.offset_top = 1
+		content.offset_top = 3
 		content.offset_bottom = -1
 		content.alignment = BoxContainer.ALIGNMENT_CENTER
-		content.add_theme_constant_override("separation", 0)
+		content.add_theme_constant_override("separation", -1)
 		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(_icon(str(tab.icon), tab.color if selected else Color("#d9e7f4"), Vector2(37, 37)))
-		content.add_child(_label(str(tab.name), 14, Color("#32200b") if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+		content.add_child(_icon(str(tab.icon), Vector2(66, 66)))
+		var label_color := Color("#3b270a") if selected else WHITE
+		content.add_child(_label(str(tab.name), 20, label_color, HORIZONTAL_ALIGNMENT_CENTER))
 		button.add_child(content)
-		button.pressed.connect(func() -> void: nav_requested.emit(id))
-		row.add_child(button)
+		var tab_id := str(tab.id)
+		button.pressed.connect(func() -> void: nav_requested.emit(tab_id))
+		nav_buttons.append(button)
+	refs["nav_buttons"] = nav_buttons
+
 
 func _layout() -> void:
-	if not refs.has("header") or size.x <= 0 or size.y <= 0:
+	if not refs.has("header") or size.x <= 0.0 or size.y <= 0.0:
 		return
 	var w := size.x
 	var h := size.y
+	var scale := _text_scale()
+	var compact_width := DisplayServer.window_get_size().x < 360
+	var narrow_window := DisplayServer.window_get_size().x < 500
+
 	var header: Control = refs.header
 	header.position = Vector2(5, 5)
-	header.size = Vector2(w - 10, h * 0.125)
+	header.size = Vector2(w - 10, h * 0.128)
+	var profile_row: Control = refs.profile_row
+	profile_row.position = Vector2(11, 7)
+	profile_row.size = Vector2(w * 0.56, 62)
+	var power_panel: Control = refs.power_panel
+	power_panel.position = Vector2(w - 205, 7)
+	power_panel.size = Vector2(195, 62)
+	var wallet_row: Control = refs.wallet_row
+	wallet_row.position = Vector2(10, 75)
+	wallet_row.size = Vector2(w - 20, 57)
+
 	var logo: Control = refs.logo
-	logo.position = Vector2(w * 0.22, h * 0.135)
-	logo.size = Vector2(w * 0.56, h * 0.070)
-	var chapter_panel: Control = refs.chapter_panel
-	chapter_panel.position = Vector2(w * 0.075, h * 0.215)
-	chapter_panel.size = Vector2(w * 0.85, h * 0.100)
+	logo.position = Vector2(w * 0.20, h * 0.128)
+	logo.size = Vector2(w * 0.60, h * 0.073)
+	var chapter_selector: Control = refs.chapter_selector
+	chapter_selector.position = Vector2(w * 0.17, h * 0.205)
+	chapter_selector.size = Vector2(w * 0.66, h * 0.13)
+	var arrow_size := Vector2(48, 57) * scale
+	var previous: Control = refs.chapter_previous
+	previous.position = Vector2(w * 0.085, h * 0.235)
+	previous.size = arrow_size
+	var next: Control = refs.chapter_next
+	next.position = Vector2(w - w * 0.085 - arrow_size.x, h * 0.235)
+	next.size = arrow_size
+
+	var shadow: Control = refs.character_shadow
+	shadow.position = Vector2(w * 0.31, h * 0.555)
+	shadow.size = Vector2(w * 0.38, h * 0.035)
 	var hero: Control = refs.hero
-	hero.position = Vector2(w * 0.16, h * 0.407)
-	hero.size = Vector2(w * 0.68, h * 0.245)
-	var side_w := minf(70.0 * _text_scale(), w * 0.16)
-	var side_h := minf(65.0 * _text_scale(), h * 0.075)
-	var left: Array = refs.left_actions
-	for i in range(left.size()):
-		var item: Control = left[i]
-		item.position = Vector2(4, h * (0.325 + float(i) * 0.091))
-		item.size = Vector2(side_w, side_h)
-	var right: Array = refs.right_actions
-	for i in range(right.size()):
-		var item: Control = right[i]
-		item.position = Vector2(w - side_w - 4, h * (0.325 + float(i) * 0.088))
-		item.size = Vector2(side_w, side_h)
+	var hero_width := w * (0.42 if compact_width else 0.48 if narrow_window else 0.50)
+	hero.position = Vector2((w - hero_width) * 0.5, h * 0.39)
+	hero.size = Vector2(hero_width, h * 0.185)
+
 	var offer: Control = refs.offer_card
-	offer.position = Vector2(5, h * 0.52)
-	offer.size = Vector2(minf(104.0 * _text_scale(), w * 0.34), h * 0.086)
+	var offer_icon: TextureRect = refs.offer_icon
+	var offer_label: Label = refs.offer_label
+	if compact_width:
+		offer.position = Vector2(w * 0.01, h * 0.425)
+		offer.size = Vector2(w * 0.28, h * 0.09)
+		var icon_size := minf(32.0, minf(offer.size.x * 0.38, offer.size.y * 0.60))
+		offer_icon.position = Vector2(3, (offer.size.y - icon_size) * 0.5)
+		offer_icon.size = Vector2(icon_size, icon_size)
+		offer_label.text = "수령 완료" if bool(profile.get("offer_purchased")) else "패키지"
+		offer_label.position = Vector2(icon_size + 7, 4)
+		offer_label.size = Vector2(offer.size.x - icon_size - 11, offer.size.y - 8)
+		offer_label.add_theme_font_size_override("font_size", roundi(13.0 * minf(scale, 1.40)))
+	else:
+		offer.position = Vector2(w * 0.025, h * 0.425)
+		offer.size = Vector2(w * 0.245, h * 0.088)
+		offer_icon.position = Vector2(4, (offer.size.y - 50) * 0.5)
+		offer_icon.size = Vector2(50, 50)
+		offer_label.text = "수령 완료" if bool(profile.get("offer_purchased")) else "초보 패키지"
+		offer_label.position = Vector2(52, 4)
+		offer_label.size = Vector2(offer.size.x - 58, offer.size.y - 8)
+
 	var rewards: Control = refs.rewards_panel
-	rewards.position = Vector2(7, h * 0.665)
-	rewards.size = Vector2(w - 14, h * 0.092)
+	rewards.position = Vector2(w * 0.035, h * 0.56)
+	rewards.size = Vector2(w * 0.93, h * 0.12)
+	_layout_rewards()
+
 	var start: Control = refs.start
-	var side_action_w := 115.0
-	var start_y := h * 0.768
-	var action_h := h * 0.118
-	start.position = Vector2(side_action_w + 9, start_y)
-	start.size = Vector2(w - side_action_w * 2.0 - 18, action_h)
-	var gear: Control = refs.gear_shortcut
-	gear.position = Vector2(3, start_y + (action_h - side_h) * 0.5)
-	gear.size = Vector2(side_action_w, side_h)
-	var adventure: Control = refs.adventure_shortcut
-	adventure.position = Vector2(w - side_action_w - 3, start_y + (action_h - side_h) * 0.5)
-	adventure.size = Vector2(side_action_w, side_h)
+	start.position = Vector2(w * 0.18, h * 0.70)
+	start.size = Vector2(w * 0.64, h * 0.13)
+
 	var nav: Control = refs.bottom_nav
-	nav.position = Vector2(0, h * 0.90)
-	nav.size = Vector2(w, h * 0.10)
+	nav.position = Vector2(0, h * 0.88)
+	nav.size = Vector2(w, h * 0.12)
+	var nav_buttons: Array = refs.nav_buttons
+	var nav_width := (w - 12.0) / float(nav_buttons.size())
+	for index in range(nav_buttons.size()):
+		var button: Control = nav_buttons[index]
+		var selected := index == 2
+		button.position = Vector2(6.0 + nav_width * index, 5.0 if not selected else -7.0)
+		button.size = Vector2(nav_width, nav.size.y - 10.0 + (12.0 if selected else 0.0))
+
+
+func _layout_rewards() -> void:
+	var panel: Control = refs.rewards_panel
+	var panel_size := panel.size
+	var title_icon: Control = refs.rewards_title_icon
+	title_icon.position = Vector2(10, 10)
+	title_icon.size = Vector2(25, 25)
+	var title: Control = refs.rewards_title
+	title.text = "챕터 진행\n보상"
+	title.position = Vector2(38, 5)
+	title.size = Vector2(190, 58)
+	title.add_theme_font_size_override("font_size", roundi(16.0 * minf(_text_scale(), 1.55)))
+
+	var chest_size := 56.0
+	var first_center := 270.0
+	var last_center := panel_size.x - 42.0
+	var track_x := first_center
+	var track_width := maxf(last_center - first_center, 1.0)
+	var track_y := 73.0
+	var track_height := 14.0
+	var track: NinePatchRect = refs.progress_track
+	track.position = Vector2(track_x, track_y)
+	track.size = Vector2(track_width, track_height)
+	var fill: NinePatchRect = refs.progress_fill
+	var count := maxi(int(refs.stage_count), 1)
+	var reached := clampf(float(profile.get("highest_stage_reached")), 0.0, float(count))
+	var progress_ratio := reached / float(count)
+	fill.visible = progress_ratio > 0.0
+	fill.position = Vector2(track_x, track_y)
+	fill.size = Vector2(maxf(track_height, track_width * progress_ratio), track_height)
+	fill.size.x = minf(fill.size.x, track_width)
+
+	var buttons: Array = refs.reward_buttons
+	var icons: Array = refs.reward_icons
+	var labels: Array = refs.reward_labels
+	var interval := track_width / float(maxi(count - 1, 1))
+	for index in range(count):
+		var center_x := track_x + (interval * index if count > 1 else track_width * 0.5)
+		var button: Control = buttons[index]
+		button.position = Vector2(center_x - chest_size * 0.5, track_y - chest_size * 0.5)
+		button.size = Vector2(chest_size, chest_size)
+		var icon: TextureRect = icons[index]
+		icon.position = Vector2.ZERO
+		icon.size = Vector2(chest_size, chest_size)
+		var stage_index := index + 1
+		var claimed := bool(profile.call("has_claimed_stage_reward", stage_index))
+		var available := bool(profile.call("can_claim_stage_reward", stage_index))
+		icon.modulate = Color.WHITE if available or claimed else Color(0.58, 0.68, 0.80, 1.0)
+		var stage_label: Label = labels[index]
+		stage_label.text = "1-%d" % stage_index
+		stage_label.position = Vector2(center_x - 35.0, panel_size.y - 52.0)
+		stage_label.size = Vector2(70, 25)
+		stage_label.add_theme_font_size_override("font_size", roundi(14.0 * minf(_text_scale(), 1.55)))
+		var status := "완료" if claimed else "받기" if available else "잠김"
+		button.tooltip_text = "1-%d · %s" % [stage_index, status]
+		var badge: TextureRect = button.get_child(1) as TextureRect
+		badge.visible = claimed
+		badge.position = Vector2(chest_size - 20.0, chest_size - 20.0)
+		badge.size = Vector2(20, 20)
+
 
 func _next_stage() -> int:
 	if chapter.is_empty():
@@ -433,69 +505,87 @@ func _next_stage() -> int:
 		return chapter.size()
 	return clampi(int(profile.get("highest_stage_reached")) + 1, 1, chapter.size())
 
-func _icon(kind: String, color: Color, minimum: Vector2) -> Control:
-	var icon := Control.new()
-	icon.set_script(load("res://scripts/ui/home_icon.gd"))
-	icon.set("kind", kind)
-	icon.set("tint", color)
-	icon.custom_minimum_size = minimum * _text_scale()
+
+func _icon(kind: String, minimum: Vector2) -> TextureRect:
+	var icon_name := str(ICONS.get(kind, ""))
+	var icon := TextureRect.new()
+	icon.texture = load(ICON_ROOT + icon_name + ".png") as Texture2D
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = minimum
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icon
+
+
+func _svg_rect(file_name: String, minimum: Vector2 = Vector2.ZERO) -> TextureRect:
+	var image := TextureRect.new()
+	image.texture = load(FRAME_ROOT + file_name) as Texture2D
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.custom_minimum_size = minimum
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return image
+
+
+func _nine_patch(path: String, margins: Vector4i) -> NinePatchRect:
+	var frame := NinePatchRect.new()
+	frame.texture = load(path) as Texture2D
+	frame.patch_margin_left = margins.x
+	frame.patch_margin_top = margins.y
+	frame.patch_margin_right = margins.z
+	frame.patch_margin_bottom = margins.w
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return frame
+
+
+func _add_nine_patch(parent: Control, path: String, margins: Vector4i) -> NinePatchRect:
+	var frame := _nine_patch(path, margins)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(frame)
+	return frame
+
+
+func _framed_button(path: String, margins: Vector4i) -> Button:
+	var button := Button.new()
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.add_theme_color_override("font_color", Color(1, 1, 1, 0))
+	button.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0))
+	button.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 0))
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if not path.is_empty():
+		var frame := _add_nine_patch(button, path, margins)
+		button.button_down.connect(func() -> void: frame.modulate = Color(0.82, 0.87, 0.94, 1.0))
+		button.button_up.connect(func() -> void: frame.modulate = Color.WHITE)
+	return button
+
 
 func _label(text_value: String, base_size: int, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var label := Label.new()
 	label.text = text_value
 	label.horizontal_alignment = alignment
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", _home_font)
 	label.add_theme_font_size_override("font_size", roundi(float(base_size) * _text_scale()))
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.82))
+	label.add_theme_color_override("font_outline_color", Color(0.025, 0.055, 0.12, 0.88))
 	label.add_theme_constant_override("outline_size", 1)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
 
+
 func _text_scale() -> float:
 	var physical_width := float(DisplayServer.window_get_size().x)
-	if physical_width <= 0:
+	if physical_width <= 0.0:
 		physical_width = 450.0
-	return clampf(1.55 * sqrt(450.0 / physical_width), 1.4, 1.9)
+	return clampf(1.55 * sqrt(450.0 / physical_width), 1.40, 1.90)
 
-func _button_style(button: Button, fill: Color, border: Color, radius: int, shadow: int = 3) -> void:
-	button.add_theme_stylebox_override("normal", _style(fill, border, radius, 1, shadow))
-	button.add_theme_stylebox_override("hover", _style(fill.lightened(0.13), border.lightened(0.12), radius, 2, shadow + 1))
-	button.add_theme_stylebox_override("pressed", _style(fill.darkened(0.16), border, radius, 2, 1))
-	button.add_theme_color_override("font_color", WHITE)
-	button.add_theme_color_override("font_hover_color", WHITE)
-	button.add_theme_color_override("font_pressed_color", WHITE)
-	button.focus_mode = Control.FOCUS_NONE
-
-func _style(fill: Color, border: Color, radius: int, width: int, shadow: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(width)
-	style.set_corner_radius_all(radius)
-	style.shadow_color = Color(0.005, 0.018, 0.045, 0.60)
-	style.shadow_size = shadow
-	style.shadow_offset = Vector2(0, 3)
-	style.anti_aliasing = true
-	style.anti_aliasing_size = 1.2
-	return style
-
-func _margin(parent: Control, left: int, top: int, right: int, bottom: int) -> MarginContainer:
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", left)
-	margin.add_theme_constant_override("margin_top", top)
-	margin.add_theme_constant_override("margin_right", right)
-	margin.add_theme_constant_override("margin_bottom", bottom)
-	parent.add_child(margin)
-	return margin
 
 func _number(value: int) -> String:
 	var raw := str(value)
 	var output := ""
-	for i in range(raw.length()):
-		if i > 0 and (raw.length() - i) % 3 == 0:
+	for index in range(raw.length()):
+		if index > 0 and (raw.length() - index) % 3 == 0:
 			output += ","
-		output += raw[i]
+		output += raw[index]
 	return output
