@@ -201,8 +201,6 @@ func _navigate(section: String) -> void:
 	if section == "home":
 		current_view = "home"
 		ui.call("show_home", ProfileStore, chapter)
-	elif section == "shop":
-		_open_offer()
 	else:
 		current_view = section
 		ui.call("show_section", section, ProfileStore, chapter)

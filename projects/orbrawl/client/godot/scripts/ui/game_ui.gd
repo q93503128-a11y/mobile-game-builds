@@ -530,64 +530,22 @@ func show_offer(profile: Node) -> void:
 	box.add_child(purchase)
 	box.add_child(_button("닫기", false, 13, func() -> void: _clear(modal_root)))
 
-func show_section(section: String, profile: Node, chapter: Array) -> void:
-	if section == "shop":
-		show_offer(profile)
-		return
+func show_section(section: String, profile: Node, chapter: Array, review_fixture: Dictionary = {}) -> void:
 	if section == "home":
 		show_home(profile, chapter)
 		return
 	_clear(screen_root)
 	_clear(modal_root)
-	backdrop.visible = true
-	var outer := MarginContainer.new()
-	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	outer.add_theme_constant_override("margin_left", 22)
-	outer.add_theme_constant_override("margin_right", 22)
-	outer.add_theme_constant_override("margin_top", 22)
-	outer.add_theme_constant_override("margin_bottom", 8)
-	screen_root.add_child(outer)
-	var stack := VBoxContainer.new()
-	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 12)
-	outer.add_child(stack)
-	stack.add_child(_profile_header(profile))
-	stack.add_child(_label(_section_title(section), 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	var panel := PanelContainer.new()
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _style(Color("#102f4f"), Color("#6bbba8"), 18, 1))
-	var inner := _margin(panel, 18, 16, 18, 16)
-	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", 9)
-	inner.add_child(info)
-	if section == "gear":
-		info.add_child(_label("전투 장비", 18, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-		info.add_child(_label("무기  ·  갑옷  ·  반지 2칸  ·  장신구 2칸", 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
-		var slots := HBoxContainer.new()
-		slots.add_theme_constant_override("separation", 4)
-		for slot in ["무기", "갑옷", "반지", "반지", "장신구", "장신구"]:
-			var cell := PanelContainer.new()
-			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cell.custom_minimum_size.y = 66
-			cell.add_theme_stylebox_override("panel", _style(Color("#1a496d"), Color("#527e98"), 9, 1))
-			cell.add_child(_label(slot + "\n—", 10, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-			slots.add_child(cell)
-		info.add_child(slots)
-		info.add_child(_label("장비 슬롯 상세·교체 기능은 이번 범위에 포함되지 않습니다.", 12, MINT, HORIZONTAL_ALIGNMENT_CENTER, true))
-	elif section == "adventure":
-		info.add_child(_label("제1장 · 초록의 회랑", 19, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-		info.add_child(_label("첫 교전에서 보스까지 이어지는 자동 진행", 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
-		for i in range(chapter.size()):
-			info.add_child(_label("1-%d   %s" % [i + 1, str(chapter[i].get("title", "전투"))], 13, WHITE))
-		info.add_child(_button("챕터 도전", true, 17, func() -> void: start_requested.emit()))
-	else:
-		info.add_child(_label("기본 능력치", 19, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-		info.add_child(_stat_line("공격력", profile.attack, RED))
-		info.add_child(_stat_line("방어력", profile.defense, CYAN))
-		info.add_child(_stat_line("생명력", roundi(profile.max_hp), MINT))
-		info.add_child(_label("전투력 %s" % _number(profile.combat_power()), 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	stack.add_child(panel)
-	stack.add_child(_bottom_nav(section))
+	backdrop.visible = false
+	var menu := Control.new()
+	menu.set_script(load("res://scripts/ui/menu_screen.gd"))
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen_root.add_child(menu)
+	menu.call("setup", section, profile, chapter, review_fixture)
+	menu.connect("nav_requested", func(target: String) -> void: nav_requested.emit(target))
+	menu.connect("start_requested", func() -> void: start_requested.emit())
+	menu.connect("offer_requested", func() -> void: offer_requested.emit())
+	menu.connect("reward_requested", func() -> void: reward_requested.emit())
 
 func show_result(result: Dictionary, profile: Node, chapter: Array) -> void:
 	_clear(screen_root)

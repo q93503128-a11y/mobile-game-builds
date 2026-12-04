@@ -58,3 +58,11 @@ Android 내보내기·실기기 DPI/안전 영역/터치/FPS/발열/백그라운
 - `scripts/profile_store.gd`: 로컬 `ConfigFile` 저장.
 - `tests/`: 전체 실행·패배 보상·UI 구매/수령·저장 읽기·화면 캡처 QA 스크립트.
 - `assets/fonts/`: Gowun Dodum 글꼴과 SIL Open Font License 고지.
+
+## 2026-12-04 메뉴 UI 확장
+
+홈 디자인은 변경하지 않고 상점·장비·모험·성장 탭의 첫 화면과 상세 정보 팝업을 추가했다. `game_root.gd`의 상점 탭 이동은 새 메뉴 화면으로 연결되고, 홈의 기존 상품 상세/구매 흐름과 챕터 시작/보상 신호는 기존 로직을 사용한다. 전투·ProfileStore·재화/보상 수치·챕터 데이터 파일은 수정하지 않았다.
+
+새 정상 게임 UI는 현재 저장 프로필의 능력치/재화를 읽는다. 실제 상점 카탈로그, 장비 인벤토리, 던전 보상, 성장 레벨/비용 데이터가 없는 화면은 이를 지어내지 않고 빈 상태 또는 비활성 정보로 표현한다. `tests/ui_review_fixture.gd`는 상용 화면 밀도를 검수하기 위한 샘플 입력이며 일반 게임 흐름에서 로드하지 않고 저장 데이터에 영향을 주지 않는다. 새 이미지와 NinePatch 프레임의 제작/출처는 `client/godot/assets/ui/ASSET_PROVENANCE.md`에 있다.
+
+`tests/menu_screens_qa.gd`는 Godot 4.7.2에서 320×700, 393×873, 450×800 총 33장을 실제 렌더링한다. 장비 중앙 공/6슬롯, 인벤토리 3열과 모험 2열의 폭, 카드/패널 콘텐츠 범위, 탭/상세/닫기/챕터 진입 버튼을 Viewport 마우스 이벤트로 누른다. ScrollContainer의 스크롤 값을 이동해 콘텐츠 이동과 하단 고정 메뉴 위치 유지를 확인한다. 휠/손가락 드래그 입력 자체는 이 QA에서 검증하지 않는다. `ProfileStore`는 변경되지 않는다. Android 실기기 터치·Safe Area·DPI는 미검증이다. Godot MCP는 해당 세션에 제공되지 않아 공식 CLI를 썼다.
