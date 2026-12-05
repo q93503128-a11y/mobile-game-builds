@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5d82b4"/><stop offset=".12" stop-color="#233e6d"/><stop offset=".56" stop-color="#172c50"/><stop offset="1" stop-color="#0b1830"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#213d69"/><stop offset=".42" stop-color="#12284d"/><stop offset="1" stop-color="#0a1a36"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#eaf5ff" stop-opacity=".68"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="7" y="13" width="242" height="234" rx="34" fill="#020916" fill-opacity=".68"/>
+  <rect x="5" y="4" width="246" height="239" rx="34" fill="url(#shell)" stroke="#071226" stroke-width="7"/>
+  <rect x="12" y="11" width="232" height="224" rx="28" fill="url(#face)" stroke="#9bbce7" stroke-width="3"/>
+  <path d="M31 19H225" stroke="url(#shine)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M22 41V202" stroke="#dcecff" stroke-opacity=".18" stroke-width="3"/>
+  <path d="M234 47V196" stroke="#050d1d" stroke-opacity=".55" stroke-width="4"/>
+  <path d="M34 225H222" stroke="#6f93c2" stroke-opacity=".38" stroke-width="2"/>
+</svg>
