@@ -30,8 +30,8 @@ func build() -> Dictionary:
 	return {
 		"shop": {
 			"chests": [
-				{"name": "정예 장비 상자", "rarity": "희귀", "icon": "reward_chest_blue", "description": "장비 보상 구성 미리보기", "contents": "무기 · 방어구 · 장신구", "price": "열쇠 ×1"},
-				{"name": "영웅 장비 상자", "rarity": "영웅", "icon": "reward_chest_purple", "description": "상위 등급 보상 구성 미리보기", "contents": "영웅 · 전설 등급 장비", "price": "열쇠 ×10"}
+				{"name": "정예 장비 상자", "rarity": "희귀", "icon": "reward_chest_blue", "description": "장비 보상 구성 미리보기", "contents": "무기 · 방어구 · 장신구", "price": "열쇠 ×1", "preview": [{"icon": "weapon_swords", "label": "무기"}, {"icon": "armor-breastplate", "label": "방어구"}, {"icon": "equipment-amulet", "label": "장신구"}]},
+				{"name": "영웅 장비 상자", "rarity": "영웅", "icon": "reward_chest_purple", "description": "상위 등급 보상 구성 미리보기", "contents": "영웅 · 전설 등급 장비", "price": "열쇠 ×10", "preview": [{"icon": "reward_chest_purple", "label": "영웅"}, {"icon": "reward_chest_gold", "label": "전설"}]}
 			],
 			"recommended": [
 				{"name": "초록의 기사 보급", "rarity": "전설", "icon": "offer_bundle", "description": "추천 상품 카드 구성 예시", "contents": "골드 · 성장 재료", "price": "수정 900"}
@@ -61,10 +61,10 @@ func build() -> Dictionary:
 		},
 		"adventure": {
 			"dungeons": [
-				{"id": "gold", "name": "황금 광맥", "type": "골드 던전", "icon": "currency_coin", "frame": "legendary", "copy": "황금 파수꾼과 맞서 보상을 획득하세요.", "reward": "주요 보상 · 골드"},
-				{"id": "materials", "name": "수정 동굴", "type": "강화 재료 던전", "icon": "currency_parts", "frame": "rare", "copy": "수정이 자라는 동굴에서 재료를 찾으세요.", "reward": "주요 보상 · 성장 재료"},
-				{"id": "boss", "name": "거대 수호자", "type": "보스 도전", "icon": "weapon_swords", "frame": "epic", "copy": "적의 공격을 읽고 정면으로 맞서세요.", "reward": "주요 보상 · 보스 전리품"},
-				{"id": "tower", "name": "고대의 탑", "type": "장기 도전", "icon": "shortcut_adventure", "frame": "rare", "copy": "층마다 이어지는 교전을 확인하세요.", "reward": "주요 보상 · 층별 보상"}
+				{"id": "gold", "name": "황금 광맥", "type": "골드 던전", "icon": "currency_coin", "art": "gold-vein.png", "frame": "legendary", "copy": "황금 파수꾼과 맞서 보상을 획득하세요.", "reward": "주요 보상 · 골드"},
+				{"id": "materials", "name": "수정 동굴", "type": "강화 재료 던전", "icon": "currency_parts", "art": "crystal-grotto.png", "frame": "rare", "copy": "수정이 자라는 동굴에서 재료를 찾으세요.", "reward": "주요 보상 · 성장 재료"},
+				{"id": "boss", "name": "거대 수호자", "type": "보스 도전", "icon": "weapon_swords", "art": "guardian-arena.png", "frame": "epic", "copy": "적의 공격을 읽고 정면으로 맞서세요.", "reward": "주요 보상 · 보스 전리품"},
+				{"id": "tower", "name": "고대의 탑", "type": "장기 도전", "icon": "shortcut_adventure", "art": "ancient-tower.png", "frame": "rare", "copy": "층마다 이어지는 교전을 확인하세요.", "reward": "주요 보상 · 층별 보상"}
 			]
 		},
 		"growth": {

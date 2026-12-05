@@ -88,21 +88,21 @@
 
 **물리 관련 안전 장치:** 설치물의 동시 개수·지속 시간·재설치 쿨타임, 벽/문 생성 위치 충돌, 적에게만 타격되는 판정, 방 전환 시 제거/유지 여부, 공이 빠져나갈 공간을 보장하는 교착 방지가 필요. 기존 사용자 피드백인 **당구공처럼 직선 이동·벽 충돌에 따른 반사**를 바탕으로 하고, 능력/넉백으로만 순간 경로가 변하게 해야 함.
 
-## 2026-12-04 메뉴 화면 시각 자료 직접 확인
+## 2026-12-04 메뉴 화면 시각 자료 기록 (2026-12-05 재검증 상태)
 
-아래 내용은 실제 화면 이미지의 픽셀을 열어 확인한 레이아웃 관찰이다. App Store 설명문만으로 화면을 추론하지 않았다. 이미지는 제3자 리뷰/게임 매체 또는 사용자 제공 자료이며, 게시 시점의 빌드와 2026년 현재 게임의 라이브 화면이 같다고 보장하지 않는다. 원본 게임 이미지·아이콘·캐릭터는 ORBRAWL 리소스로 복사하지 않았다.
+아래는 이전 작업에서 작성한 화면 관찰 기록이다. 2026-12-05에 다시 확인했을 때 사용자 제공 Capybara Go! 홈 이미지는 실제 픽셀을 보았지만, 외부 장비/특성/상점 이미지 URL은 웹 도구에서 이미지 픽셀을 표시하지 못했다(직접 URL 열기는 읽을 수 있는 텍스트가 없다고 반환). 따라서 이 세션에서는 아래 외부 이미지의 배치 설명을 독립적으로 시각 검증하지 못했으며, 기존 설명을 직접 관찰 근거로 간주하지 않는다. 이미지 검색 결과가 반환한 URL/캡션 및 기사/스토어 텍스트는 이미지 자체를 본 사실과 구분한다. 원본 게임 이미지·아이콘·캐릭터는 ORBRAWL 리소스로 복사하지 않았다. 상세 상태는 [UI_REDESIGN_RESEARCH.md](UI_REDESIGN_RESEARCH.md).
 
 | 게임/자료 | 직접 확인한 화면에서 관찰한 점 | 출처와 한계 |
 |---|---|---|
 | Capybara Go! 사용자 제공 홈 이미지 | 상단 프로필/재화, 이벤트 배너, 좌우 세로 바로가기, 챕터/생존 진행 정보, 중앙 캐릭터 무대, 중앙 보조 기능, 좌우 Guild/Event 버튼, 커다란 Start, 채팅 줄, 5개 하단 탭이 동시에 배치된다. 화면을 넓은 세로 레인으로 나눠 정보량을 높인다. | 이 대화에 첨부된 실제 이미지. 사용자 제공 캡처이며 현재 앱 버전/기기 해상도는 확인되지 않음. |
-| Capybara Go! 장비 화면 | 캐릭터를 중앙에 두고 좌우에 무기·방어구·반지·장신구 슬롯, 위쪽에 전투 능력치, 아래쪽에 분류/인벤토리를 배치한다. 슬롯과 보유 아이템을 한 화면 안에서 비교하는 구조를 확인했다. | [MiniReview 직접 이미지](https://minireview.io/common/uploads/review/screenshot-20241125-135054-capybarago-2523361.jpg), 2024-11-25 경로. 오래된 제3자 캡처라 현재 UI와 다를 수 있음. |
-| Capybara Go! 특성/장비 이미지 | 성장 이미지에는 누적 보상 띠와 ATK/DEF/HP 강화를 한 화면에 배치한다. 장비 이미지는 캐릭터 주변 장착 부위 및 장비 교체/승급 맥락을 보여준다. | [GamingonPhone 특성 이미지](https://i0.wp.com/gamingonphone.com/wp-content/uploads/2025/01/capybara-go-talents.jpg), [장비 이미지](https://i0.wp.com/gamingonphone.com/wp-content/uploads/2025/01/capybara-go-equip-section.jpg). 기사 이미지 경로의 2025-01 자료이며 버전 차이 가능. |
-| Archero 2 캠페인/상점 | 캠페인 캡처는 중앙 캐릭터/진행 무대, 스테이지 이름, 명확한 금색 시작 버튼과 하단 내비를 쓴다. 상점 캡처는 카테고리/기간형 제안과 보상 구성·구매 정보를 분리한다. | [캠페인 직접 이미지](https://assetsio.gnwcdn.com/archero-3.jpg?height=1920&width=1920), [GamingonPhone 상점 이미지](https://i0.wp.com/gamingonphone.com/wp-content/uploads/2024/11/archero-2-shop.jpg). 제3자 매체의 2024 자료로 최신 라이브 UI를 보증하지 않음. |
-| Archero 2 장비 화면 | 장비 부위와 아이템 희귀도를 읽기 쉽게 나누는 판타지 RPG 구성의 참고로 열람했다. ORBRAWL의 6슬롯·부위 스탯은 이미 사용자 결정인 Capybara Go! 모델을 우선한다. | [9Game 직접 이미지](https://media.9game.cn/gamebase/ieu-eagle-docking-service/images/20241114/13/13/00728c64059f2279235c65e5807a5b4c.jpeg). 도구에서 URL 메타데이터 접근이 막혀 화면 이미지는 별도 직접 열람했고, 원본 페이지의 현재성과 맥락은 독립 검증하지 못함. |
+| Capybara Go! 장비 화면 | 이전 문서에는 캐릭터 주변 장비 슬롯과 하단 인벤토리를 배치한다고 적혀 있다. 이 레이아웃은 이번 세션에서 외부 픽셀로 재확인하지 못했다. | [MiniReview 이미지 URL](https://minireview.io/common/uploads/review/screenshot-20241125-135054-capybarago-2523361.jpg). 이미지 검색 인덱스가 장비/인벤토리 설명을 제공했으나 직접 이미지 표시 실패. |
+| Capybara Go! 특성/장비 이미지 | 이전 문서의 성장/장비 레이아웃 설명은 이번 세션에서 외부 픽셀로 재확인하지 못했다. | [GamingonPhone 특성 이미지](https://i0.wp.com/gamingonphone.com/wp-content/uploads/2025/01/capybara-go-talents.jpg), [장비 이미지](https://i0.wp.com/gamingonphone.com/wp-content/uploads/2025/01/capybara-go-equip-section.jpg). URL과 이미지 검색 인덱스 설명만 확인. |
+| Archero 2 캠페인/상점 | 이전 문서의 캠페인/상점 배치 설명은 이번 세션에서 외부 픽셀로 재확인하지 못했다. | [캠페인 이미지 URL](https://assetsio.gnwcdn.com/archero-3.jpg?height=1920&width=1920), [GamingonPhone 상점 이미지](https://i0.wp.com/gamingonphone.com/wp-content/uploads/2024/11/archero-2-shop.jpg). 검색 인덱스의 상점 캡션 및 기사 텍스트는 화면 전체를 직접 본 증거가 아님. |
+| Archero 2 장비 화면 | 외부 장비 레이아웃 픽셀은 열람하지 못했다. ORBRAWL의 6슬롯·부위 스탯은 사용자 결정인 Capybara Go! 모델을 우선한다. | [BlueStacks 기사 이미지](https://cdn-www.bluestacks.com/bs-images/Archero2_Article_TipsandTricks_EN2.jpg). 이미지 픽셀 직접 검증 불가. |
 | 공식 제품 정보 | 개발사/게임 확인 및 제품 소개 텍스트에 한정해 참고했다. 공식 스토어 페이지 텍스트는 특정 화면의 실제 배치·시즌 UI·세부 수치를 증명하지 않는다. | [Capybara Go! App Store](https://apps.apple.com/vc/app/capybara-go/id6596787726), [Archero 2 App Store](https://apps.apple.com/us/app/archero-2/id6502820653), 조회 2026-12-04. Archero 2 페이지는 로그라이크 스킬 희귀도/선택, 카운트다운 생존, 보스/탑/골드 동굴을 기능 소개로 명시하지만 스크린샷별 현재 동작은 별도 플레이 관찰이 아님. |
 
 ### ORBRAWL 구현에 반영한 구조
 
 - 공통 프로필/재화 헤더와 중앙 하단 5탭을 유지하고, 탭 전용 콘텐츠를 스크롤 영역 안에 둔다.
-- 장비는 중앙 공+좌우 6슬롯+능력치 요약+3열 인벤토리, 성장은 ATK/DEF/HP와 누적 보상 진행 띠, 모험은 메인 챕터 카드+2열 보조 콘텐츠 카드(검수 fixture에서만 표시), 상점은 4개 내부 카테고리와 개별 상품 카드를 사용한다.
+- 2026-12-04 당시 장비는 중앙 공+좌우 슬롯+3열 인벤토리, 성장은 ATK/DEF/HP와 누적 보상 진행 띠, 모험은 메인 챕터 카드+2열 보조 콘텐츠 카드(검수 fixture에서만 표시), 상점은 4개 내부 카테고리와 개별 상품 카드를 사용했다. 2026-12-05 현재 장비는 2열 슬롯/2열 인벤토리이며 상세는 [UI_UX.md](UI_UX.md)에 기록한다.
 - 이 표는 시각 구조를 채택한 기록이며, Capybara Go!/Archero 2의 수치·희귀도 표·상품·확률을 ORBRAWL 경제나 밸런스로 옮긴 기록이 아니다. 개발 클라이언트에 없는 데이터는 별도 검수 fixture에서만 그리며 실제 프로필/저장과 분리한다.

@@ -45,20 +45,44 @@ func _run() -> void:
 		var offer_icon: Control = refs.get("offer_icon")
 		var offer_label: Control = refs.get("offer_label")
 		var offer_content_ok := Rect2(Vector2.ZERO, offer.size).encloses(Rect2(offer_icon.position, offer_icon.size)) and Rect2(Vector2.ZERO, offer.size).encloses(Rect2(offer_label.position, offer_label.size))
+		var reward_title: Label = refs.get("rewards_title")
+		var reward_count: Label = refs.get("progress_label")
+		var rewards_panel := refs.get("rewards_panel") as Control
+		var reward_icons: Array = refs.get("reward_icons", [])
+		var reward_labels: Array = refs.get("reward_labels", [])
+		var progress_track := refs.get("progress_track") as Control
+		var reward_banner_ok := reward_title != null and reward_count != null and rewards_panel != null and progress_track != null
+		if reward_banner_ok:
+			var title_rect := _visible_label_rect(reward_title)
+			var count_rect := _visible_label_rect(reward_count)
+			var title_count_clear := not title_rect.intersects(count_rect, true)
+			var title_clears_crest := reward_title.position.x >= rewards_panel.size.x * 0.55 and reward_title.position.y >= rewards_panel.size.y * 0.20
+			var count_stays_inside_ribbon := reward_count.position.x + reward_count.size.x <= rewards_panel.size.x * 0.92
+			var title_chest_clear := true
+			var count_chest_clear := true
+			var stage_labels_clear := true
+			for index in range(reward_icons.size()):
+				var icon_rect := (reward_icons[index] as Control).get_global_rect()
+				title_chest_clear = title_chest_clear and not title_rect.intersects(icon_rect, true)
+				count_chest_clear = count_chest_clear and not count_rect.intersects(icon_rect, true)
+				stage_labels_clear = stage_labels_clear and index < reward_labels.size() and not icon_rect.intersects(_visible_label_rect(reward_labels[index] as Label), true)
+			reward_banner_ok = title_count_clear and title_clears_crest and count_stays_inside_ribbon and title_chest_clear and count_chest_clear and stage_labels_clear
+			if not reward_banner_ok:
+				print("HOME_REWARD_GEOMETRY size=%s title=%s count=%s panel=%s title_count_clear=%s title_clears_crest=%s count_inside_ribbon=%s title_chest_clear=%s count_chest_clear=%s stage_labels_clear=%s" % [viewport_size, title_rect, count_rect, rewards_panel.size, title_count_clear, title_clears_crest, count_stays_inside_ribbon, title_chest_clear, count_chest_clear, stage_labels_clear])
 		(refs.get("menu_button") as Button).pressed.emit()
 		await process_frame
 		var menu_open: bool = (refs.get("menu_overlay") as Control).visible
 		(refs.get("menu_close") as Button).pressed.emit()
 		await process_frame
 		var menu_closed: bool = not (refs.get("menu_overlay") as Control).visible
-		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and wallet_row.get_child_count() == 3 and offer_content_ok and refs.get("left_actions").size() == 3 and refs.get("right_actions").size() == 3 and refs.get("support_buttons").size() == 2 and refs.get("reward_buttons").size() == 3 and refs.has("gear_shortcut") and refs.has("adventure_shortcut") and menu_open and menu_closed
+		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and wallet_row.get_child_count() == 3 and offer_content_ok and reward_banner_ok and refs.get("left_actions").size() == 3 and refs.get("right_actions").size() == 3 and refs.get("support_buttons").size() == 2 and refs.get("reward_buttons").size() == 3 and refs.has("gear_shortcut") and refs.has("adventure_shortcut") and menu_open and menu_closed
 		var text_ok := headline != null and action != null and headline.size.y >= 16 and action.size.y >= 16 and _labels_fit(home)
 		var image := root.get_texture().get_image()
 		var path := folder.path_join("home-%dx%d.png" % [viewport_size.x, viewport_size.y])
 		var capture_error := image.save_png(path)
 		var passed: bool = bounds_ok and text_ok and controls_ok and capture_error == OK
 		all_passed = all_passed and passed
-		print("HOME_LAYOUT size=%s pass=%s bounds=%s text=%s controls=%s ui_scale=%.2f wallets=%s headline=%s action=%s capture=%d path=%s" % [viewport_size, passed, bounds_ok, text_ok, controls_ok, home.call("_text_scale"), wallet_debug.strip_edges(), _label_debug(headline), _label_debug(action), capture_error, path])
+		print("HOME_LAYOUT size=%s pass=%s bounds=%s text=%s controls=%s rewards_no_overlap=%s ui_scale=%.2f wallets=%s headline=%s action=%s capture=%d path=%s" % [viewport_size, passed, bounds_ok, text_ok, controls_ok, reward_banner_ok, home.call("_text_scale"), wallet_debug.strip_edges(), _label_debug(headline), _label_debug(action), capture_error, path])
 		main_scene.queue_free()
 		await process_frame
 	quit(0 if all_passed else 2)
@@ -81,6 +105,24 @@ func _find_label(node: Node, target: String) -> Label:
 		if found != null:
 			return found
 	return null
+
+func _visible_label_rect(label: Label) -> Rect2:
+	var control_rect := label.get_global_rect()
+	var font := label.get_theme_font("font")
+	if font == null or label.text.is_empty():
+		return control_rect
+	var font_size := label.get_theme_font_size("font_size")
+	var measured := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
+	var transform_scale := label.get_global_transform_with_canvas().get_scale()
+	var glyph_size := Vector2(measured.x * transform_scale.x, measured.y * transform_scale.y)
+	var glyph_x := control_rect.position.x
+	match label.horizontal_alignment:
+		HORIZONTAL_ALIGNMENT_CENTER:
+			glyph_x += (control_rect.size.x - glyph_size.x) * 0.5
+		HORIZONTAL_ALIGNMENT_RIGHT:
+			glyph_x += control_rect.size.x - glyph_size.x
+	var glyph_y := control_rect.position.y + (control_rect.size.y - glyph_size.y) * 0.5
+	return Rect2(Vector2(glyph_x, glyph_y), glyph_size).grow(2.0)
 
 func _label_debug(label: Label) -> String:
 	if label == null:

@@ -623,22 +623,22 @@ func _layout_rewards() -> void:
 	(refs.reward_banner_button as Button).position = Vector2.ZERO
 	(refs.reward_banner_button as Button).size = panel_size
 	var title: Label = refs.rewards_title
-	title.text = "챕터 보상"
-	title.position = Vector2(panel_size.x * 0.24, panel_size.y * 0.07)
-	title.size = Vector2(panel_size.x * 0.48, panel_size.y * 0.25)
-	title.add_theme_font_size_override("font_size", roundi(17.0 * _text_scale()))
+	title.text = "보상"
+	title.position = Vector2(panel_size.x * 0.67, panel_size.y * 0.24)
+	title.size = Vector2(panel_size.x * 0.12, panel_size.y * 0.14)
+	title.add_theme_font_size_override("font_size", roundi(14.0 * _text_scale()))
 	var count := maxi(int(refs.stage_count), 1)
 	var completed := clampi(int(profile.get("highest_stage_reached")), 0, count)
 	var progress_label: Label = refs.progress_label
 	progress_label.text = "%d/%d" % [completed, count]
-	progress_label.position = Vector2(panel_size.x * 0.74, panel_size.y * 0.08)
-	progress_label.size = Vector2(panel_size.x * 0.18, panel_size.y * 0.22)
-	progress_label.add_theme_font_size_override("font_size", roundi(13.0 * _text_scale()))
+	progress_label.position = Vector2(panel_size.x * 0.77, panel_size.y * 0.24)
+	progress_label.size = Vector2(panel_size.x * 0.12, panel_size.y * 0.14)
+	progress_label.add_theme_font_size_override("font_size", roundi(12.0 * _text_scale()))
 
 	var track_x := panel_size.x * 0.37
 	var track_width := panel_size.x * 0.49
-	var track_y := panel_size.y * 0.54
-	var track_height := maxf(panel_size.y * 0.11, 12.0)
+	var track_y := panel_size.y * 0.62
+	var track_height := maxf(panel_size.y * 0.10, 12.0)
 	var track: NinePatchRect = refs.progress_track
 	track.position = Vector2(track_x, track_y)
 	track.size = Vector2(track_width, track_height)
@@ -652,17 +652,18 @@ func _layout_rewards() -> void:
 	var reward_icons: Array = refs.reward_icons
 	var reward_badges: Array = refs.reward_badges
 	var reward_labels: Array = refs.reward_labels
-	var chest_size := minf(panel_size.x * 0.13, panel_size.y * 0.49)
+	var chest_size := minf(panel_size.x * 0.12, panel_size.y * 0.24)
 	var hit_width := maxf(panel_size.x * 0.18, 100.0)
 	var hit_height := maxf(panel_size.y * 0.70, 90.0)
 	var interval := track_width / float(maxi(count - 1, 1))
 	for index in range(count):
 		var center_x := track_x + (interval * index if count > 1 else track_width * 0.5)
 		var button := reward_buttons[index] as Button
-		button.position = Vector2(center_x - hit_width * 0.5, panel_size.y * 0.23)
+		button.position = Vector2(center_x - hit_width * 0.5, panel_size.y * 0.30)
 		button.size = Vector2(hit_width, hit_height)
 		var icon := reward_icons[index] as TextureRect
-		icon.position = Vector2((hit_width - chest_size) * 0.5, panel_size.y * 0.07)
+		icon.custom_minimum_size = Vector2.ZERO
+		icon.position = Vector2((hit_width - chest_size) * 0.5, panel_size.y * 0.22)
 		icon.size = Vector2(chest_size, chest_size)
 		var stage_index := index + 1
 		var claimed := bool(profile.call("has_claimed_stage_reward", stage_index))
@@ -670,13 +671,13 @@ func _layout_rewards() -> void:
 		icon.modulate = Color.WHITE if claimed or available else Color(0.66, 0.59, 0.62, 1.0)
 		var badge := reward_badges[index] as TextureRect
 		badge.visible = claimed
-		badge.position = Vector2(hit_width * 0.62, panel_size.y * 0.40)
+		badge.position = Vector2(hit_width * 0.62, panel_size.y * 0.31)
 		badge.size = Vector2(minf(chest_size * 0.36, 26.0), minf(chest_size * 0.36, 26.0))
 		var stage_label := reward_labels[index] as Label
 		stage_label.text = "1-%d" % stage_index
-		stage_label.position = Vector2(center_x - interval * 0.36, panel_size.y * 0.77)
+		stage_label.position = Vector2(center_x - interval * 0.36, panel_size.y * 0.78)
 		stage_label.size = Vector2(interval * 0.72, panel_size.y * 0.18)
-		stage_label.add_theme_font_size_override("font_size", roundi(12.0 * _text_scale()))
+		stage_label.add_theme_font_size_override("font_size", roundi(10.0 * _text_scale()))
 		button.tooltip_text = "1-%d · %s" % [stage_index, "완료" if claimed else "받기" if available else "잠김"]
 
 

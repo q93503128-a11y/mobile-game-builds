@@ -20,6 +20,28 @@
 | `frames/content_surface.svg` | SVG NinePatch | 정보 패널용 낮은 대비의 단일 프레임 배경 | ORBRAWL용으로 직접 작성 |
 | `icons/close_x.svg` | SVG 아이콘 | 팝업 닫기 아이콘 | ORBRAWL용으로 직접 작성 |
 
+## 2026-12-05 메뉴 리디자인 추가 에셋
+
+| 파일 | 형식 | 용도 | 출처 |
+|---|---|---|---|
+| `dungeons/gold-vein.png` | PNG, 1280×1280 | 모험의 골드 던전 카드 배경 | OpenAI image_gen으로 ORBRAWL을 위해 신규 생성. 원작 이미지 입력/복제 없음 |
+| `dungeons/crystal-grotto.png` | PNG, 1280×1280 | 모험의 강화 재료 던전 배경 | 동일 |
+| `dungeons/guardian-arena.png` | PNG, 1280×1280 | 모험의 보스 도전 배경 | 동일 |
+| `dungeons/ancient-tower.png` | PNG, 1280×1280 | 모험의 장기 도전 카드 배경 | 동일 |
+| `frames/chapter_surface.svg` | SVG NinePatch | 메인 챕터 진행·CTA 패널 | ORBRAWL UI용 직접 제작 |
+| `frames/equipment_surface.svg` | SVG NinePatch | 장착 장비 정보와 슬롯 패널 | 동일 |
+| `frames/inventory_surface.svg` | SVG NinePatch | 보유 장비/필터/인벤토리 패널 | 동일 |
+| `frames/stat_summary.svg` | SVG NinePatch | ATK/DEF/HP/전투력 요약 | 동일 |
+| `frames/power_summary.svg` | SVG NinePatch | 성장 화면 총 전투력 강조 | 동일 |
+| `frames/reward_surface.svg` | SVG NinePatch | 누적 성장 보상 트랙 | 동일 |
+| `frames/growth_attack.svg` | SVG NinePatch | 공격력 전용 성장 행 | 동일 |
+| `frames/growth_defense.svg` | SVG NinePatch | 방어력 전용 성장 행 | 동일 |
+| `frames/growth_health.svg` | SVG NinePatch | 체력 전용 성장 행 | 동일 |
+| `frames/dungeon_art_frame.svg` | 투명 SVG NinePatch | 던전 일러스트 위에 씌우는 희귀도 색조 테두리 | 동일. 내부를 투명하게 유지해 배경 그림을 가리지 않음 |
+| `frames/dungeon_caption.svg` | SVG NinePatch | 던전 아트의 하단 텍스트 대비용 페이드 캡션 | 동일 |
+
+Godot 에디터/CLI가 생성한 `.import` 파일은 SVG/PNG 리소스의 가져오기 설정 메타데이터다. 이미지 원본과 구분되며 별도 수작업 아트가 아니다.
+
 AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 새로 생성했다. Capybara Go!, Archero 2 또는 다른 상용 게임의 원본 캐릭터·로고·아이콘·UI 이미지를 잘라 쓰거나 벡터화하지 않았다. SVG 프레임은 직접 작성했으며 NinePatchRect로 크기를 조절한다. 이 에셋들은 구현된 메인 메뉴 화면의 사용 범위에 한정한다.
 
 ## 기존 ORBRAWL 에셋 재사용
@@ -32,4 +54,4 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 
 `tests/ui_review_fixture.gd`의 상품·보유 장비·던전·성장 수치는 UI 렌더링 검수만을 위한 샘플이다. 일반 게임 실행은 이 fixture를 로드하지 않는다. 샘플은 `ProfileStore`에 저장되지 않고 재화/보상/장비/성장을 변경하지 않는다. 정상 실행에서 실제 프로필에 데이터가 없는 화면은 빈 상태 또는 비활성 상세로 표시한다.
 
-외부 이미지 자료 URL과 화면 관찰의 날짜/한계는 `docs/BENCHMARKS.md`의 2026-12-04 시각 자료 기록에 둔다. 상용 게임의 캡처·리소스는 프로젝트에 포함하지 않는다.
+외부 이미지 URL과 직접 열람/검색 인덱스 구분은 [`UI_REDESIGN_RESEARCH.md`](../../../../docs/UI_REDESIGN_RESEARCH.md) 및 [`BENCHMARKS.md`](../../../../docs/BENCHMARKS.md)를 참조한다. 상용 게임의 캡처·리소스는 프로젝트에 포함하지 않는다.

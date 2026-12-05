@@ -38,11 +38,18 @@ const SLOT_DATA := [
 	{"id": "charm_2", "name": "장신구 II", "kind": "charm", "icon": "equipment-amulet", "stats": "HP · DEF"}
 ]
 const DUNGEON_DATA := [
-	{"id": "gold", "name": "황금 광맥", "type": "골드 던전", "icon": "currency_coin", "tone": "#f0b84d", "copy": "황금 파수꾼과 맞서 보상을 획득하세요.", "reward": "주요 보상  ·  골드"},
-	{"id": "materials", "name": "수정 동굴", "type": "강화 재료 던전", "icon": "currency_parts", "tone": "#7de0c6", "copy": "수정이 자라는 동굴에서 재료를 찾으세요.", "reward": "주요 보상  ·  성장 재료"},
-	{"id": "boss", "name": "거대 수호자", "type": "보스 도전", "icon": "weapon_swords", "tone": "#f58d8d", "copy": "강한 적의 패턴을 읽고 정면으로 맞서세요.", "reward": "주요 보상  ·  보스 전리품"},
-	{"id": "tower", "name": "고대의 탑", "type": "장기 도전", "icon": "shortcut_adventure", "tone": "#b89af4", "copy": "층마다 달라지는 교전을 이어갑니다.", "reward": "주요 보상  ·  층별 보상"}
+	{"id": "gold", "name": "황금 광맥", "type": "골드 던전", "icon": "currency_coin", "art": "gold-vein.png", "tone": "#f0b84d", "copy": "황금 파수꾼과 맞서 보상을 획득하세요.", "reward": "주요 보상  ·  골드"},
+	{"id": "materials", "name": "수정 동굴", "type": "강화 재료 던전", "icon": "currency_parts", "art": "crystal-grotto.png", "tone": "#7de0c6", "copy": "수정이 자라는 동굴에서 재료를 찾으세요.", "reward": "주요 보상  ·  성장 재료"},
+	{"id": "boss", "name": "거대 수호자", "type": "보스 도전", "icon": "weapon_swords", "art": "guardian-arena.png", "tone": "#f58d8d", "copy": "강한 적의 패턴을 읽고 정면으로 맞서세요.", "reward": "주요 보상  ·  보스 전리품"},
+	{"id": "tower", "name": "고대의 탑", "type": "장기 도전", "icon": "shortcut_adventure", "art": "ancient-tower.png", "tone": "#b89af4", "copy": "층마다 달라지는 교전을 이어갑니다.", "reward": "주요 보상  ·  층별 보상"}
 ]
+const DUNGEON_ART_ROOT := "res://assets/ui/dungeons/"
+const DUNGEON_ART_BY_ID := {
+	"gold": "gold-vein.png",
+	"materials": "crystal-grotto.png",
+	"boss": "guardian-arena.png",
+	"tower": "ancient-tower.png"
+}
 const RARITY_FRAME := {
 	"일반": "item_common.svg", "희귀": "item_rare.svg", "영웅": "item_epic.svg", "전설": "item_legendary.svg", "S": "item_legendary.svg"
 }
@@ -193,22 +200,25 @@ func _build_header() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	margin.add_child(row)
+	var compact_header := DisplayServer.window_get_size().x <= 360
 	var profile_panel := HBoxContainer.new()
-	profile_panel.custom_minimum_size.x = 230
+	profile_panel.custom_minimum_size.x = 262 if compact_header else 230
 	profile_panel.add_theme_constant_override("separation", 7)
 	row.add_child(profile_panel)
 	var avatar := Control.new()
-	avatar.custom_minimum_size = Vector2(64, 64)
+	avatar.custom_minimum_size = Vector2(54, 54) if compact_header else Vector2(64, 64)
 	var avatar_frame := _nine_patch("avatar_frame.svg", 42)
 	avatar_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	avatar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	avatar.add_child(avatar_frame)
-	var portrait := _icon("profile_orb", Vector2(54, 54))
+	var portrait_size := 46.0 if compact_header else 54.0
+	var portrait := _icon("profile_orb", Vector2(portrait_size, portrait_size))
 	portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	portrait.offset_left = 5
-	portrait.offset_top = 5
-	portrait.offset_right = -5
-	portrait.offset_bottom = -5
+	var portrait_inset := 4.0 if compact_header else 5.0
+	portrait.offset_left = portrait_inset
+	portrait.offset_top = portrait_inset
+	portrait.offset_right = -portrait_inset
+	portrait.offset_bottom = -portrait_inset
 	avatar.add_child(portrait)
 	refs["header_avatar"] = avatar
 	refs["header_portrait"] = portrait
@@ -216,7 +226,7 @@ func _build_header() -> Control:
 	var identity := VBoxContainer.new()
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity.add_theme_constant_override("separation", 0)
-	identity.add_child(_label("초록의 기사", 17, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
+	identity.add_child(_label("초록의 기사", 14 if compact_header else 17, WHITE, HORIZONTAL_ALIGNMENT_LEFT, false))
 	var power_row := HBoxContainer.new()
 	power_row.add_theme_constant_override("separation", 3)
 	var power_icon := _icon("weapon_swords", Vector2(22, 22))
@@ -264,7 +274,7 @@ func _wallet_chip(item: Dictionary) -> Button:
 
 func _build_title() -> Control:
 	var title_bar := Control.new()
-	title_bar.custom_minimum_size.y = 104
+	title_bar.custom_minimum_size.y = 136
 	var back := _nine_patch("nav_rail.svg", 40)
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -279,6 +289,7 @@ func _build_title() -> Control:
 	line.add_child(_icon(_section_icon(section_id), Vector2(42, 42)))
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 0)
 	copy.add_child(_label(_section_title(section_id), 22, PALE_GOLD))
 	copy.add_child(_label(_section_subtitle(section_id), 10, MUTED))
@@ -446,7 +457,8 @@ func _live_offer_card() -> Control:
 
 func _product_card(product: Dictionary) -> Button:
 	var button := _transparent_button()
-	button.custom_minimum_size.y = 315
+	button.custom_minimum_size.y = 430
+	button.clip_contents = true
 	var rarity := str(product.get("rarity", "희귀"))
 	var frame := _nine_patch(_rarity_asset(rarity), 34)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -454,31 +466,53 @@ func _product_card(product: Dictionary) -> Button:
 	button.add_child(frame)
 	var layout := VBoxContainer.new()
 	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.offset_left = 12
-	layout.offset_top = 10
-	layout.offset_right = -12
-	layout.offset_bottom = -10
-	layout.add_theme_constant_override("separation", 7)
+	layout.offset_left = 16
+	layout.offset_top = 12
+	layout.offset_right = -16
+	layout.offset_bottom = -12
+	layout.add_theme_constant_override("separation", 8)
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(layout)
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 9)
+	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(row)
-	row.add_child(_icon(str(product.get("icon", "reward_chest_gold")), Vector2(128, 128)))
+	var product_art := _icon(str(product.get("icon", "reward_chest_gold")), Vector2(172, 172))
+	product_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(product_art)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", 4)
+	copy.add_theme_constant_override("separation", 5)
 	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	copy.add_child(_label(rarity + " 상품", 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
-	copy.add_child(_label(str(product.get("name", "상품")), 17, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
-	copy.add_child(_label(str(product.get("description", "보상 구성을 확인하세요.")), 12, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
-	copy.add_child(_label(str(product.get("contents", "구성 미리보기")), 12, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var rarity_tag := _label(rarity + " 상품", 13, _rarity_color(rarity), HORIZONTAL_ALIGNMENT_LEFT, true)
+	copy.add_child(rarity_tag)
+	copy.add_child(_label(str(product.get("name", "상품")), 20, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
+	copy.add_child(_label(str(product.get("description", "보상 구성을 확인하세요.")), 14, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
+	copy.add_child(_label(str(product.get("contents", "구성 미리보기")), 14, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var preview: Array = product.get("preview", [])
+	if not preview.is_empty():
+		var preview_row := HBoxContainer.new()
+		preview_row.add_theme_constant_override("separation", 4)
+		preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for preview_item: Dictionary in preview:
+			var preview_entry := VBoxContainer.new()
+			preview_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			preview_entry.alignment = BoxContainer.ALIGNMENT_CENTER
+			preview_entry.add_theme_constant_override("separation", 1)
+			preview_entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var preview_icon := _icon(str(preview_item.get("icon", "reward_chest_blue")), Vector2(28, 28))
+			preview_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			preview_entry.add_child(preview_icon)
+			var preview_label := _label(str(preview_item.get("label", "")), 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+			preview_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			preview_entry.add_child(preview_label)
+			preview_row.add_child(preview_entry)
+		copy.add_child(preview_row)
 	row.add_child(copy)
 	var footer := Control.new()
-	footer.custom_minimum_size.y = 70
+	footer.custom_minimum_size.y = 86
 	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var footer_frame := _nine_patch("content_surface.svg", 30)
 	footer_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -486,21 +520,23 @@ func _product_card(product: Dictionary) -> Button:
 	footer.add_child(footer_frame)
 	var price_row := HBoxContainer.new()
 	price_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	price_row.offset_left = 12
-	price_row.offset_right = -12
-	price_row.add_theme_constant_override("separation", 8)
+	price_row.offset_left = 14
+	price_row.offset_top = 4
+	price_row.offset_right = -14
+	price_row.offset_bottom = -4
+	price_row.add_theme_constant_override("separation", 10)
 	price_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_child(price_row)
-	var price := _label(str(product.get("price", "가격 정보 없음")), 16, GOLD)
+	var price := _label(str(product.get("price", "가격 정보 없음")), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
 	price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	price_row.add_child(price)
 	var detail_button := Control.new()
-	detail_button.custom_minimum_size = Vector2(154, 54)
+	detail_button.custom_minimum_size = Vector2(160, 72)
 	var detail_frame := _nine_patch("button_gold.svg", 30)
 	detail_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	detail_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_button.add_child(detail_frame)
-	var detail_label := _label("상세 보기", 14, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var detail_label := _label("상세 보기", 15, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	detail_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_button.add_child(detail_label)
@@ -520,18 +556,18 @@ func _select_shop_category(category: String) -> void:
 
 func _build_gear(content: VBoxContainer) -> void:
 	var stats_panel := Control.new()
-	stats_panel.custom_minimum_size.y = 100
-	var stats_frame := _nine_patch("header_plate.svg", 36)
+	stats_panel.custom_minimum_size.y = 112
+	var stats_frame := _nine_patch("stat_summary.svg", 36)
 	stats_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stats_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_panel.add_child(stats_frame)
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 8
-	row.offset_top = 5
-	row.offset_right = -8
-	row.offset_bottom = -5
-	row.add_theme_constant_override("separation", 4)
+	row.offset_left = 14
+	row.offset_top = 8
+	row.offset_right = -14
+	row.offset_bottom = -8
+	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_panel.add_child(row)
 	var values := [
@@ -543,63 +579,63 @@ func _build_gear(content: VBoxContainer) -> void:
 	for stat: Dictionary in values:
 		var cell := VBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation", 1)
-		var heading := _label(str(stat.name), 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		cell.add_theme_constant_override("separation", 2)
+		var heading := _label(str(stat.name), 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_child(heading)
-		var value := _label(str(stat.value), 19, stat.color, HORIZONTAL_ALIGNMENT_CENTER)
+		var value := _label(str(stat.value), 21, stat.color, HORIZONTAL_ALIGNMENT_CENTER)
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_child(value)
 		row.add_child(cell)
 	content.add_child(stats_panel)
 	refs["gear_stats"] = stats_panel
-	var gear_panel := _panel("착용 장비", "여섯 슬롯의 기본 능력치", 680)
+	var gear_panel := _panel("착용 장비", "장착한 장비와 부위별 능력치", 1250, "equipment_surface.svg")
 	content.add_child(gear_panel.root)
 	refs["gear_slots_panel"] = gear_panel.root
-	var slot_row := HBoxContainer.new()
-	slot_row.add_theme_constant_override("separation", 5)
-	gear_panel.body.add_child(slot_row)
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 5)
-	slot_row.add_child(left)
-	var hero := VBoxContainer.new()
-	hero.custom_minimum_size = Vector2(172, 205)
+	var hero := HBoxContainer.new()
+	hero.custom_minimum_size.y = 128
 	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hero.add_theme_constant_override("separation", 16)
 	hero.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero.add_theme_constant_override("separation", 4)
-	var portrait_area := CenterContainer.new()
-	portrait_area.custom_minimum_size.y = 172
-	portrait_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	portrait_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero.add_child(portrait_area)
 	var orb_frame := Control.new()
-	orb_frame.custom_minimum_size = Vector2(156, 156)
+	orb_frame.custom_minimum_size = Vector2(112, 112)
 	var orb_back := _nine_patch("avatar_frame.svg", 42)
 	orb_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	orb_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	orb_frame.add_child(orb_back)
-	var orb := _icon("profile_orb", Vector2(132, 132))
+	var orb := _icon("profile_orb", Vector2(96, 96))
 	orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	orb.offset_left = 12
-	orb.offset_top = 12
-	orb.offset_right = -12
-	orb.offset_bottom = -12
+	orb.offset_left = 8
+	orb.offset_top = 8
+	orb.offset_right = -8
+	orb.offset_bottom = -8
 	orb_frame.add_child(orb)
-	portrait_area.add_child(orb_frame)
-	var hero_label := _label("초록의 기사", 13, PALE_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	hero_label.custom_minimum_size.y = 27
-	hero_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero.add_child(hero_label)
-	slot_row.add_child(hero)
+	hero.add_child(orb_frame)
+	var identity := VBoxContainer.new()
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.alignment = BoxContainer.ALIGNMENT_CENTER
+	identity.add_theme_constant_override("separation", 4)
+	identity.add_child(_label("초록의 기사", 22, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var power_row := HBoxContainer.new()
+	power_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	power_row.add_theme_constant_override("separation", 7)
+	var power_icon := _icon("weapon_swords", Vector2(28, 28))
+	power_row.add_child(power_icon)
+	var hero_power := _label("전투력  %s" % _format_number(int(profile.call("combat_power"))), 17, GOLD)
+	hero_power.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	power_row.add_child(hero_power)
+	identity.add_child(power_row)
+	identity.add_child(_label("공의 장비 여섯 부위", 14, MUTED))
+	hero.add_child(identity)
 	refs["gear_hero"] = hero
-	refs["gear_slot_row"] = slot_row
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 5)
-	slot_row.add_child(right)
+	gear_panel.body.add_child(hero)
+	var slot_grid := GridContainer.new()
+	slot_grid.columns = 2
+	slot_grid.add_theme_constant_override("h_separation", 10)
+	slot_grid.add_theme_constant_override("v_separation", 9)
+	slot_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gear_panel.body.add_child(slot_grid)
+	refs["gear_slot_row"] = slot_grid
 	var slot_items: Dictionary = {}
 	var fixture_slots: Dictionary = {}
 	if review_fixture.has("gear"):
@@ -608,32 +644,25 @@ func _build_gear(content: VBoxContainer) -> void:
 		var slot: Dictionary = SLOT_DATA[index]
 		var item: Dictionary = fixture_slots.get(str(slot.id), {})
 		var card := _slot_card(slot, item)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var slot_info := slot.duplicate(true)
 		var slot_item := item.duplicate(true)
 		card.pressed.connect(func() -> void: _show_gear_detail(slot_info, slot_item))
-		if index < 3:
-			left.add_child(card)
-		else:
-			right.add_child(card)
+		slot_grid.add_child(card)
 		slot_items[str(slot.id)] = card
 	refs["gear_slots"] = slot_items
-	var inventory := _panel("보유 장비", "부위별 장비를 확인하고 비교합니다.", 480)
+	var inventory := _panel("보유 장비", "부위별 능력치와 희귀도를 비교합니다.", 950, "inventory_surface.svg")
 	content.add_child(inventory.root)
 	refs["gear_inventory_panel"] = inventory.root
 	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 5)
-	for filter_name in ["전체", "무기", "방어구", "장신구"]:
-		var filter_button := _image_button(filter_name, UI + "frames/button_violet.svg", 44)
-		filter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var selected_filter := str(filter_name)
-		filter_button.pressed.connect(func() -> void: _select_inventory_filter(selected_filter))
-		filter_row.add_child(filter_button)
+	filter_row.add_theme_constant_override("separation", 6)
 	inventory.body.add_child(filter_row)
 	refs["inventory_filters"] = filter_row
+	_build_inventory_filters(filter_row)
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 7)
-	grid.add_theme_constant_override("v_separation", 7)
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 9)
+	grid.add_theme_constant_override("v_separation", 9)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inventory.body.add_child(grid)
 	refs["inventory_grid"] = grid
@@ -641,7 +670,7 @@ func _build_gear(content: VBoxContainer) -> void:
 
 func _slot_card(slot: Dictionary, item: Dictionary) -> Button:
 	var button := _transparent_button()
-	button.custom_minimum_size = Vector2(0, 176)
+	button.custom_minimum_size = Vector2(0, 280)
 	var rarity := str(item.get("rarity", "일반")) if not item.is_empty() else "일반"
 	var frame := _nine_patch(_rarity_asset(rarity), 22)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -649,25 +678,54 @@ func _slot_card(slot: Dictionary, item: Dictionary) -> Button:
 	button.add_child(frame)
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 4
-	row.offset_top = 4
-	row.offset_right = -4
-	row.offset_bottom = -4
-	row.add_theme_constant_override("separation", 1)
+	row.offset_left = 10
+	row.offset_top = 8
+	row.offset_right = -10
+	row.offset_bottom = -8
+	row.add_theme_constant_override("separation", 9)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(row)
-	var icon := _icon(str(item.get("icon", slot.icon)), Vector2(42, 42))
+	var icon := _icon(str(item.get("icon", slot.icon)), Vector2(52, 52))
 	if item.is_empty():
 		icon.modulate = Color(0.55, 0.51, 0.65, 0.72)
 	row.add_child(icon)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.add_theme_constant_override("separation", 0)
-	copy.add_child(_label(str(slot.name), 12, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
-	copy.add_child(_label(str(item.get("name", "비어 있음")), 11, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
-	copy.add_child(_label(str(item.get("stats", slot.stats)), 11, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	copy.add_theme_constant_override("separation", 2)
+	var slot_title := _label(str(slot.name), 14, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	copy.add_child(slot_title)
+	var item_name := str(item.get("name", "장착할 장비 없음"))
+	copy.add_child(_label(item_name, 16, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var rarity_label := str(item.get("rarity", "미장착")) if not item.is_empty() else "미장착"
+	var stat_text := str(item.get("stats", slot.stats)).replace(" · ", "\n")
+	copy.add_child(_label("%s\n%s" % [rarity_label, stat_text], 13, _rarity_color(rarity), HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(copy)
 	return button
+
+func _build_inventory_filters(filter_row: HBoxContainer) -> void:
+	_clear_children(filter_row)
+	var buttons: Array[Button] = []
+	for filter_name in ["전체", "무기", "방어구", "장신구"]:
+		var selected := str(filter_name) == inventory_filter
+		var button := _transparent_button()
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 82
+		var plate := _nine_patch("button_gold.svg" if selected else "button_violet.svg", 28)
+		plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(plate)
+		var label := _label(str(filter_name), 14, INK if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		label.offset_left = 4
+		label.offset_right = -4
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(label)
+		var selected_filter := str(filter_name)
+		button.pressed.connect(func() -> void: _select_inventory_filter(selected_filter))
+		filter_row.add_child(button)
+		buttons.append(button)
+	refs["inventory_filter_buttons"] = buttons
 
 func _build_inventory(grid: GridContainer) -> void:
 	_clear_children(grid)
@@ -690,31 +748,39 @@ func _build_inventory(grid: GridContainer) -> void:
 
 func _select_inventory_filter(filter_name: String) -> void:
 	inventory_filter = filter_name
+	_build_inventory_filters(refs.inventory_filters as HBoxContainer)
 	_build_inventory(refs.inventory_grid as GridContainer)
 	(refs.scroll as ScrollContainer).scroll_vertical = 0
 
 func _inventory_item(item: Dictionary) -> Button:
 	var button := _transparent_button()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size = Vector2(0, 126)
+	button.custom_minimum_size = Vector2(0, 230)
+	button.clip_contents = true
 	var frame := _nine_patch(_rarity_asset(str(item.get("rarity", "희귀"))), 20)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(frame)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 4
-	box.offset_top = 2
-	box.offset_right = -4
-	box.offset_bottom = -2
-	box.add_theme_constant_override("separation", 0)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(box)
-	var icon := _icon(str(item.get("icon", "weapon_swords")), Vector2(70, 70))
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(icon)
-	box.add_child(_label(str(item.get("name", "장비")), 10, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true))
-	box.add_child(_label(str(item.get("rarity", "희귀")), 9, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 8
+	row.offset_top = 8
+	row.offset_right = -8
+	row.offset_bottom = -8
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	row.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(62, 62)))
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	copy.add_theme_constant_override("separation", 2)
+	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	copy.add_child(_label(str(item.get("name", "장비")), 15, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
+	copy.add_child(_label(str(item.get("rarity", "희귀")), 13, _rarity_color(str(item.get("rarity", "희귀")))))
+	copy.add_child(_label(str(item.get("stats", "능력치 정보")), 13, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
+	row.add_child(copy)
 	return button
 
 func _show_gear_detail(slot: Dictionary, item: Dictionary) -> void:
@@ -722,8 +788,9 @@ func _show_gear_detail(slot: Dictionary, item: Dictionary) -> void:
 		_show_simple_popup("비어 있는 슬롯", "현재 장착 가능한 장비가 없습니다.", str(slot.get("icon", "shortcut_equipment")), [], 390)
 		return
 	var body := _open_popup(str(item.get("name", "장비 상세")), "%s   ·   %s" % [str(slot.get("name", _kind_label(str(item.get("kind", ""))))), str(item.get("rarity", "희귀"))], 760)
-	body.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(150, 150)))
-	var compare := _panel("장착 비교", "현재 능력치와 선택 장비", 210)
+	var compact_popup := DisplayServer.window_get_size().x <= 360
+	body.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(120, 120) if compact_popup else Vector2(150, 150)))
+	var compare := _panel("장착 비교", "현재 능력치와 선택 장비", 250 if compact_popup else 210)
 	body.add_child(compare.root)
 	compare.body.add_child(_label("현재  %s" % str(item.get("equipped_stats", "ATK  68  ·  DEF  27  ·  HP  545")), 13, MUTED))
 	compare.body.add_child(_label("선택  %s" % str(item.get("stats", "ATK +12")), 14, PALE_GOLD))
@@ -737,7 +804,7 @@ func _show_gear_detail(slot: Dictionary, item: Dictionary) -> void:
 		button.disabled = true
 		_mark_disabled(button)
 		actions.add_child(button)
-	body.add_child(actions)
+	(refs.get("popup_footer") as VBoxContainer).add_child(actions)
 
 func _build_adventure(content: VBoxContainer) -> void:
 	var progress := _chapter_progress_panel()
@@ -763,17 +830,23 @@ func _build_adventure(content: VBoxContainer) -> void:
 			dungeon_buttons.append(card)
 
 func _chapter_progress_panel() -> Dictionary:
-	var panel := _panel("메인 챕터", "현재 구간에서 이어서 도전합니다.", 500)
+	var window_width := DisplayServer.window_get_size().x
+	var panel_height := 710.0
+	if window_width > 420:
+		panel_height = 560.0
+	elif window_width > 360:
+		panel_height = 640.0
+	var panel := _panel("메인 챕터", "현재 구간에서 이어서 도전합니다.", panel_height, "chapter_surface.svg")
 	var next_index := mini(int(profile.get("highest_stage_reached")) + 1, chapter.size())
 	if bool(profile.get("chapter_cleared")):
 		next_index = chapter.size()
 	var stage: Dictionary = chapter[maxi(next_index - 1, 0)] if not chapter.is_empty() else {}
 	var name := str(stage.get("title", "초록의 회랑"))
-	panel.body.add_child(_label("제1장  ·  " + name, 20, PALE_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true))
-	panel.body.add_child(_label("1-%d   ·   %d / %d 교전 기록" % [next_index, mini(int(profile.get("highest_stage_reached")), chapter.size()), chapter.size()], 13, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+	panel.body.add_child(_label("제1장  ·  " + name, 22, PALE_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true))
+	panel.body.add_child(_label("1-%d   ·   %d / %d 교전 기록" % [next_index, mini(int(profile.get("highest_stage_reached")), chapter.size()), chapter.size()], 15, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
 	var count := mini(int(profile.get("highest_stage_reached")), chapter.size())
 	var progress := Control.new()
-	progress.custom_minimum_size.y = 18
+	progress.custom_minimum_size.y = 22
 	var track := _nine_patch("reward_track.svg", 28)
 	track.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -790,11 +863,11 @@ func _chapter_progress_panel() -> Dictionary:
 	var markers := HBoxContainer.new()
 	markers.add_theme_constant_override("separation", 5)
 	for index in range(chapter.size()):
-		var marker := _icon("reward_chest_gold" if index < count else "reward_chest_blue", Vector2(40, 40))
+		var marker := _icon("reward_chest_gold" if index < count else "reward_chest_blue", Vector2(48, 48))
 		marker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		markers.add_child(marker)
 	panel.body.add_child(markers)
-	panel.body.add_child(_label("클리어한 구간의 보상은 여정 보상에서 확인할 수 있습니다.", 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
+	panel.body.add_child(_label("클리어한 구간의 보상은 여정 보상에서 확인할 수 있습니다.", 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
 	var rewards_button := _image_button("여정 보상", UI + "frames/button_violet.svg", 60, "reward_chest_gold")
 	rewards_button.pressed.connect(func() -> void: reward_requested.emit())
 	panel.body.add_child(rewards_button)
@@ -806,31 +879,97 @@ func _chapter_progress_panel() -> Dictionary:
 func _dungeon_card(item: Dictionary) -> Button:
 	var button := _transparent_button()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size = Vector2(0, 230)
-	var frame := _nine_patch("item_" + str(item.get("frame", "rare")) + ".svg", 24)
+	button.custom_minimum_size = Vector2(0, 350)
+	button.clip_contents = true
+	var art_name := str(item.get("art", DUNGEON_ART_BY_ID.get(str(item.get("id", "gold")), "gold-vein.png")))
+	var art := _texture(DUNGEON_ART_ROOT + art_name, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(art)
+	var shade := ColorRect.new()
+	shade.color = Color(0.045, 0.025, 0.085, 0.22)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(shade)
+	var caption := _nine_patch("dungeon_caption.svg", 28)
+	caption.anchor_left = 0.0
+	caption.anchor_top = 0.47
+	caption.anchor_right = 1.0
+	caption.anchor_bottom = 1.0
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(caption)
+	var rarity_frame := str(item.get("frame", ""))
+	var frame := _nine_patch("dungeon_art_frame.svg", 24)
+	var rim_colors := {"legendary": GOLD, "rare": BLUE, "epic": Color("#c593ff")}
+	frame.modulate = rim_colors.get(rarity_frame, WHITE)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(frame)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 7
-	box.offset_top = 6
-	box.offset_right = -7
-	box.offset_bottom = -6
-	box.add_theme_constant_override("separation", 1)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(box)
-	var icon := _icon(str(item.get("icon", "weapon_swords")), Vector2(86, 86))
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(icon)
-	box.add_child(_label(str(item.get("type", "던전")), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
-	box.add_child(_label(str(item.get("name", "도전")), 14, PALE_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true))
-	box.add_child(_label(str(item.get("reward", "보상 미리보기")), 9, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true))
+	var type_row := HBoxContainer.new()
+	type_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	type_row.offset_left = 14
+	type_row.offset_top = 12
+	type_row.offset_right = -14
+	type_row.offset_bottom = 74
+	type_row.add_theme_constant_override("separation", 8)
+	type_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	type_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(type_row)
+	var type_label := _label(str(item.get("type", "던전")), 14, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	type_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	type_row.add_child(type_label)
+	type_row.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(48, 48)))
+	var copy := VBoxContainer.new()
+	copy.anchor_left = 0.0
+	copy.anchor_top = 0.53
+	copy.anchor_right = 1.0
+	copy.anchor_bottom = 1.0
+	copy.offset_left = 16
+	copy.offset_right = -16
+	copy.offset_bottom = -10
+	copy.add_theme_constant_override("separation", 3)
+	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(copy)
+	copy.add_child(_label(str(item.get("name", "도전")), 18, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
+	copy.add_child(_label(str(item.get("reward", "보상 미리보기")), 14, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
 	return button
+
+func _dungeon_detail_art(item: Dictionary) -> Control:
+	var wrapper := Control.new()
+	wrapper.custom_minimum_size = Vector2(0, 240)
+	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrapper.clip_contents = true
+	var art_name := str(item.get("art", DUNGEON_ART_BY_ID.get(str(item.get("id", "gold")), "gold-vein.png")))
+	var art := _texture(DUNGEON_ART_ROOT + art_name, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wrapper.add_child(art)
+	var shade := ColorRect.new()
+	shade.color = Color(0.04, 0.025, 0.08, 0.25)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrapper.add_child(shade)
+	var frame := _nine_patch("dungeon_art_frame.svg", 28)
+	var rim_colors := {"legendary": GOLD, "rare": BLUE, "epic": Color("#c593ff")}
+	frame.modulate = rim_colors.get(str(item.get("frame", "rare")), WHITE)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrapper.add_child(frame)
+	var label := _label(str(item.get("type", "모험")), 16, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	label.anchor_left = 0.0
+	label.anchor_top = 1.0
+	label.anchor_right = 1.0
+	label.anchor_bottom = 1.0
+	label.offset_left = 18
+	label.offset_top = -58
+	label.offset_right = -18
+	label.offset_bottom = -18
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrapper.add_child(label)
+	return wrapper
 
 func _show_adventure_detail(item: Dictionary) -> void:
 	var body := _open_popup(str(item.get("name", "도전")), str(item.get("type", "모험")), 880)
-	body.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(144, 144)))
+	body.add_child(_dungeon_detail_art(item))
 	body.add_child(_label(str(item.get("copy", "도전 정보를 확인하세요.")), 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true))
 	var difficulty := _panel("난이도", "도전 강도를 확인합니다.", 190)
 	body.add_child(difficulty.root)
@@ -851,10 +990,10 @@ func _show_adventure_detail(item: Dictionary) -> void:
 	var enter := _image_button("도전 시작", UI + "frames/button_gold.svg", 56, "weapon_swords")
 	enter.disabled = true
 	_mark_disabled(enter)
-	body.add_child(enter)
+	(refs.get("popup_footer") as VBoxContainer).add_child(enter)
 
 func _build_growth(content: VBoxContainer) -> void:
-	var total := _panel("", "", 150)
+	var total := _panel("", "", 150, "power_summary.svg")
 	content.add_child(total.root)
 	refs["growth_total_panel"] = total.root
 	total.body.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -863,7 +1002,7 @@ func _build_growth(content: VBoxContainer) -> void:
 	power_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	total.body.add_child(power_icon)
 	total.body.add_child(_label("전투력  %s" % _format_number(int(profile.call("combat_power"))), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	var cards := HBoxContainer.new()
+	var cards := VBoxContainer.new()
 	cards.add_theme_constant_override("separation", 8)
 	content.add_child(cards)
 	refs["growth_cards"] = []
@@ -894,48 +1033,54 @@ func _build_growth(content: VBoxContainer) -> void:
 func _growth_card(definition: Dictionary, data: Dictionary) -> Button:
 	var button := _transparent_button()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 410
-	var frame_name := "content_surface.svg" if data.is_empty() else "item_" + str(data.get("frame", "epic")) + ".svg"
+	button.custom_minimum_size.y = 266
+	var frame_by_stat := {"attack": "growth_attack.svg", "defense": "growth_defense.svg", "health": "growth_health.svg"}
+	var frame_name := str(frame_by_stat.get(str(definition.id), "content_surface.svg"))
 	var frame := _nine_patch(frame_name, 24)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(frame)
-	var box := VBoxContainer.new()
+	var box := HBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 6
-	box.offset_top = 8
-	box.offset_right = -6
-	box.offset_bottom = -8
-	box.add_theme_constant_override("separation", 4)
+	box.offset_left = 16
+	box.offset_top = 12
+	box.offset_right = -16
+	box.offset_bottom = -12
+	box.add_theme_constant_override("separation", 12)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(box)
-	var icon := _icon(str(definition.icon), Vector2(64, 64))
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var icon := _icon(str(definition.icon), Vector2(72, 72))
 	box.add_child(icon)
-	box.add_child(_label(str(definition.name), 13, PALE_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true))
+	var identity := VBoxContainer.new()
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.alignment = BoxContainer.ALIGNMENT_CENTER
+	identity.add_theme_constant_override("separation", 3)
+	identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(identity)
+	identity.add_child(_label(str(definition.name), 17, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
 	var current := int(profile.get(str(definition.key)))
 	if str(definition.key) == "max_hp":
 		current = roundi(float(profile.get("max_hp")))
-	box.add_child(_label(_format_short(current), 17, definition.color, HORIZONTAL_ALIGNMENT_CENTER))
+	identity.add_child(_label(_format_short(current), 24, definition.color, HORIZONTAL_ALIGNMENT_LEFT))
+	var details := VBoxContainer.new()
+	details.custom_minimum_size.x = 210
+	details.alignment = BoxContainer.ALIGNMENT_CENTER
+	details.add_theme_constant_override("separation", 2)
+	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(details)
 	if not data.is_empty():
-		box.add_child(_label("Lv.%s" % str(data.get("level", 1)), 10, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-		box.add_child(_label("+%s   ·   다음 %s" % [str(data.get("increase", "?")), str(data.get("next", "?"))], 10, MINT, HORIZONTAL_ALIGNMENT_CENTER, true))
-		box.add_child(_label("%s 골드" % _format_number(int(data.get("cost", 0))), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, true))
-		var upgrade := _image_button("강화", UI + "frames/button_gold.svg", 48)
+		details.add_child(_label("Lv.%s  ·  다음 +%s" % [str(data.get("level", 1)), str(data.get("increase", "?"))], 14, MINT, HORIZONTAL_ALIGNMENT_CENTER, true))
+		details.add_child(_label("%s 골드" % _format_number(int(data.get("cost", 0))), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, true))
+		var upgrade := _image_button("강화", UI + "frames/button_gold.svg", 72)
 		upgrade.disabled = true
 		upgrade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mark_disabled(upgrade)
-		box.add_child(upgrade)
+		details.add_child(upgrade)
 		refs.growth_card_upgrade_buttons.append(upgrade)
 	else:
-		box.add_child(_label("기본 능력치", 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
-		box.add_child(_label("전투 적용 중", 10, MINT, HORIZONTAL_ALIGNMENT_CENTER))
-		var unavailable := _image_button("비용 정보 미연결", UI + "frames/button_violet.svg", 48)
-		unavailable.disabled = true
-		unavailable.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_mark_disabled(unavailable)
-		box.add_child(unavailable)
-		refs.growth_card_upgrade_buttons.append(unavailable)
+		details.add_child(_label("현재 능력치", 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
+		details.add_child(_label("전투 적용 중", 14, MINT, HORIZONTAL_ALIGNMENT_CENTER))
 	return button
 
 func _show_growth_detail(definition: Dictionary, data: Dictionary) -> void:
@@ -956,27 +1101,30 @@ func _show_growth_detail(definition: Dictionary, data: Dictionary) -> void:
 	upgrade.disabled = true
 	_mark_disabled(upgrade)
 	refs["growth_upgrade_button"] = upgrade
-	body.add_child(upgrade)
+	(refs.get("popup_footer") as VBoxContainer).add_child(upgrade)
 
 func _build_growth_milestones(content: VBoxContainer, milestones: Array) -> void:
-	var panel := _panel("누적 성장 보상", "강화 진행도와 단계별 보상", 320)
+	var panel := _panel("누적 성장 보상", "강화 진행도와 단계별 보상", 350, "reward_surface.svg")
 	content.add_child(panel.root)
 	refs["growth_milestones_panel"] = panel.root
 	var progress_value := 0.0
 	if review_fixture.has("growth"):
 		progress_value = float((review_fixture.growth as Dictionary).get("progress", 0.42))
 	var progress_summary := HBoxContainer.new()
+	progress_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var current_stage := 0
 	for milestone: Dictionary in milestones:
 		if float(milestone.get("progress", 1.0)) <= progress_value:
 			current_stage += 1
-	progress_summary.add_child(_label("달성 단계  %d / %d" % [current_stage, milestones.size()], 11, WHITE))
-	var percent := _label("%d%%" % roundi(progress_value * 100.0), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	var stage_progress_label := _label("달성 단계  %d / %d" % [current_stage, milestones.size()], 15, WHITE)
+	stage_progress_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	progress_summary.add_child(stage_progress_label)
+	var percent := _label("%d%%" % roundi(progress_value * 100.0), 15, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	percent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	progress_summary.add_child(percent)
 	panel.body.add_child(progress_summary)
 	var progress_bar := Control.new()
-	progress_bar.custom_minimum_size.y = 18
+	progress_bar.custom_minimum_size.y = 24
 	var track := _nine_patch("reward_track.svg", 28)
 	track.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -992,7 +1140,7 @@ func _build_growth_milestones(content: VBoxContainer, milestones: Array) -> void
 	rewards.add_theme_constant_override("separation", 12)
 	for index in range(milestones.size()):
 		var milestone: Dictionary = milestones[index]
-		var reward := _icon(str(milestone.get("icon", "reward_chest_blue")), Vector2(45, 45))
+		var reward := _icon(str(milestone.get("icon", "reward_chest_blue")), Vector2(54, 54))
 		reward.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		reward.modulate = WHITE if float(milestone.get("progress", 1.0)) <= progress_value else Color(0.54, 0.49, 0.6, 0.78)
 		rewards.add_child(reward)
@@ -1000,7 +1148,7 @@ func _build_growth_milestones(content: VBoxContainer, milestones: Array) -> void
 	var labels := HBoxContainer.new()
 	labels.add_theme_constant_override("separation", 12)
 	for milestone: Dictionary in milestones:
-		var label := _label(str(milestone.get("label", "보상")), 9, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+		var label := _label(str(milestone.get("label", "보상")), 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		labels.add_child(label)
 	panel.body.add_child(labels)
@@ -1010,15 +1158,16 @@ func _show_chest_result() -> void:
 	var result: Dictionary = {}
 	if review_fixture.has("shop"):
 		result = (review_fixture.shop as Dictionary).get("chest_result", {})
-	var body := _open_popup(str(result.get("title", "상자 결과")), str(result.get("subtitle", "획득 장비 미리보기")), 570)
+	var body := _open_popup(str(result.get("title", "상자 결과")), str(result.get("subtitle", "획득 장비 미리보기")), 640)
 	var rewards: Array = result.get("items", [])
 	for item: Dictionary in rewards:
 		var card := _result_item_card(item)
 		body.add_child(card)
 	if rewards.is_empty():
 		body.add_child(_label("표시할 결과가 없습니다.", 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	body.add_child(_image_button("확인", UI + "frames/button_gold.svg", 52))
-	(body.get_child(body.get_child_count() - 1) as Button).pressed.connect(_close_popup)
+	var confirm := _image_button("확인", UI + "frames/button_gold.svg", 52)
+	confirm.pressed.connect(_close_popup)
+	(refs.get("popup_footer") as VBoxContainer).add_child(confirm)
 
 func _result_item_card(item: Dictionary) -> Control:
 	var card := Control.new()
@@ -1037,29 +1186,31 @@ func _result_item_card(item: Dictionary) -> Control:
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
-	row.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(82, 82)))
+	row.add_child(_icon(str(item.get("icon", "weapon_swords")), Vector2(68, 68)))
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 2)
 	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	copy.add_child(_label(str(item.get("name", "장비")), 16, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
-	copy.add_child(_label("%s 등급 장비" % str(item.get("rarity", "희귀")), 12, WHITE, HORIZONTAL_ALIGNMENT_LEFT))
+	copy.add_child(_label(str(item.get("name", "장비")), 14, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var details := "%s 등급" % str(item.get("rarity", "희귀"))
 	if item.has("stats"):
-		copy.add_child(_label(str(item.get("stats")), 12, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
+		details += "  ·  " + str(item.get("stats"))
+	copy.add_child(_label(details, 12, WHITE, HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(copy)
 	return card
 
 func _show_product_detail(product: Dictionary) -> void:
 	var body := _open_popup(str(product.get("name", "상품 상세")), str(product.get("rarity", "")), 580)
-	body.add_child(_icon(str(product.get("icon", "reward_chest_gold")), Vector2(154, 154)))
+	var icon_size := Vector2(120, 120) if DisplayServer.window_get_size().x <= 360 else Vector2(154, 154)
+	body.add_child(_icon(str(product.get("icon", "reward_chest_gold")), icon_size))
 	body.add_child(_label(str(product.get("description", "상품 내용을 확인하세요.")), 13, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true))
 	body.add_child(_label(str(product.get("contents", "보상 구성")), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
 	body.add_child(_label(str(product.get("price", "가격 정보 없음")), 17, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var confirm := _image_button("상품 확인", UI + "frames/button_gold.svg", 52)
 	confirm.disabled = true
 	_mark_disabled(confirm)
-	body.add_child(confirm)
+	(refs.get("popup_footer") as VBoxContainer).add_child(confirm)
 
 func _show_simple_popup(title: String, subtitle: String, icon_name: String, lines: Array, height: float) -> void:
 	var body := _open_popup(title, subtitle, height)
@@ -1068,7 +1219,7 @@ func _show_simple_popup(title: String, subtitle: String, icon_name: String, line
 		body.add_child(_label(line, 13, WHITE, HORIZONTAL_ALIGNMENT_CENTER, true))
 	var close := _image_button("닫기", UI + "frames/button_gold.svg", 52)
 	close.pressed.connect(_close_popup)
-	body.add_child(close)
+	(refs.get("popup_footer") as VBoxContainer).add_child(close)
 
 func _open_popup(title: String, subtitle: String, target_height: float) -> VBoxContainer:
 	_close_popup()
@@ -1105,7 +1256,7 @@ func _open_popup(title: String, subtitle: String, target_height: float) -> VBoxC
 	inner.add_theme_constant_override("margin_bottom", 14)
 	panel.add_child(inner)
 	var shell := VBoxContainer.new()
-	shell.add_theme_constant_override("separation", 5)
+	shell.add_theme_constant_override("separation", 10)
 	inner.add_child(shell)
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 4)
@@ -1141,6 +1292,11 @@ func _open_popup(title: String, subtitle: String, target_height: float) -> VBoxC
 	body.add_theme_constant_override("separation", 8)
 	scroll.add_child(body)
 	refs["popup_body"] = body
+	var footer := VBoxContainer.new()
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_theme_constant_override("separation", 8)
+	shell.add_child(footer)
+	refs["popup_footer"] = footer
 	return body
 
 func _close_popup() -> void:
@@ -1151,30 +1307,31 @@ func _close_popup() -> void:
 		modal.remove_child(child)
 		child.queue_free()
 	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	refs.erase("popup_body")
+	for key in ["popup_body", "popup_scroll", "popup_panel", "popup_close", "popup_close_icon", "popup_footer"]:
+		refs.erase(key)
 
-func _panel(title: String, subtitle: String, minimum_height: float) -> Dictionary:
+func _panel(title: String, subtitle: String, minimum_height: float, frame_filename: String = "content_surface.svg") -> Dictionary:
 	var root := Control.new()
 	root.custom_minimum_size.y = minimum_height
-	var plate := _nine_patch("content_surface.svg", 30)
+	var plate := _nine_patch(frame_filename, 30)
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(plate)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_bottom", 14)
 	root.add_child(margin)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 5)
+	body.add_theme_constant_override("separation", 8)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(body)
 	if not title.is_empty():
-		body.add_child(_label(title, 16, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
+		body.add_child(_label(title, 18, PALE_GOLD, HORIZONTAL_ALIGNMENT_LEFT, true))
 	if not subtitle.is_empty():
-		body.add_child(_label(subtitle, 10, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
+		body.add_child(_label(subtitle, 14, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true))
 	return {"root": root, "body": body}
 
 func _build_empty_state(parent: Control, title: String, copy: String, icon_name: String, height: float) -> Control:
@@ -1204,7 +1361,7 @@ func _build_empty_state(parent: Control, title: String, copy: String, icon_name:
 
 func _image_button(text: String, frame_path: String, height: float, icon_name: String = "") -> Button:
 	var button := _transparent_button()
-	button.custom_minimum_size.y = height
+	button.custom_minimum_size.y = maxf(height, 100.0)
 	var frame := _nine_patch(frame_path.get_file(), 34)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1230,7 +1387,7 @@ func _image_button(text: String, frame_path: String, height: float, icon_name: S
 
 func _category_button(item: Dictionary, selected: bool) -> Button:
 	var button := _transparent_button()
-	button.custom_minimum_size.y = 86
+	button.custom_minimum_size.y = 100
 	var frame_path := "button_gold.svg" if selected else "button_violet.svg"
 	var frame := _nine_patch(frame_path, 32)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1353,6 +1510,14 @@ func _category_info(id: String) -> Dictionary:
 func _rarity_asset(rarity: String) -> String:
 	return str(RARITY_FRAME.get(rarity, "item_rare.svg"))
 
+func _rarity_color(rarity: String) -> Color:
+	match rarity:
+		"일반": return Color("#d9e2e8")
+		"희귀": return Color("#8dd8ff")
+		"영웅": return Color("#d5a0ff")
+		"전설", "S": return Color("#ffd166")
+		_: return MUTED
+
 func _kind_label(kind: String) -> String:
 	match kind:
 		"weapon": return "무기"
@@ -1379,8 +1544,12 @@ func _format_short(value: int) -> String:
 func _ui_font_scale() -> float:
 	var physical_width := float(DisplayServer.window_get_size().x)
 	if physical_width <= 0.0:
+		physical_width = float(get_viewport_rect().size.x)
+	if physical_width <= 0.0:
 		physical_width = 450.0
-	return clampf(1.55 * sqrt(450.0 / physical_width), 1.40, 2.30)
+	# Menu geometry uses a 720px-wide design viewport and CanvasItems also scales it.
+	# Invert that single scale for text so the final rendered size remains readable.
+	return clampf(720.0 / physical_width, 0.65, 2.5)
 
 func _mark_disabled(button: Control) -> void:
 	button.modulate = Color(0.60, 0.57, 0.64, 0.86)
