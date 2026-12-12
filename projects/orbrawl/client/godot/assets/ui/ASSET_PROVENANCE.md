@@ -40,6 +40,31 @@
 | `frames/dungeon_art_frame.svg` | 투명 SVG NinePatch | 던전 일러스트 위에 씌우는 희귀도 색조 테두리 | 동일. 내부를 투명하게 유지해 배경 그림을 가리지 않음 |
 | `frames/dungeon_caption.svg` | SVG NinePatch | 던전 아트의 하단 텍스트 대비용 페이드 캡션 | 동일 |
 
+## 2026-12-06 장비·성장 2차 레이아웃 에셋
+
+| 파일 | 형식 | 용도 | 출처 |
+|---|---|---|---|
+| `backgrounds/equipment_loadout_stage.png` | PNG | 장비 캐릭터/슬롯 무대 배경 | OpenAI image_gen으로 ORBRAWL용 신규 생성. Capybara Go! 원본 에셋 입력 없음 |
+| `backgrounds/growth_showcase_stage.png` | PNG | 성장 캐릭터 전시 배경 | OpenAI image_gen으로 ORBRAWL용 신규 생성. Capybara Go! 원본 에셋 입력 없음 |
+| `frames/equipment_inventory_surface.svg` | SVG NinePatch | 장비 인벤토리 표면 | ORBRAWL UI용으로 직접 제작 |
+| `frames/inventory_filter_active.svg` | SVG NinePatch | 선택된 인벤토리 품질 필터 표면 | ORBRAWL UI용으로 직접 제작 |
+| `frames/growth_stat_card.svg` | SVG NinePatch | HP/ATK/DEF 성장 카드 표면 | ORBRAWL UI용으로 직접 제작 |
+
+## 2026-12-12 상점·모험 배너 에셋
+
+| 파일 | 형식 | 용도 | 출처 |
+|---|---|---|---|
+| `frames/shop_section_ribbon.svg` | SVG NinePatch | 상점 카테고리 제목 바 | ORBRAWL UI용으로 직접 제작 |
+| `frames/shop_category_rail.svg` | SVG NinePatch | 상점 내부 카테고리 고정 레일 | 동일 |
+| `frames/shop_product_elite.svg` | SVG NinePatch | 기본 장비 상자 상품 배너 바탕 | 동일 |
+| `frames/shop_product_hero.svg` | SVG NinePatch | 상위 장비 상자 상품 배너 바탕 | 동일 |
+| `frames/shop_item_callout.svg` | SVG NinePatch | 상품별 구성 설명 말풍선 패널 | 동일 |
+| `frames/shop_draw_multi.svg` | SVG NinePatch | 10회 뽑기 CTA 표면 | 동일 |
+| `frames/adventure_chapter_banner.svg` | SVG NinePatch | 챕터 진행·아트·CTA를 담는 가로 배너 | 동일 |
+| `frames/adventure_banner.svg` | SVG NinePatch | 던전 종류별 가로 목록 배너 | 동일 |
+
+각 프레임은 용도별로 분리한 벡터 에셋이며 NinePatchRect로 배치한다. 사용자가 제공한 Capybara Go! 스크린샷의 원본 UI·그림·문구를 복사하지 않았다. 상품 상자 및 던전/공 캐릭터 그래픽은 별도 ORBRAWL 에셋으로 유지한다.
+
 Godot 에디터/CLI가 생성한 `.import` 파일은 SVG/PNG 리소스의 가져오기 설정 메타데이터다. 이미지 원본과 구분되며 별도 수작업 아트가 아니다.
 
 AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 새로 생성했다. Capybara Go!, Archero 2 또는 다른 상용 게임의 원본 캐릭터·로고·아이콘·UI 이미지를 잘라 쓰거나 벡터화하지 않았다. SVG 프레임은 직접 작성했으며 NinePatchRect로 크기를 조절한다. 이 에셋들은 구현된 메인 메뉴 화면의 사용 범위에 한정한다.

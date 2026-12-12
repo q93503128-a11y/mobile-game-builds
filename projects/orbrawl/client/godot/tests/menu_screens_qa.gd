@@ -36,6 +36,7 @@ func _review_home(viewport_size: Vector2i) -> void:
 	var home: Control = (ui.get("screen_root") as Control).get_child(0)
 	var home_refs: Dictionary = home.get("refs")
 	_check(home_refs.get("nav_buttons", []).size() == 5, "home nav count")
+	_check_nav_selection(home_refs.get("nav_buttons", []), "home", "home")
 	await _capture("home", viewport_size)
 	root.remove_child(main_scene)
 	main_scene.free()
@@ -54,13 +55,16 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	_check(refs.has("bottom_nav"), section + " nav exists")
 	_check((refs.get("nav_buttons") as Array).size() == 5, section + " nav count")
 	_check(str(menu.get("section_id")) == section, section + " selection")
+	_check_nav_selection(refs.get("nav_buttons", []), section, section)
 	_check(_within_screen(refs.get("header") as Control, viewport_size), section + " header bounds")
 	_assert_text_geometry(menu, viewport_size, section)
 	var header_avatar := refs.get("header_avatar") as Control
 	var header_portrait := refs.get("header_portrait") as Control
 	_check(_within_rect(header_portrait.get_global_rect(), header_avatar.get_global_rect()), section + " profile icon stays inside its frame")
 	_check(header_portrait.get_global_rect().get_center().distance_to(header_avatar.get_global_rect().get_center()) <= 1.0, section + " profile icon is centered in its frame")
-	_assert_tree_inside(refs.get("title_bar") as Control, refs.get("title_bar") as Control, section + " title bar contents")
+	var title_bar := refs.get("title_bar") as Control
+	if title_bar.visible:
+		_assert_tree_inside(title_bar, title_bar, section + " title bar contents")
 	_check(_within_screen(refs.get("bottom_nav") as Control, viewport_size), section + " nav bounds")
 	await _capture(section, viewport_size)
 	match section:
@@ -81,11 +85,34 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	main_scene.free()
 	await _settle()
 
+func _check_nav_selection(nav_buttons: Array, active_section: String, context: String) -> void:
+	var ids := ["shop", "gear", "home", "adventure", "growth"]
+	var tile_names := ["shop_tile.png", "equipment_tile.png", "home_selected_tile.png", "adventure_tile.png", "growth_tile.png"]
+	if nav_buttons.size() != ids.size():
+		return
+	for index in range(ids.size()):
+		var button := nav_buttons[index] as Button
+		var tile := button.get_child(0) as TextureRect if button.get_child_count() > 0 else null
+		if tile == null or tile.texture == null:
+			_fail(context + " nav tile texture is missing")
+			continue
+		var expected: String = "home_selected_tile.png" if str(ids[index]) == active_section else str(tile_names[index])
+		if str(ids[index]) == "home" and active_section != "home":
+			expected = "shop_tile.png"
+		_check(tile.texture.resource_path.ends_with(expected), context + " highlights only the selected tab")
+
 func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
 	var buttons: Array = refs.get("product_buttons", [])
 	_check(buttons.size() >= 2, "fixture chest product cards")
 	for product_card in buttons:
 		_assert_tree_inside(product_card as Control, product_card as Control, "shop product card contents")
+	var draw_controls: Array = refs.get("draw_controls", [])
+	_check(draw_controls.size() == buttons.size() * 2, "each fixture chest presents one and ten draw samples")
+	for draw_control in draw_controls:
+		_check((draw_control as Button).disabled, "draw sample buttons do not perform purchases")
+	var category_rail := refs.get("shop_subnav") as Control
+	_check(category_rail != null and _within_screen(category_rail, viewport_size), "shop categories stay in the fixed lower rail")
+	_check(category_rail != null and category_rail.get_global_rect().position.y > (refs.get("scroll") as Control).get_global_rect().position.y, "shop category rail follows the scroll content")
 	if not buttons.is_empty():
 		await _click_control(buttons[0] as Button)
 		_check(refs.has("popup_body"), "shop product detail opens")
@@ -109,7 +136,6 @@ func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: V
 		await _close_menu_popup(menu, refs)
 	var category_buttons: Dictionary = refs.get("shop_categories")
 	var recommended_button := category_buttons.get("recommended") as Button
-	(refs.get("scroll") as ScrollContainer).ensure_control_visible(recommended_button)
 	await _settle()
 	await _click_control(recommended_button)
 	_check(str(menu.get("shop_category")) == "recommended", "shop category selection")
@@ -125,12 +151,21 @@ func _review_gear(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> v
 	var slots: Dictionary = refs.get("gear_slots")
 	_check(slots.size() == 6, "six gear slots")
 	var hero: Control = refs.get("gear_hero")
-	var slot_grid := refs.get("gear_slot_row") as GridContainer
-	_check(hero != null and slot_grid != null and hero.get_parent() == slot_grid.get_parent(), "gear portrait and slot grid share the loadout panel")
+	var slot_row := refs.get("gear_slot_row") as HBoxContainer
+	_check(hero != null and slot_row != null and hero.get_parent().get_parent() == slot_row, "gear portrait is centered between the two slot columns")
 	_check(hero != null and hero.is_visible_in_tree() and hero.size.x > 0 and hero.size.y > 0, "gear hero receives visible layout space")
 	var slots_panel := refs.get("gear_slots_panel") as Control
-	_check(slot_grid.columns == 2, "gear slots use a readable two-column layout")
-	_check(slot_grid.get_global_rect().end.y <= slots_panel.get_global_rect().end.y - 4, "gear slots fit inside their panel")
+	var left_slots := refs.get("gear_left_slots") as VBoxContainer
+	var right_slots := refs.get("gear_right_slots") as VBoxContainer
+	_check(left_slots != null and left_slots.get_child_count() == 3, "three gear slots on the left")
+	_check(right_slots != null and right_slots.get_child_count() == 3, "three gear slots on the right")
+	_check(slot_row.get_global_rect().end.y <= slots_panel.get_global_rect().end.y - 108, "gear slots stay above the profile stat strip")
+	if hero != null and left_slots != null and right_slots != null:
+		var hero_rect := hero.get_global_rect()
+		for slot_card in left_slots.get_children():
+			_check((slot_card as Control).get_global_rect().get_center().x < hero_rect.get_center().x, "left equipment stays left of the orb")
+		for slot_card in right_slots.get_children():
+			_check((slot_card as Control).get_global_rect().get_center().x > hero_rect.get_center().x, "right equipment stays right of the orb")
 	for slot_card in slots.values():
 		_assert_tree_inside(slot_card as Control, slot_card as Control, "gear slot card contents")
 	await _click_control(slots.get("weapon") as Button)
@@ -143,15 +178,17 @@ func _review_gear(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> v
 	var inventory_grid := refs.get("inventory_grid") as Control
 	var inventory_panel := refs.get("gear_inventory_panel") as Control
 	_check(inventory_grid.get_global_rect().end.y <= inventory_panel.get_global_rect().end.y - 4, "inventory grid fits inside its panel")
-	_check((inventory_grid as GridContainer).columns == 2, "inventory uses two readable columns")
+	_check((inventory_grid as GridContainer).columns == 5, "inventory uses the reference five-column grid")
 	var menu_scroll := refs.get("scroll") as ScrollContainer
 	if inventory.size() >= 6:
 		var first_item := (inventory[0] as Control).get_global_rect()
 		var second_item := (inventory[1] as Control).get_global_rect()
-		var fourth_item := (inventory[3] as Control).get_global_rect()
-		_check(first_item.size.x > 100 and second_item.size.x > 100, "inventory cells receive usable width")
-		_check(second_item.position.x > first_item.position.x and is_equal_approx(second_item.position.y, first_item.position.y), "inventory uses aligned two-column rows")
-		_check(fourth_item.position.y > first_item.position.y, "inventory wraps to its next row")
+		var fifth_item := (inventory[4] as Control).get_global_rect()
+		var sixth_item := (inventory[5] as Control).get_global_rect()
+		_check(first_item.size.x > 45 and second_item.size.x > 45, "inventory cells remain touchable at five columns")
+		_check(second_item.position.x > first_item.position.x and is_equal_approx(second_item.position.y, first_item.position.y), "inventory uses aligned five-column rows")
+		_check(fifth_item.position.x > first_item.position.x and is_equal_approx(fifth_item.position.y, first_item.position.y), "first inventory row has five columns")
+		_check(sixth_item.position.y > first_item.position.y, "sixth item wraps to the next row")
 	if not inventory.is_empty():
 		(refs.get("scroll") as ScrollContainer).ensure_control_visible(inventory[0] as Control)
 		await _settle()
@@ -159,12 +196,17 @@ func _review_gear(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> v
 		_check(refs.has("popup_body"), "inventory item detail opens")
 		_check_popup_geometry(menu, "inventory detail")
 		await _close_menu_popup(menu, refs)
-	var scroll_before := menu_scroll.scroll_vertical
 	var nav_before := (refs.get("bottom_nav") as Control).get_global_rect()
-	menu_scroll.scroll_vertical = mini(roundi(menu_scroll.get_v_scroll_bar().max_value), scroll_before + 120)
-	await _settle()
-	_check(menu_scroll.scroll_vertical > scroll_before, "gear content has a working vertical scroll range")
-	_check((refs.get("bottom_nav") as Control).get_global_rect() == nav_before, "gear bottom navigation stays fixed while content scrolls")
+	var scroll_bar := menu_scroll.get_v_scroll_bar()
+	if scroll_bar.max_value > scroll_bar.page + 1.0:
+		var scroll_before := menu_scroll.scroll_vertical
+		menu_scroll.scroll_vertical = mini(roundi(scroll_bar.max_value), scroll_before + 120)
+		await _settle()
+		_check(menu_scroll.scroll_vertical > scroll_before, "gear content has a working vertical scroll range")
+	else:
+		var scroll_content := menu_scroll.get_child(0) as Control
+		_check(scroll_content.size.y <= menu_scroll.size.y + 4.0, "gear inventory fits on the tall viewport without scrolling")
+	_check((refs.get("bottom_nav") as Control).get_global_rect() == nav_before, "gear bottom navigation position remains fixed")
 
 func _review_adventure(main_scene: Node, menu: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
 	var dungeons: Array = refs.get("dungeon_buttons", [])
@@ -174,10 +216,17 @@ func _review_adventure(main_scene: Node, menu: Control, refs: Dictionary, viewpo
 		var second_card := (dungeons[1] as Control).get_global_rect()
 		var third_card := (dungeons[2] as Control).get_global_rect()
 		_check(first_card.size.x > 200 and second_card.size.x > 200, "dungeon cards receive usable width")
-		_check(second_card.position.x > first_card.position.x and is_equal_approx(second_card.position.y, first_card.position.y), "dungeons share the first two-column row")
-		_check(third_card.position.y > first_card.position.y, "dungeons wrap into the next row")
+		_check(second_card.position.y > first_card.position.y and third_card.position.y > second_card.position.y, "dungeons follow the source vertical banner list")
+		_check((dungeons[1] as Control).get_global_rect().position.x == first_card.position.x, "adventure banners share one left edge")
+	var chapter_panel := refs.get("chapter_panel") as Control
+	_check(chapter_panel != null and chapter_panel.get_global_rect().size.x > 300, "main chapter uses a wide illustrated banner")
+	_check(chapter_panel != null and not dungeons.is_empty() and chapter_panel.get_global_rect().position.y < (dungeons[0] as Control).get_global_rect().position.y, "main chapter precedes the challenge banners")
+	_check(chapter_panel != null and chapter_panel.size.y <= 320.0, "main chapter banner keeps the reference list density")
+	if chapter_panel != null and not dungeons.is_empty():
+		_check((dungeons[0] as Control).get_index() == chapter_panel.get_index() + 1, "adventure banners start immediately after the chapter banner")
 	if not dungeons.is_empty():
 		for dungeon_card in dungeons:
+			_check((dungeon_card as Control).size.y <= 235.0, "dungeon banner follows the compact reference row height")
 			_assert_tree_inside(dungeon_card as Control, dungeon_card as Control, "adventure card contents")
 			_check(_find_texture(dungeon_card, "gold-vein.png", "crystal-grotto.png", "guardian-arena.png", "ancient-tower.png") != null, "dungeon card has an independent illustration")
 		(refs.get("scroll") as ScrollContainer).ensure_control_visible(dungeons[0] as Control)
@@ -204,11 +253,20 @@ func _review_adventure(main_scene: Node, menu: Control, refs: Dictionary, viewpo
 func _review_growth(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
 	var cards: Array = refs.get("growth_cards", [])
 	_check(cards.size() == 3, "three growth stat cards")
+	var stage := refs.get("growth_stage") as Control
+	var hero := refs.get("growth_hero") as Control
+	_check(stage != null and stage.is_visible_in_tree(), "growth character showcase is visible")
+	_check(hero != null and hero.size.x > 0 and hero.size.y > 0, "growth character receives visible layout space")
+	if cards.size() == 3:
+		var first := (cards[0] as Control).get_global_rect()
+		var second := (cards[1] as Control).get_global_rect()
+		var third := (cards[2] as Control).get_global_rect()
+		_check(second.position.x > first.position.x and third.position.x > second.position.x, "growth cards follow the reference HP, ATK, DEF row")
+		_check(is_equal_approx(first.position.y, second.position.y) and is_equal_approx(second.position.y, third.position.y), "all three growth cards share one row")
 	var upgrade_buttons: Array = refs.get("growth_card_upgrade_buttons", [])
 	_check(upgrade_buttons.size() == 3, "growth cards show all three disabled upgrade controls")
 	for upgrade_button in upgrade_buttons:
 		_check((upgrade_button as Button).disabled, "fixture upgrade does not change profile data")
-	_assert_tree_inside(refs.get("growth_total_panel") as Control, refs.get("growth_total_panel") as Control, "growth summary panel contents")
 	for growth_card in cards:
 		_assert_tree_inside(growth_card as Control, growth_card as Control, "growth card contents")
 	if refs.has("growth_milestone_labels"):
@@ -218,6 +276,8 @@ func _review_growth(menu: Control, refs: Dictionary, viewport_size: Vector2i) ->
 		var progress_fill := refs.get("growth_progress_fill") as Control
 		_check(progress_fill != null and progress_fill.size.x > 0, "growth reward track renders fixture progress")
 	if not cards.is_empty():
+		(refs.get("scroll") as ScrollContainer).ensure_control_visible(cards[0] as Control)
+		await _settle()
 		await _click_control(cards[0] as Button)
 		_check(refs.has("popup_body"), "growth detail opens")
 		_check_popup_geometry(menu, "growth detail")
