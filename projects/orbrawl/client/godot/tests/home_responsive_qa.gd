@@ -28,7 +28,7 @@ func _run() -> void:
 			var reward_button: Control = home.get("refs").get("reward_buttons")[index]
 			bounds_ok = _within_screen(reward_button, viewport_size, "reward_%d" % index) and bounds_ok
 		var refs: Dictionary = home.get("refs")
-		for key in ["chapter_previous", "chapter_next", "power_panel", "wallet_row"]:
+		for key in ["stage_loot", "power_panel", "wallet_row"]:
 			bounds_ok = _within_screen(refs.get(key), viewport_size, key) and bounds_ok
 		var wallet_row: Control = refs.get("wallet_row")
 		var wallet_debug := ""
@@ -36,9 +36,10 @@ func _run() -> void:
 			var wallet_chip := wallet_row.get_child(index) as Control
 			wallet_debug += "%s:%s " % [wallet_chip.position, wallet_chip.size]
 			bounds_ok = _within_screen(wallet_chip, viewport_size, "wallet_%d" % index) and bounds_ok
-		for action_group in [refs.get("left_actions"), refs.get("right_actions"), refs.get("support_buttons")]:
-			for index in range(action_group.size()):
-				bounds_ok = _within_screen(action_group[index] as Control, viewport_size, "action_%d" % index) and bounds_ok
+		var loot_rect: Rect2 = refs.stage_loot.get_global_rect()
+		var hero_rect: Rect2 = refs.hero.get_global_rect()
+		bounds_ok = bounds_ok and loot_rect.position.y >= hero_rect.end.y and loot_rect.end.y <= refs.start.get_global_rect().position.y
+		bounds_ok = bounds_ok and not refs.rewards_panel.get_global_rect().intersects(refs.offer_card.get_global_rect())
 		for index in range(refs.get("nav_buttons").size()):
 			bounds_ok = _within_screen(refs.get("nav_buttons")[index], viewport_size, "nav_%d" % index) and bounds_ok
 		var offer: Control = refs.get("offer_card")
@@ -75,7 +76,7 @@ func _run() -> void:
 		(refs.get("menu_close") as Button).pressed.emit()
 		await process_frame
 		var menu_closed: bool = not is_instance_valid(refs.get("menu_overlay")) or not (refs.get("menu_overlay") as Control).is_inside_tree()
-		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and wallet_row.get_child_count() == 3 and offer_content_ok and reward_banner_ok and refs.get("left_actions").size() == 3 and refs.get("right_actions").size() == 3 and refs.get("support_buttons").size() == 2 and refs.get("reward_buttons").size() == 3 and refs.has("gear_shortcut") and refs.has("adventure_shortcut") and menu_open and menu_closed
+		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and wallet_row.get_child_count() == 3 and offer_content_ok and reward_banner_ok and refs.get("reward_buttons").size() == 3 and refs.chapter_selector is Button and menu_open and menu_closed
 		var text_ok := headline != null and action != null and headline.size.y >= 16 and action.size.y >= 16 and _labels_fit(home)
 		var image := root.get_texture().get_image()
 		var path := folder.path_join("home-%dx%d.png" % [viewport_size.x, viewport_size.y])

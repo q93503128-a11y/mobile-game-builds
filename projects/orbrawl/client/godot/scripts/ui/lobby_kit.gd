@@ -25,6 +25,7 @@ const INK := Color("#180f29")
 const BROWN := Color("#583124")
 const HEAD := 118
 const FOOT := 168
+const CURRENCIES := {"gold": "currency_coin", "gems": "currency_gem", "parts": "currency_parts"}
 const RANK := {"전설": "legend", "영웅": "epic", "희귀": "rare"}
 const RANK_COLOR := {"전설": GOLD, "영웅": Color("#ffb6ff"), "희귀": Color("#90eaff")}
 const STATS := [
@@ -42,6 +43,9 @@ var face: FontVariation
 var popup: Control
 var content: Control
 var _old_size: Vector2
+var _relayout := false
+var _previous_auto_quit := false
+var active_dialog: Control
 
 func _begin(screen: String, data: Node, stages: Array) -> void:
 	section_id = screen
@@ -53,13 +57,37 @@ func _begin(screen: String, data: Node, stages: Array) -> void:
 	face.spacing_top = -4
 	face.spacing_bottom = -4
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if section_id != "dialog":
+		_previous_auto_quit = get_tree().quit_on_go_back
+		get_tree().quit_on_go_back = false
 	resized.connect(_resize_lobby)
 	_rebuild()
 
+func _exit_tree() -> void:
+	if section_id != "dialog" and not section_id.is_empty():
+		get_tree().quit_on_go_back = _previous_auto_quit
+
+func _notification(what: int) -> void:
+	# Wait for the OS event to finish propagating before changing the scene tree.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and section_id != "dialog" and is_inside_tree():
+		_back.call_deferred(true)
+
 func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(popup) and event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") and (section_id != "home" or is_instance_valid(popup)):
 		get_viewport().set_input_as_handled()
+		_back(false)
+
+func _back(native: bool) -> void:
+	if not is_inside_tree():
+		return
+	if is_instance_valid(active_dialog) and active_dialog.is_inside_tree():
+		active_dialog.call("_close_popup")
+	elif is_instance_valid(popup):
 		_close_popup()
+	elif section_id != "home":
+		nav_requested.emit("home")
+	elif native and _previous_auto_quit:
+		get_tree().quit()
 
 func _resize_lobby() -> void:
 	if is_inside_tree() and size != _old_size:
@@ -69,6 +97,13 @@ func _rebuild() -> void:
 	_old_size = size
 	if size.x < 1 or size.y < 1:
 		return
+	_relayout = is_instance_valid(page)
+	var offsets := {}
+	for key in ["scroll", "popup_scroll"]:
+		if refs.has(key):
+			var bar: VScrollBar = refs[key].get_v_scroll_bar()
+			if bar.max_value > bar.page:
+				offsets[key] = bar.value / (bar.max_value - bar.page)
 	var dialog_source: Callable = refs.get("dialog_source", Callable())
 	_clear_children(self)
 	refs.clear()
@@ -80,13 +115,16 @@ func _rebuild() -> void:
 		if usable.has_area() and physical.x > 0 and physical.y > 0:
 			var ratio := size / Vector2(physical)
 			safe = safe.intersection(Rect2(Vector2(usable.position) * ratio, Vector2(usable.size) * ratio))
+		# Keep the tab captions clear of an overlaid Android gesture bar.
+		# An inset already reported by the device counts towards this margin.
+		if OS.get_name() == "Android":
+			safe.end.y = minf(safe.end.y, size.y - safe.size.x * 0.05)
 	if not safe.has_area():
 		safe = Rect2(Vector2.ZERO, size)
 	var factor := minf(safe.size.x / 720.0, safe.size.y / 1180.0)
 	height = floorf(safe.size.y / factor)
 	if section_id != "dialog":
-		var backdrop := _art(self, ART + "twilight_arena.png" if section_id == "home" else "sky", 0, 0, size.x, size.y)
-		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_art(self, "sky", 0, 0, size.x, size.y).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	page = _area(self, safe.get_center().x - 360 * factor, safe.position.y, 720, height)
 	page.scale = Vector2.ONE * factor
 	if section_id != "dialog":
@@ -97,6 +135,15 @@ func _rebuild() -> void:
 		_appear(content, false)
 	if dialog_source.is_valid():
 		dialog_source.call()
+	for key in offsets:
+		if refs.has(key):
+			var list: ScrollContainer = refs[key]
+			list.sort_children.connect(_restore_scroll.bind(list, offsets[key]), CONNECT_ONE_SHOT)
+	_relayout = false
+
+func _restore_scroll(list: ScrollContainer, progress: float) -> void:
+	var bar := list.get_v_scroll_bar()
+	list.scroll_vertical = roundi(progress * maxf(0, bar.max_value - bar.page))
 
 func _build_content() -> void:
 	pass
@@ -196,6 +243,8 @@ func _key(parent: Node, title: String, skin: String, x: float, y: float, w: floa
 	return b
 
 func _appear(node: Control, pop := true, delay := 0.0) -> void:
+	if _relayout:
+		return
 	node.modulate.a = 0
 	node.pivot_offset = node.size * 0.5
 	var t := node.create_tween().set_parallel()
@@ -237,6 +286,18 @@ func _short(value: int) -> String:
 		return "%.1fM" % (value / 1000000.0)
 	return "%.1fK" % (value / 1000.0) if value >= 10000 else _num(value)
 
+func _loot_row(row: Control, reward: Dictionary, x: float, y: float, small := false) -> void:
+	var side := 39 if small else 49
+	var pts := 28 if small else 30
+	for field in CURRENCIES:
+		if reward.get(field, 0) > 0:
+			_icon(row, CURRENCIES[field], x, y - side * 0.5, side, side)
+			x += side + 7
+			var value := _num(reward[field])
+			var w := ceilf(face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, pts).x) + 2
+			_text(row, value, x, y - 24, w, 48, pts, BROWN if small else WHITE, HORIZONTAL_ALIGNMENT_LEFT, 0 if small else 5)
+			x += w + (13 if small else 28)
+
 func _next_stage() -> int:
 	return 1 if profile.chapter_cleared else clampi(profile.highest_stage_reached + 1, 1, chapter.size())
 
@@ -244,7 +305,7 @@ func _header() -> void:
 	var header := _area(page, 0, 0, 720, HEAD)
 	refs.header = header
 	_art(header, "hud", 0, 0, 720, HEAD)
-	var identity := _hit(header, 0, 0, 291, 111, nav_requested.emit.bind("gear"), "기사 장비와 능력치")
+	var identity := _hit(header, 0, 0, 291, 111, _route("gear"), "기사 장비와 능력치")
 	refs.header_avatar = _art(identity, "face", 8, 7, 100, 100)
 	refs.header_portrait = _icon(identity, "profile_orb", 16, 15, 84, 84)
 	_text(identity, "초록의 기사", 118, 7, 171, 47, 31, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
@@ -260,6 +321,9 @@ func _header() -> void:
 		_icon(wallet, ["currency_gem", "currency_coin", "currency_parts"][i], 0, 19, 47, 50)
 		_text(wallet, _short(values[i]), 46, 20, 89, 48, 27)
 
+func _route(target: String) -> Callable:
+	return Callable() if target == section_id else nav_requested.emit.bind(target)
+
 func _nav() -> void:
 	var nav := _area(page, 0, height - FOOT, 720, FOOT)
 	refs.bottom_nav = nav
@@ -268,12 +332,12 @@ func _nav() -> void:
 	for info in TABS:
 		var selected: bool = info[0] == section_id
 		var w := 204 if selected else 129
-		var button := _hit(nav, cursor, 0, w, FOOT, nav_requested.emit.bind(info[0]), info[1])
+		var button := _hit(nav, cursor, 0, w, FOOT, _route(info[0]), info[1])
 		_art(button, "tab_lit" if selected else "tab_rest", 0, 0, w, FOOT)
 		var side := 108 if selected else 86
 		_icon(button, info[2], (w - side) * 0.5, 0 if selected else 15, side, side)
 		_text(button, info[1], 1, 108, w - 2, 45, 34 if selected else 28, INK if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0 if selected else 6)
-		if selected:
+		if selected and not _relayout:
 			var symbol := button.get_child(1) as Control
 			symbol.pivot_offset = symbol.size * 0.5
 			var bounce := symbol.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -294,7 +358,11 @@ func _track(parent: Control, x: float, y: float, w: float, progress: float) -> C
 	var fill := _area(parent, x + 4, y + 4, 0, 20)
 	fill.clip_contents = true
 	_plate(fill, "fill", 0, 0, w - 8, 20, 9)
-	fill.create_tween().tween_property(fill, "size:x", (w - 8) * clampf(progress, 0, 1), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var length := (w - 8) * clampf(progress, 0, 1)
+	if _relayout:
+		fill.size.x = length
+		return fill
+	fill.create_tween().tween_property(fill, "size:x", length, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	return fill
 
 func _tier(parent: Node, item: Dictionary, x: float, y: float, side: float) -> Control:
@@ -334,6 +402,7 @@ func _dialog(title: String, body_height: float, source: Callable) -> VBoxContain
 	refs.popup_body = body
 	refs.popup_footer = _area(panel, 24, sheet_height - 124, 608, 102)
 	_appear(panel)
+	_appear(refs.popup_footer, false, 0.08)
 	return body
 
 func _block(body: Control, h: float) -> Control:

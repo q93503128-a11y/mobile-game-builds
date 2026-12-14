@@ -2,54 +2,63 @@ extends "res://scripts/ui/menu_screen.gd"
 
 func _populate() -> void:
 	var preview := catalog.has("stats")
-	var stage_h := clampf(scroll.size.y - 728, 265, 636)
+	var compact := scroll.size.y < 975
+	var band := 178.0 if compact else 229.0
+	var stage_h := clampf(scroll.size.y - band - 491, 228 if compact else 265, 636)
 	var stage := _area(canvas, 0, 0, 720, stage_h)
 	refs.growth_stage = stage
-	var background := _art(stage, UI + "backgrounds/growth_showcase_stage.png", 0, 0, 720, stage_h)
+	var background := _art(stage, UI + "backgrounds/starlight.png", 0, 0, 720, stage_h)
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_art(stage, "halo", 121, 0, 478, stage_h - 50)
 	var orb_width := minf(423, stage_h * 0.77)
 	refs.growth_hero = _float_orb(stage, 360, stage_h * (0.53 if stage_h < 320 else 0.64), orb_width)
+	_glint(stage, 151, stage_h * 0.27, 0.17)
+	_glint(stage, 526, stage_h * 0.51, 0.8)
 	_power(stage, 178, stage_h - 91)
 	if preview:
-		_rewards(stage_h)
+		_rewards(stage_h, compact)
 	else:
-		_overview(stage_h)
+		_overview(stage_h, compact)
 	refs.growth_cards = []
 	refs.growth_card_upgrade_buttons = []
 	for i in 3:
 		var def: Array = STATS[i]
 		var data: Dictionary = catalog.stats[def[3]] if preview else {}
-		_stat_card(def, data, 17 + i * 232, stage_h + 229)
-	_fit(stage_h + 710)
+		_stat_card(def, data, 17 + i * 232, stage_h + band)
+	_fit(stage_h + band + 477)
 
-func _overview(y: float) -> void:
-	var area := _area(canvas, 15, y + 6, 690, 210)
-	_plate(area, "panel", 0, 0, 690, 210)
-	_icon(area, "res://assets/home/icons/growth_token.png", 30, 31, 144, 145)
-	_text(area, "기사의 능력치", 187, 29, 476, 62, 38, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(area, "능력치를 눌러 상세 정보를\n확인하세요.", 187, 92, 476, 96, 28, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+func _overview(y: float, compact: bool) -> void:
+	var h := 161 if compact else 210
+	var middle := h * 0.5
+	var area := _area(canvas, 15, y + 6, 690, h)
+	_plate(area, "panel", 0, 0, 690, h)
+	_icon(area, "res://assets/home/icons/growth_token.png", 31, middle - 63, 126, 126)
+	_text(area, "기사의 능력치", 175, middle - 64, 490, 62, 38, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(area, "아래 카드에서 상세 정보를 확인하세요.", 175, middle + 1, 490, 55, 27, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 
-func _rewards(y: float) -> void:
-	var box := _area(canvas, 12, y + 5, 696, 212)
+func _rewards(y: float, compact: bool) -> void:
+	var h := 166 if compact else 212
+	var box := _area(canvas, 12, y + 5, 696, h)
 	refs.growth_milestones_panel = box
-	_plate(box, "panel", 0, 0, 696, 212)
+	_plate(box, "panel", 0, 0, 696, h)
 	var count := 0
 	for milestone in catalog.milestones:
 		if catalog.progress >= milestone.progress:
 			count += 1
-	_text(box, "누적 성장 보상", 27, 9, 392, 56, 34, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(box, "%d / %d" % [count, catalog.milestones.size()], 456, 12, 206, 50, 30, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	refs.growth_progress_fill = _track(box, 32, 104, 610, catalog.progress)
-	var labels := _area(box, 0, 151, 696, 43)
+	_text(box, "누적 성장 보상", 27, 3, 392, 49, 32, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(box, "%d / %d" % [count, catalog.milestones.size()], 456, 6, 206, 46, 30, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	var track_y := 76 if compact else 99
+	var width := 69 if compact else 98
+	refs.growth_progress_fill = _track(box, 32, track_y, 610, catalog.progress)
+	var labels := _area(box, 0, h - (50 if compact else 61), 696, 43)
 	refs.growth_milestone_labels = labels
 	for milestone in catalog.milestones:
 		var x := 38 + float(milestone.progress) * 581
 		if milestone == catalog.milestones[mini(count, catalog.milestones.size() - 1)]:
-			_art(box, "halo", x - 60, 54, 120, 102)
-		_icon(box, milestone.icon, x - 50, 62, 100, 87)
+			_art(box, "halo", x - 60, track_y - 41, 120, 102)
+		_icon(box, milestone.icon, x - width * 0.5, track_y + 11 - width * 0.43, width, width * 0.86)
 		if catalog.progress >= milestone.progress:
-			_art(box, "tick", x + 14, 109, 47, 40)
+			_art(box, "tick", x + 14, track_y + 9, 39, 33)
 		_text(labels, milestone.label, x - 65, 0, 130, 43, 27)
 
 func _stat_card(def: Array, data: Dictionary, x: float, y: float) -> void:
@@ -64,7 +73,7 @@ func _stat_card(def: Array, data: Dictionary, x: float, y: float) -> void:
 		_plate(b, "key_sky", 17, 354, 186, 81, 26)
 		_text(b, "상세", 17, 360, 186, 58, 30)
 		return
-	_text(b, "Lv.%d   +%d" % [data.level, data.increase], 7, 285, 206, 44, 28, Color("#066156"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	_text(b, "Lv.%d   +%d" % [data.level, data.increase], 7, 284, 206, 43, 28, Color("#066156"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	_icon(b, "currency_coin", 35, 332, 41, 41)
 	_text(b, _num(data.cost), 79, 329, 115, 44, 28, BROWN if profile.gold >= data.cost else Color("#b2161c"), HORIZONTAL_ALIGNMENT_LEFT, 0)
 	var upgrade := _key(b, "강화" if profile.gold >= data.cost else "골드 부족", "slate", 16, 374, 188, 68, Callable(), 27)

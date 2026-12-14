@@ -37,7 +37,7 @@ func _offer() -> void:
 		var amount := ProfileStore.OFFER_GOLD if i == 0 else ProfileStore.OFFER_PARTS
 		_text(loot, _num(amount), x + 108, 57, 157, 63, 39, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	var price := _block(body, 88)
-	var caption := "수정   %s" % _num(ProfileStore.OFFER_COST_GEMS)
+	var caption := "필요한 수정   %s" % _num(ProfileStore.OFFER_COST_GEMS)
 	if profile.offer_purchased:
 		caption = "이미 수령한 상품입니다"
 	elif profile.gems < ProfileStore.OFFER_COST_GEMS:
@@ -45,7 +45,7 @@ func _offer() -> void:
 	_text(price, caption, 4, 2, 600, 72, 33)
 	_dismiss(2, 219)
 	var allowed: bool = profile.can_purchase_offer()
-	_key(refs.popup_footer, "보급품 받기", "sun" if allowed else "slate", 238, 4, 368, 94, buy.emit if allowed else Callable(), 34)
+	_key(refs.popup_footer, "수령 완료" if profile.offer_purchased else "보급품 받기", "sun" if allowed else "slate", 238, 4, 368, 94, buy.emit if allowed else Callable(), 34)
 
 func _rewards() -> void:
 	var clear: bool = profile.chapter_cleared
@@ -56,12 +56,7 @@ func _rewards() -> void:
 		_plate(row, "paper", 0, 0, 608, 173)
 		_icon(row, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(i, 2)], 18, 29, 112, 105)
 		_text(row, "1-%d   %s" % [i + 1, stage.title], 136, 22, 286, 53, 29, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
-		var x := 133
-		for key in ["gold", "gems", "parts"]:
-			if stage.reward[key] > 0:
-				_icon(row, {"gold": "currency_coin", "gems": "currency_gem", "parts": "currency_parts"}[key], x, 95, 35, 38)
-				var value := _text(row, str(stage.reward[key]), x + 37, 92, 53, 44, 27, BROWN, HORIZONTAL_ALIGNMENT_LEFT, 0)
-				x += 43 + ceili(value.get_minimum_size().x)
+		_loot_row(row, stage.reward, 132, 112, true)
 		var allowed: bool = profile.can_claim_stage_reward(i + 1)
 		var state := "수령 완료" if profile.has_claimed_stage_reward(i + 1) else "잠김"
 		_key(row, "받기" if allowed else state, "leaf" if allowed else "slate", 431, 43, 156, 89, claim_stage.emit.bind(i + 1) if allowed else Callable(), 27)

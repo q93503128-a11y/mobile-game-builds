@@ -12,10 +12,11 @@ const FILTERS := ["전체", "무기", "방어구", "장신구"]
 var inventory_filter := "전체"
 
 func _populate() -> void:
-	var block_h := clampf(scroll.size.y * 0.57, 602, 757)
+	# Reserve space for the filter and the first two inventory rows.
+	var block_h := minf(clampf(scroll.size.y * 0.57, 602, 757), scroll.size.y - 385)
 	var stage := _area(canvas, 0, 0, 720, block_h)
 	refs.gear_slots_panel = stage
-	_art(stage, UI + "backgrounds/equipment_loadout_stage.png", 0, 0, 720, block_h)
+	_art(stage, UI + "backgrounds/armory.png", 0, 0, 720, block_h).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	_place(stage, row, 31, 10, 658, block_h - 128)
@@ -25,10 +26,9 @@ func _populate() -> void:
 	var center := _area(row, 0, 0, 358, row.size.y)
 	center.size_flags_horizontal = SIZE_EXPAND_FILL
 	refs.gear_right_slots = _column(row, [1, 3, 5])
-	var cy := row.size.y * 0.435
-	_art(center, "sigil", 8, cy - 171, 342, 342)
+	var cy := row.size.y * 0.435 - maxf(0, 474 - row.size.y) * 0.21
 	_art(center, "halo", 0, cy - 159, 358, 340)
-	refs.gear_hero = _float_orb(center, 179, cy + 88, 332)
+	refs.gear_hero = _float_orb(center, 179, cy + 88, minf(332, row.size.y * 0.75))
 	_power(center, -3, row.size.y - 105)
 	var base := block_h - 115
 	_plate(stage, "panel", 15, base, 690, 109)
@@ -42,23 +42,27 @@ func _populate() -> void:
 
 func _column(row: HBoxContainer, indices: Array) -> VBoxContainer:
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", roundi((row.size.y - 464) * 0.28))
+	var step := minf(154, floorf((row.size.y - 6) / 3))
+	var frame := step - 14
+	var name_y := step - 48
+	column.add_theme_constant_override("separation", floori((row.size.y - step * 3) * 0.32))
 	column.custom_minimum_size.x = 150
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(column)
 	for index in indices:
 		var slot: Dictionary = SLOT_DATA[index]
 		var item: Dictionary = catalog.get("slots", {}).get(slot.id, {})
-		var b := _hit(column, 0, 0, 150, 154, _item_detail.bind(slot, item), slot.name)
-		b.custom_minimum_size = Vector2(150, 154)
+		var b := _hit(column, 0, 0, 150, step, _item_detail.bind(slot, item), slot.name)
+		b.custom_minimum_size = Vector2(150, step)
 		refs.gear_slots[slot.id] = b
 		if item.is_empty():
-			_art(b, "slot_basic", 5, 0, 140, 140)
-			_icon(b, slot.icon, 29, 10, 92, 92).modulate = Color(0.19, 0.2, 0.36, 0.68)
+			_art(b, "slot_basic", 75 - frame * 0.5, 0, frame, frame)
+			var side := name_y - 14
+			_icon(b, slot.icon, 75 - side * 0.5, 9, side, side).modulate = Color(0.63, 0.70, 0.87, 0.64)
 		else:
-			_tier(b, item, 8, 0, 134)
-		_plate(b, "pill", 8, 106, 134, 47, 22)
-		_text(b, slot.name, 8, 106, 134, 45, 27, WHITE)
+			_tier(b, item, 78 - frame * 0.5, 0, frame - 6)
+		_plate(b, "pill", 8, name_y, 134, 47, 22)
+		_text(b, slot.name, 8, name_y, 134, 45, 27, WHITE)
 	return column
 
 func _inventory(top: float) -> void:
@@ -99,7 +103,8 @@ func _inventory(top: float) -> void:
 	if rows == 0:
 		var empty := _area(panel, 0, grid_top + 9, 720, 240)
 		_icon(empty, "shortcut_equipment", 282, 0, 156, 139)
-		_text(empty, "보유한 장비가 없습니다", 36, 151, 648, 56, 31, SOFT)
+		var empty_copy := "보유한 장비가 없습니다" if inventory_filter == "전체" else "보유한 %s 없음" % inventory_filter
+		_text(empty, empty_copy, 36, 151, 648, 56, 31, SOFT)
 	panel.size.y = maxf(scroll.size.y - top, grid_top + (rows * 141 if rows else 250))
 	_fit(top + panel.size.y)
 

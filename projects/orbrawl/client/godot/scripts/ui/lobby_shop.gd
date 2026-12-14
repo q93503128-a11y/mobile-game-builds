@@ -38,40 +38,45 @@ func _refresh() -> void:
 			active = entry
 		var b := _key(rail, entry[1], "sun" if chosen else "slate", 6 + i * 178, 10, 174, 92, _choose.bind(entry[0]), 29)
 		refs.shop_categories[entry[0]] = b
-	_art(canvas, "shelf", 0, 8, 720, 72)
-	_text(canvas, active[1], 126, 8, 468, 68, 38, GOLD)
-	var y := 80.0
 	var products: Array = catalog.get(shop_category, [])
-	if products.is_empty() and shop_category != "recommended":
-		var h := maxf(342, scroll.size.y - 534)
-		_market(y, h, active[2], "현재 판매 중인 %s 없음" % active[1])
+	var chests := shop_category == "chests" and products.size() > 1
+	# On shorter viewports one swipe trades the section heading for the result action.
+	var scrolling_chests := chests and scroll.size.y < 1172
+	var shelf_h := 111 if scrolling_chests else 80
+	_art(canvas, "shelf", 0, 8, 720, shelf_h - 8)
+	_text(canvas, active[1], 126, 8, 468, shelf_h - 12, 38, GOLD)
+	var y := float(shelf_h)
+	var recommended := shop_category == "recommended"
+	if products.is_empty() or (products.size() == 1 and not recommended):
+		var h := maxf(285, scroll.size.y - 534)
+		var note := "현재 판매 중인 %s 없음" % active[1] if products.is_empty() and not recommended else ""
+		_market(y, h, active[2], note)
 		y += h + 5
-	if shop_category == "recommended" or products.is_empty():
-		if shop_category == "recommended" and products.is_empty():
-			var h := maxf(342, scroll.size.y - 534)
-			_market(y, h, "res://assets/home/icons/chest_gift.png", "")
-			y += h + 5
-		_offer_banner(y)
+	if recommended or products.is_empty():
+		_offer_banner(y, recommended)
 		y += 426
-	if products.size() == 1 and shop_category != "recommended":
-		var h := maxf(342, scroll.size.y - 534)
-		_market(y, h, active[2], "")
-		y += h + 5
-	elif not products.is_empty() and shop_category == "chests":
+	if chests:
 		# Reuse the catalog's item set; never imply draw rates or a pity counter.
 		var preview: Array = []
 		for item in products:
 			preview.append_array(item.preview)
 		if preview.size() > 0 and preview.size() <= 6:
-			var stage := _area(canvas, 0, y, 720, 138)
-			var background := _art(stage, UI + "backgrounds/night_market.png", 0, 0, 720, 138)
+			var strip_h := 70 if scroll.size.y < 880 else 145
+			var stage := _area(canvas, 0, y, 720, strip_h)
+			var background := _art(stage, UI + "backgrounds/night_market.png", 0, 0, 720, strip_h)
 			background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			_text(stage, "구성 미리보기", 130, 0, 460, 50, 31, GOLD)
-			_preview(stage, preview, 360, 51, 79)
-			y += 145
+			if strip_h < 100:
+				_preview(stage, preview, 360, 2, 64)
+			else:
+				_text(stage, "구성 미리보기", 130, 0, 460, 50, 31, GOLD)
+				_preview(stage, preview, 360, 51, 79)
+			y += strip_h
+	var card_height := 410.0
+	if scrolling_chests:
+		card_height = maxf(292, ceilf((scroll.size.y - y) * 0.5) - 8)
 	for item in products:
-		_product(item, y)
-		y += 418
+		_product(item, y, card_height)
+		y += card_height + 8
 	if shop_category == "chests" and catalog.has("chest_result"):
 		refs.chest_result_button = _key(canvas, "상자 결과 보기", "sky", 76, y, 568, 94, _result)
 		_icon(refs.chest_result_button, "gift_parcel", 121, 4, 69, 71)
@@ -93,40 +98,55 @@ func _market(top: float, h: float, symbol: String, note: String) -> void:
 		_plate(stage, "pill", 111, h - 87, 498, 61, 27).modulate.a = 0.85
 		_text(stage, note, 113, h - 85, 494, 56, 29)
 
-func _offer_banner(top: float) -> void:
+func _offer_banner(top: float, recommended: bool) -> void:
 	var button := _hit(canvas, 20, top, 680, 410, offer_requested.emit, "기사단 첫 보급")
 	refs.live_offer_button = button
 	_art(button, "shop_market", 0, 0, 680, 410)
-	_text(button, "기사단 첫 보급", 61, 5, 558, 71, 41)
+	var bought: bool = profile.offer_purchased
+	var caption := "기사단 첫 보급" if recommended else "추천   ·   기사단 첫 보급"
+	_text(button, caption, 61, 5, 558, 71, 39)
 	_icon(button, "offer_bundle", 33, 93, 266, 236)
 	_plate(button, "pill", 46, 327, 253, 55, 26)
-	_text(button, "한 번 한정", 46, 328, 253, 51, 30, GOLD)
+	_text(button, "수령 완료" if bought else "한 번 한정", 46, 328, 253, 51, 30, MINT if bought else GOLD)
+	if bought:
+		_art(button, "tick", 222, 242, 78, 70)
 	_art(button, "speech", 303, 102, 354, 153)
 	for i in 2:
 		_icon(button, ["currency_coin", "currency_parts"][i], 361, 120 + i * 61, 54, 54)
 		_text(button, ["금화   %d" % ProfileStore.OFFER_GOLD, "성장 재료   %d" % ProfileStore.OFFER_PARTS][i], 423, 121 + i * 61, 219, 52, 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-	_plate(button, "key_sun", 332, 278, 321, 101, 26)
-	_text(button, "상세 보기", 338, 282, 310, 85, 35, BROWN, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if bought:
+		_plate(button, "key_slate", 332, 278, 321, 101, 26)
+		_text(button, "수령 내역", 338, 282, 310, 85, 35)
+	else:
+		_plate(button, "key_sun", 332, 278, 321, 101, 26)
+		_icon(button, "currency_gem", 356, 298, 53, 53)
+		var color := BROWN if profile.can_purchase_offer() else Color("#9e1e34")
+		_text(button, _num(ProfileStore.OFFER_COST_GEMS), 410, 282, 98, 85, 32, color, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_text(button, "상세", 518, 282, 110, 85, 32, BROWN, HORIZONTAL_ALIGNMENT_CENTER, 0)
 
-func _product(item: Dictionary, top: float) -> void:
-	var b := _hit(canvas, 20, top, 680, 410, _product_detail.bind(item), item.name)
+func _product(item: Dictionary, top: float, h: float) -> void:
+	var b := _hit(canvas, 20, top, 680, h, _product_detail.bind(item), item.name)
 	refs.product_buttons.append(b)
 	var chest := shop_category == "chests"
-	_art(b, "shop_myth" if item.rarity == "영웅" else "shop_elite", 0, 0, 680, 410)
-	_text(b, item.name, 60, 5, 560, 71, 42)
-	_icon(b, item.icon, 18, 87, 280, 206 if chest else 270)
-	_art(b, "speech", 301, 96, 362, 160)
-	_text(b, item.rarity + " 등급", 337, 110, 318, 59, 34, RANK_COLOR.get(item.rarity, WHITE))
-	_text(b, item.contents, 337, 172, 318, 57, 27)
+	_art(b, "shop_myth" if item.rarity == "영웅" else "shop_elite", 0, 0, 680, h)
+	var title_h := floorf(h * 0.19)
+	var actions_y := h - (116 if h < 334 else 136)
+	var message_h := actions_y - title_h - 18
+	var mid := title_h + 9 + message_h * 0.5
+	_text(b, item.name, 60, 2, 560, title_h, 39)
+	_icon(b, item.icon, 18, title_h + 5, 280, h - title_h - (114 if chest else 54))
+	_art(b, "speech", 301, title_h + 9, 362, message_h)
+	_text(b, item.rarity + " 등급", 337, mid - 52, 318, 48, 32, RANK_COLOR.get(item.rarity, WHITE))
+	_text(b, item.contents, 337, mid, 318, 45, 27)
 	if chest:
-		_preview(b, item.preview, 160, 298, 81)
+		_preview(b, item.preview, 160, h - 103, 78)
 		for i in 2:
 			var x := 325 + i * 171
-			var btn := _hit(b, x, 268, 162, 117, Callable(), "뽑기 미리보기")
+			var btn := _hit(b, x, actions_y, 162, h - actions_y - 17, Callable(), "뽑기 미리보기")
 			btn.mouse_filter = MOUSE_FILTER_IGNORE
-			_plate(btn, "key_sun" if i == 0 else "key_leaf", 0, 0, 162, 117, 26)
-			_text(btn, "1회 뽑기" if i == 0 else "10회 뽑기", 4, 6, 154, 52, 29)
-			_text(btn, item.price if i == 0 else "가격 미정", 4, 58, 154, 45, 27, INK, HORIZONTAL_ALIGNMENT_CENTER, 0)
+			_plate(btn, "key_sun" if i == 0 else "key_leaf", 0, 0, 162, btn.size.y, 26)
+			_text(btn, "1회 뽑기" if i == 0 else "10회 뽑기", 4, 0 if h < 334 else 6, 154, 43, 29)
+			_text(btn, item.price if i == 0 else "가격 미정", 4, btn.size.y - 54, 154, 43, 27, INK, HORIZONTAL_ALIGNMENT_CENTER, 0)
 			refs.draw_controls.append(btn)
 	else:
 		_plate(b, "key_sun", 334, 273, 318, 107, 27)

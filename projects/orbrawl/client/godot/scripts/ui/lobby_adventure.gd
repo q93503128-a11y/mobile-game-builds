@@ -7,26 +7,27 @@ func _populate() -> void:
 		_story()
 		return
 	var compact := scroll.size.y < 1120
-	var h := clampf((scroll.size.y - 364) * 0.25, 162, 232)
+	var gap := 9 if compact else 18
+	var top := 291.0 if compact else 300.0
+	var h := clampf((scroll.size.y - top - 6) / 4.0 - gap, 140, 232)
 	var chapter_card := _area(canvas, 19, 18, 682, 264)
 	refs.chapter_panel = chapter_card
 	_horizon(chapter_card, "story", "res://assets/home/verdant_portal_background.png")
 	_icon(chapter_card, HERO, 380, 53, 272, 165)
 	_story_header(chapter_card)
 	_actions(chapter_card, 162)
-	var top := 293.0 if compact else 300.0
 	for card in banners:
 		var b := _hit(canvas, 19, top, 682, h, _detail.bind(card), card.name)
 		refs.dungeon_buttons.append(b)
 		_horizon(b, card.id, UI + "dungeons/" + str(card.art))
-		_text(b, card.name, 23, 8 if compact else 13, 345, 50 if compact else 68, 37 if compact else 45, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 8)
-		_text(b, card.type, 27, 58 if compact else 81, 320, 40 if compact else 45, 27 if compact else 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-		_plate(b, "pill", 22, h - 60 if compact else h - 69, 334, 48 if compact else 52, 24)
-		_icon(b, card.icon, 24, h - 61 if compact else h - 70, 54, 47 if compact else 53)
-		_text(b, card.reward, 81, h - 60 if compact else h - 69, 275, 47 if compact else 50, 27, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(b, card.name, 23, 4 if compact else 13, 345, 44 if compact else 68, 34 if compact else 45, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 8)
+		_text(b, card.type, 27, 48 if compact else 81, 320, 38 if compact else 45, 27 if compact else 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		_plate(b, "pill", 22, h - 54 if compact else h - 69, 334, 48 if compact else 52, 24)
+		_icon(b, card.icon, 24, h - 55 if compact else h - 70, 54, 47 if compact else 53)
+		_text(b, card.reward, 81, h - 54 if compact else h - 69, 275, 47 if compact else 50, 27, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 		_art(b, "lock", 610, 17, 50, 59)
-		top += h + (11 if compact else 18)
-	_fit(top + 9)
+		top += h + gap
+	_fit(top + 6)
 
 func _horizon(b: Control, key: String, art: String) -> void:
 	_art(b, "horizon_" + key, 8, 8, b.size.x - 16, b.size.y - 16)
@@ -48,13 +49,15 @@ func _actions(panel: Control, y: float, full := false) -> void:
 	refs.chapter_start = _key(panel, "전투 시작" if full else "시작", "sun", 281 if full else 169, y, 330 if full else 178, 85, start_requested.emit, 33)
 
 func _story() -> void:
-	var h := clampf(scroll.size.y - chapter.size() * 180 - 54, 389, 705)
+	var step := clampf(floorf((scroll.size.y - 420) / maxi(1, chapter.size())), 158, 180)
+	var row_height := step - 13
+	var h := clampf(scroll.size.y - chapter.size() * step - 54, 371, 705)
 	var card := _area(canvas, 18, 17, 684, h)
 	refs.chapter_panel = card
 	var view := _art(card, "res://assets/home/verdant_portal_background.png", 7, 7, 670, h - 14)
 	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_art(card, "veiling", 7, 7, 670, h - 14)
-	_art(card, "edge", 0, 0, 684, h)
+	_plate(card, "edge", 0, 0, 684, h, 29)
 	_story_header(card)
 	var hero_width := minf(344, h * 0.639)
 	var scene_hero := _icon(card, HERO, (684 - hero_width) / 2.0, h * 0.61 - hero_width * 0.47, hero_width, hero_width * 0.57)
@@ -65,25 +68,27 @@ func _story() -> void:
 	var top := 35 + h
 	for i in chapter.size():
 		var stage: Dictionary = chapter[i]
-		var row := _hit(canvas, 18, top, 684, 165, reward_requested.emit, str(stage.title) + " 보상")
-		var current := i + 1 == _next_stage()
-		_plate(row, "panel", 0, 0, 684, 165)
-		_icon(row, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(2, i)], 20, 24, 123, 111)
-		_text(row, "1-%d    %s" % [i + 1, stage.title], 158, 14, 351, 64, 35, GOLD if current else WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-		var label := "다음 교전" if current else ("보스" if stage.kind == "boss" else "일반")
+		var row := _hit(canvas, 18, top, 684, row_height, reward_requested.emit, str(stage.title) + " 보상")
+		var current: bool = not profile.chapter_cleared and i + 1 == _next_stage()
+		var ready: bool = profile.can_claim_stage_reward(i + 1)
+		if current or ready:
+			_art(row, "horizon_materials" if ready else "horizon_story", 6, 6, 672, row_height - 12)
+			_plate(row, "edge", 0, 0, 684, row_height, 29)
+			_glint(row, 106, 19, 0.3)
+		else:
+			_plate(row, "panel", 0, 0, 684, row_height)
+		_icon(row, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(2, i)], 20, (row_height - 111) * 0.5, 123, 111)
+		_text(row, "1-%d    %s" % [i + 1, stage.title], 158, 12, 351, 54, 35, GOLD if current else WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		var label := "다음 목표" if current else ("보스" if stage.kind == "boss" else "일반")
 		if profile.has_claimed_stage_reward(i + 1):
 			label = "수령 완료"
-		elif profile.can_claim_stage_reward(i + 1):
+		elif ready:
 			label = "수령 가능"
-		_text(row, label, 516, 22, 149, 51, 27, MINT if current else SOFT)
-		var x := 159
-		for field in ["gold", "gems", "parts"]:
-			if stage.reward[field] > 0:
-				var icon: String = {"gold": "currency_coin", "gems": "currency_gem", "parts": "currency_parts"}[field]
-				_icon(row, icon, x, 88, 48, 48)
-				_text(row, _num(stage.reward[field]), x + 54, 84, 86, 54, 30, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-				x += 141
-		top += 180
+		_plate(row, "pill", 502, 19, 164, 58, 26)
+		_text(row, label, 509, 21, 150, 51, 27, MINT if current or ready else SOFT)
+		_art(row, "arrow", 615, row_height - 76, 33, 45).flip_h = true
+		_loot_row(row, stage.reward, 158, row_height - 52)
+		top += step
 	_fit(top + 7)
 
 func _detail(card: Dictionary) -> void:

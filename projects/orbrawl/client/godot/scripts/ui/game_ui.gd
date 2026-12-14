@@ -467,6 +467,10 @@ func _lobby_dialog(profile: Node, stages: Array, offer: bool) -> void:
 	dialog.buy.connect(purchase_requested.emit)
 	dialog.claim_stage.connect(claim_stage_requested.emit)
 	dialog.claim_chapter.connect(claim_chapter_requested.emit)
+	const LobbyView := preload("res://scripts/ui/lobby_kit.gd")
+	var lobby := screen_root.get_child(0) as LobbyView if screen_root.get_child_count() else null
+	if lobby:
+		lobby.active_dialog = dialog
 	dialog.present(profile, stages, offer)
 
 func show_rewards(profile: Node, chapter: Array) -> void:

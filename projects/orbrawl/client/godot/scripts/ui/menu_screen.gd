@@ -15,6 +15,19 @@ func _build_content() -> void:
 	canvas = _area(scroll, 0, 0, 720, scroll.size.y)
 	canvas.custom_minimum_size = canvas.size
 	_populate()
+	# Overlay a narrow grip in the gutter without reducing the card width.
+	var bar := scroll.get_v_scroll_bar()
+	var grip := _art(content, "scroll_grip", 705, 0, 14, 100)
+	refs.scroll_grip = grip
+	grip.visible = false
+	bar.changed.connect(_position_grip.bind(bar, grip))
+	bar.value_changed.connect(func(_value: float) -> void: _position_grip(bar, grip))
+
+func _position_grip(bar: VScrollBar, grip: Control) -> void:
+	grip.visible = bar.page > 0 and bar.max_value > bar.page + 1
+	if grip.visible:
+		var travel := bar.page - grip.size.y - 16
+		grip.position.y = 8 + travel * bar.value / (bar.max_value - bar.page)
 
 func _rail_height() -> float:
 	return 0

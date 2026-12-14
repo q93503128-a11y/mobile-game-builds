@@ -46,8 +46,8 @@ $env:APPDATA = Join-Path $env:TEMP 'orbrawl_qa-menu-profile'
 godot --path $project --script res://tests/menu_screens_qa.gd
 ```
 
-Godot 4.7.2 CLI로 320×700, 393×873, 450×800에서 홈과 네 탭, 상품/장비/던전/성장 상세 등 총 33장을 `%TEMP%\orbrawl_qa\menu-redesign`에 캡처합니다. 6개 장비 슬롯, 2열 인벤토리, 2열 던전 카드, 주요 콘텐츠 패널 범위, 하단 메뉴 이동, 기존 챕터 시작 경로와 UI 검수 전후 `ProfileStore` 값을 확인합니다. Godot Viewport에 실제 컨트롤 좌표로 마우스 입력 이벤트를 보내 탭·상세·닫기·챕터 시작 버튼을 누릅니다. 스크롤 범위에서 콘텐츠 오프셋을 직접 이동시켜 콘텐츠가 스크롤되고 고정 하단 메뉴 위치가 유지되는지 확인합니다. 휠/손가락 드래그 입력, Android 실기기 터치, 세이프 에어리어, DPI/성능 검수는 아닙니다.
+Godot 4.7.2 CLI로 320×700, 393×873, 450×800에서 73장과 짧은 가용 영역을 재현한 450×735에서 9장을 `%TEMP%\orbrawl_qa\menu-redesign`에 기록합니다. `ui-live-*`는 일반 실행이며, 검수용 상품과 장비를 넣은 화면은 별도로 확인합니다. 여섯 장비 슬롯, 5열 인벤토리, 세로로 나열된 모험 배너, 성장 카드 세 개, 팝업과 스크롤 위치를 검사합니다. 탭 재선택, 연속 입력, Escape와 뒤로가기 알림, 보상 우선 표시와 프로필 불변 여부도 검사합니다. 실기기 제스처 검사는 별도입니다.
 
-2026-12-05 시각 리디자인에서는 장비를 가로 2열 슬롯/2열 인벤토리로, 성장을 3개의 가로 행으로 재배치하고 모험 fixture 카드에 독립 일러스트를 적용했습니다. 새 디자인의 자료 근거·외부 이미지 열람 한계·QA는 [`UI_REDESIGN_RESEARCH.md`](../../docs/UI_REDESIGN_RESEARCH.md) 및 [`ASSET_PROVENANCE.md`](assets/ui/ASSET_PROVENANCE.md)를 확인하세요.
+자세한 관찰과 한계는 [로비 추가 검수](../../docs/UI_REDESIGN_RESEARCH.md#로비-추가-검수)를 참조하세요.
 
 메뉴 에셋 및 출처는 `assets/ui/ASSET_PROVENANCE.md`, 외부 화면 관찰과 날짜/한계는 `../../docs/BENCHMARKS.md`에 둡니다. 이 메뉴 작업에서도 Godot MCP 도구는 제공되지 않아 Godot CLI로 실행·캡처했습니다.

@@ -21,11 +21,14 @@ func _run() -> void:
 		await _review_home(viewport_size)
 		for section in SECTIONS:
 			await _review_section(str(section), viewport_size)
+	await _review_reward_states()
+	await _review_short_layout()
+	await _review_transitions()
 	if _profile_snapshot() != profile_before:
 		_fail("The visual review changed ProfileStore data.")
 	var profile_unchanged := _profile_snapshot() == profile_before
 	_check(profile_unchanged, "ProfileStore remains unchanged")
-	print("MENU_REVIEW profile_unchanged=%s captures=%s output=%s" % [profile_unchanged, "home + four tabs + popup families at three sizes", output_dir])
+	print("MENU_REVIEW profile_unchanged=%s captures=%s output=%s" % [profile_unchanged, "home + four tabs + popup families at three sizes and compact layout", output_dir])
 	quit(2 if failed else 0)
 
 func _review_home(viewport_size: Vector2i) -> void:
@@ -116,8 +119,12 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 		refs = menu.get("refs")
 	if refs.has("nav_buttons"):
 		var nav: Array = refs.get("nav_buttons")
-		await _click_control(nav[4] as Button)
-		_check(str(main_scene.get("current_view")) == "growth", section + " nav route")
+		var selected := ["shop", "gear", "home", "adventure", "growth"].find(section)
+		await _click_control(nav[selected] as Button)
+		_check(screen_root.get_child(0) == menu, section + " reselect preserves screen")
+		await _click_control(nav[1 if section == "growth" else 4] as Button)
+		var expected := "gear" if section == "growth" else "growth"
+		_check(str(main_scene.get("current_view")) == expected, section + " nav route")
 	root.remove_child(main_scene)
 	main_scene.free()
 	await _settle()
@@ -298,6 +305,7 @@ func _review_adventure(main_scene: Node, menu: Control, refs: Dictionary, viewpo
 		await _settle()
 		await _click_control(start)
 		_check(str(main_scene.get("current_view")) == "battle", "chapter start routes to existing combat")
+		_check(quit_on_go_back, "launching battle restores the original back policy")
 		main_scene.call("_return_home")
 		await _settle()
 
@@ -337,6 +345,138 @@ func _review_growth(menu: Control, refs: Dictionary, viewport_size: Vector2i) ->
 		_check(upgrade != null and upgrade.disabled, "visual fixture does not apply an upgrade")
 		await _close_menu_popup(menu, refs)
 
+func _review_reward_states() -> void:
+	# This stand-alone profile never enters the tree or invokes a save method.
+	var data := preload("res://scripts/profile_store.gd").new()
+	var viewport_size := Vector2i(393, 873)
+	var main := await _new_main_scene(viewport_size)
+	var ui: Control = main.ui
+	data.highest_stage_reached = 3
+	data.reward_eligible_through = 3
+	data.claimed_stage_rewards.append_array([1, 2])
+	data.chapter_cleared = true
+	data.chapter_reward_pending = true
+	data.offer_purchased = true
+	for caption in ["1-3 보상", "첫 완주 보상", "여정 보상 완료"]:
+		ui.show_home(data, main.chapter)
+		await _settle()
+		var home: Control = ui.screen_root.get_child(0)
+		var strip: Button = home.refs.stage_loot
+		_assert_text_geometry(home, viewport_size, "reward state")
+		_check(strip.disabled == (caption == "여정 보상 완료"), "only pending reward is actionable")
+		var labels: Array[Label] = []
+		_collect_labels(strip, labels)
+		_check(labels.any(func(label: Label) -> bool: return label.text == caption), "reward strip shows " + caption)
+		if not data.has_claimed_stage_reward(3):
+			data.claimed_stage_rewards.append(3)
+		else:
+			data.chapter_reward_pending = false
+			data.chapter_reward_claimed = true
+	ui.show_offer(data)
+	await _settle()
+	var done := _find_button(ui.modal_root, "수령 완료")
+	_check(done != null and done.disabled, "claimed offer cannot be purchased again")
+	await _cancel()
+	root.remove_child(main)
+	main.free()
+	data.free()
+	await _settle()
+
+func _review_short_layout() -> void:
+	# A 9:16 Android surface with a cutout and gesture area can have just
+	# 1180 usable design units. Recreate that aspect on desktop as well.
+	var viewport_size := Vector2i(450, 735)
+	var main := await _new_main_scene(viewport_size)
+	var ui: Control = main.ui
+	for section in ["home", "shop", "gear", "adventure", "growth"]:
+		for preview in [false, true]:
+			if section == "home" and preview:
+				continue
+			ui.show_section(section, profile, main.chapter, fixture if preview else {})
+			await _settle()
+			var view: Control = ui.screen_root.get_child(0)
+			var refs: Dictionary = view.refs
+			var name := ("compact-demo-" if preview else "compact-live-") + str(section)
+			_assert_text_geometry(view, viewport_size, name)
+			var nav_y: float = refs.bottom_nav.get_global_rect().position.y
+			if section == "shop":
+				var last: Control = refs.product_buttons.back() if preview else refs.live_offer_button
+				_check(last.get_global_rect().end.y <= refs.shop_subnav.get_global_rect().position.y + 1, name + " last product clears the fixed rail")
+			elif section != "home":
+				_check(view.canvas.get_global_rect().end.y <= nav_y + 1, name + " content clears navigation")
+			else:
+				_check(refs.rewards_panel.get_global_rect().end.y <= refs.chapter_selector.get_global_rect().position.y, name + " heading clears rewards")
+			await _capture(name, viewport_size)
+	root.remove_child(main)
+	main.free()
+	await _settle()
+
+func _review_transitions() -> void:
+	var original_back := quit_on_go_back
+	var main_scene := await _new_main_scene(Vector2i(450, 800))
+	var ui: Control = main_scene.ui
+	var screen: Control = ui.screen_root
+	var home: Control = screen.get_child(0)
+	_check(not quit_on_go_back, "the lobby owns Back only while mounted")
+	await _tap(home.refs.chapter_selector)
+	await _settle()
+	_check(main_scene.current_view == "adventure", "chapter label opens adventure")
+	await _tap(screen.get_child(0).refs.nav_buttons[0])
+	await _settle()
+	var shop: Control = screen.get_child(0)
+	for key in ["gems", "packages", "recommended"]:
+		await _tap(shop.refs.shop_categories[key])
+	await _tap(shop.refs.nav_buttons[0])
+	await _settle()
+	_check(screen.get_child(0) == shop and shop.shop_category == "recommended", "rapid category changes preserve last selection on reselect")
+	await _tap(shop.refs.live_offer_button)
+	await _settle()
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle()
+	_check(ui.modal_root.get_child_count() == 0 and main_scene.current_view == "shop", "one system Back closes only the shared offer")
+	await _cancel()
+	_check(main_scene.current_view == "home", "cancel returns to home")
+	await _tap(screen.get_child(0).refs.menu_button)
+	await _settle()
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle()
+	_check(not is_instance_valid(screen.get_child(0).popup), "system Back closes the home menu")
+	main_scene.call("_navigate", "shop")
+	ui.call("show_section", "shop", profile, main_scene.chapter, fixture)
+	await _settle()
+	shop = screen.get_child(0)
+	_check(shop.refs.scroll_grip.visible, "short catalog shows the scroll affordance")
+	shop.refs.scroll.ensure_control_visible(shop.refs.chest_result_button)
+	await _settle()
+	var old_bar: VScrollBar = shop.refs.scroll.get_v_scroll_bar()
+	var fraction := old_bar.value / maxf(1, old_bar.max_value - old_bar.page)
+	_check(fraction > 0.5, "chest result scrolls towards the end")
+	await _tap(shop.refs.chest_result_button)
+	await _settle()
+	root.size = Vector2i(420, 800)
+	await _settle()
+	_check(is_instance_valid(shop.popup), "detail survives resize")
+	await _cancel()
+	var bar: VScrollBar = shop.refs.scroll.get_v_scroll_bar()
+	_check(bar.value > 0 and absf(bar.value - fraction * (bar.max_value - bar.page)) <= 1, "resize restores list position behind modal")
+	_check(not is_instance_valid(shop.popup) and main_scene.current_view == "shop", "cancel closes local modal only")
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle()
+	_check(main_scene.current_view == "home", "system Back from tab returns to home")
+	root.remove_child(main_scene)
+	main_scene.free()
+	_check(original_back == quit_on_go_back, "lobby restores previous Back policy")
+	await _settle()
+
+func _cancel() -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+	await _settle()
+
 func _new_main_scene(viewport_size: Vector2i) -> Node:
 	var scene: Node = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(scene)
@@ -359,6 +499,10 @@ func _close_menu_popup(menu: Control, refs: Dictionary) -> void:
 		await _settle()
 
 func _click_control(control: Control) -> void:
+	await _tap(control)
+	await _settle()
+
+func _tap(control: Control) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = control.get_global_rect().get_center()
@@ -368,7 +512,6 @@ func _click_control(control: Control) -> void:
 	event.pressed = false
 	root.push_input(event, true)
 	await process_frame
-	await _settle()
 
 func _capture(name: String, viewport_size: Vector2i) -> void:
 	await _settle()
@@ -437,7 +580,9 @@ func _profile_snapshot() -> Dictionary:
 		"gold": profile.get("gold"), "gems": profile.get("gems"), "parts": profile.get("parts"),
 		"attack": profile.get("attack"), "defense": profile.get("defense"), "max_hp": profile.get("max_hp"),
 		"highest_stage_reached": profile.get("highest_stage_reached"), "claimed_stage_rewards": profile.get("claimed_stage_rewards").duplicate(),
-		"offer_purchased": profile.get("offer_purchased")
+		"offer_purchased": profile.get("offer_purchased"), "chapter_cleared": profile.chapter_cleared,
+		"eligible": profile.reward_eligible_through, "pending": profile.chapter_reward_pending,
+		"claimed": profile.chapter_reward_claimed
 	}
 
 func _find_button(node: Node, target: String) -> Button:
@@ -463,12 +608,12 @@ func _find_texture(node: Node, a: String, b: String, c: String, d: String) -> Te
 func _assert_text_geometry(root_node: Control, viewport_size: Vector2i, section: String) -> void:
 	var labels: Array[Label] = []
 	_collect_labels(root_node, labels)
-	var pixel_scale := float(viewport_size.x) / 720.0
+	var pixel_scale := float(viewport_size.x) / root.get_visible_rect().size.x
 	for label in labels:
 		if not label.is_visible_in_tree() or label.text.strip_edges().is_empty():
 			continue
 		var font_size := label.get_theme_font_size("font_size")
-		var physical_font_size := float(font_size) * pixel_scale
+		var physical_font_size := float(font_size) * pixel_scale * label.get_global_transform().get_scale().x
 		_check(physical_font_size >= 12.0, section + " readable rendered text size")
 		var allocated: Vector2 = label.get_meta("allocated", label.size)
 		_check(label.size.x <= allocated.x + 2, section + " text width " + label.text)
@@ -508,13 +653,15 @@ func _assert_sibling_labels_nonoverlapping(parent: Control, section: String) -> 
 			symbols.append(element)
 	for i in hits.size():
 		for j in range(i + 1, hits.size()):
-			_check(not hits[i].get_global_rect().intersects(hits[j].get_global_rect()), section + " adjacent button targets " + hits[i].accessibility_name + "/" + hits[j].accessibility_name)
+			# Siblings share a parent. Transforming touching edges separately can
+			# manufacture a fractional overlap when the safe canvas is scaled.
+			_check(not hits[i].get_rect().intersects(hits[j].get_rect()), section + " adjacent button targets " + hits[i].accessibility_name + "/" + hits[j].accessibility_name)
 	var siblings: Array[Label] = []
 	for child in parent.get_children():
 		if child is Label and (child as Label).is_visible_in_tree():
 			siblings.append(child as Label)
 	for label in siblings:
-		var ink := label.get_global_rect()
+		var ink := label.get_rect()
 		var font := label.get_theme_font("font")
 		var extents := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
 		var delta := ink.size - extents
@@ -525,11 +672,11 @@ func _assert_sibling_labels_nonoverlapping(parent: Control, section: String) -> 
 		ink.position.y += delta.y * 0.5
 		ink.size = extents
 		for obstacle in symbols + hits:
-			_check(not ink.intersects(obstacle.get_global_rect()), section + " text clears icon or target " + label.text + " / " + obstacle.name)
+			_check(not ink.intersects(obstacle.get_rect()), section + " text clears icon or target " + label.text + " / " + obstacle.name)
 	for left_index in range(siblings.size()):
 		for right_index in range(left_index + 1, siblings.size()):
-			var left_rect := siblings[left_index].get_global_rect()
-			var right_rect := siblings[right_index].get_global_rect()
+			var left_rect := siblings[left_index].get_rect()
+			var right_rect := siblings[right_index].get_rect()
 			if left_rect.intersects(right_rect):
 				print("TEXT_RECT_OVERLAP section=%s left=%s rect=%s right=%s rect=%s" % [section, siblings[left_index].text, left_rect, siblings[right_index].text, right_rect])
 			_check(not left_rect.intersects(right_rect), section + " sibling labels do not overlap: " + siblings[left_index].text + " / " + siblings[right_index].text)
