@@ -1,0 +1,139 @@
+extends "res://scripts/ui/menu_screen.gd"
+
+const SLOT_DATA := [
+	{"id": "weapon", "name": "무기", "kind": "weapon", "icon": "weapon_swords", "stats": "ATK"},
+	{"id": "armor", "name": "갑옷", "kind": "armor", "icon": "armor-breastplate", "stats": "HP"},
+	{"id": "ring_1", "name": "반지 I", "kind": "ring", "icon": "equipment-ring", "stats": "ATK · DEF"},
+	{"id": "ring_2", "name": "반지 II", "kind": "ring", "icon": "equipment-ring", "stats": "ATK · DEF"},
+	{"id": "charm_1", "name": "장신구 I", "kind": "charm", "icon": "equipment-amulet", "stats": "HP · DEF"},
+	{"id": "charm_2", "name": "장신구 II", "kind": "charm", "icon": "equipment-amulet", "stats": "HP · DEF"}
+]
+const FILTERS := ["전체", "무기", "방어구", "장신구"]
+var inventory_filter := "전체"
+
+func _populate() -> void:
+	var block_h := clampf(scroll.size.y * 0.57, 602, 757)
+	var stage := _area(canvas, 0, 0, 720, block_h)
+	refs.gear_slots_panel = stage
+	_art(stage, UI + "backgrounds/equipment_loadout_stage.png", 0, 0, 720, block_h)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	_place(stage, row, 31, 10, 658, block_h - 128)
+	refs.gear_slot_row = row
+	refs.gear_slots = {}
+	refs.gear_left_slots = _column(row, [0, 2, 4])
+	var center := _area(row, 0, 0, 358, row.size.y)
+	center.size_flags_horizontal = SIZE_EXPAND_FILL
+	refs.gear_right_slots = _column(row, [1, 3, 5])
+	var cy := row.size.y * 0.435
+	_art(center, "sigil", 8, cy - 171, 342, 342)
+	_art(center, "halo", 0, cy - 159, 358, 340)
+	refs.gear_hero = _float_orb(center, 179, cy + 88, 332)
+	_power(center, -3, row.size.y - 105)
+	var base := block_h - 115
+	_plate(stage, "panel", 15, base, 690, 109)
+	for i in 3:
+		var def: Array = STATS[i]
+		var x := 26 + 225 * i
+		_icon(stage, def[2], x + 8, base + 17, 74, 74)
+		_text(stage, def[1], x + 84, base + 5, 124, 39, 27, SOFT)
+		_text(stage, _short(roundi(profile.get(def[0]))), x + 84, base + 45, 124, 55, 36)
+	_inventory(block_h)
+
+func _column(row: HBoxContainer, indices: Array) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", roundi((row.size.y - 464) * 0.28))
+	column.custom_minimum_size.x = 150
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(column)
+	for index in indices:
+		var slot: Dictionary = SLOT_DATA[index]
+		var item: Dictionary = catalog.get("slots", {}).get(slot.id, {})
+		var b := _hit(column, 0, 0, 150, 154, _item_detail.bind(slot, item), slot.name)
+		b.custom_minimum_size = Vector2(150, 154)
+		refs.gear_slots[slot.id] = b
+		if item.is_empty():
+			_art(b, "slot_basic", 5, 0, 140, 140)
+			_icon(b, slot.icon, 29, 10, 92, 92).modulate = Color(0.19, 0.2, 0.36, 0.68)
+		else:
+			_tier(b, item, 8, 0, 134)
+		_plate(b, "pill", 8, 106, 134, 47, 22)
+		_text(b, slot.name, 8, 106, 134, 45, 27, WHITE)
+	return column
+
+func _inventory(top: float) -> void:
+	var panel := _area(canvas, 0, top, 720, scroll.size.y - top)
+	refs.gear_inventory_panel = panel
+	refs.filters = {}
+	var compact := scroll.size.y < 1120
+	var items: Array = catalog.get("inventory", [])
+	if compact:
+		_text(panel, "보유 장비", 12, 12, 143, 45, 28, GOLD)
+		_text(panel, "%d개" % items.size(), 12, 57, 143, 42, 27)
+	else:
+		_text(panel, "보유 장비", 24, 4, 240, 66, 38, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(panel, "%d개" % items.size(), 461, 12, 228, 51, 30, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	var tab_width := 137 if compact else 172
+	var start := 156 if compact else 18
+	var grid_top := 103 if compact else 179
+	for i in 4:
+		var label: String = FILTERS[i]
+		var button := _key(panel, label, "sun" if inventory_filter == label else "slate", start + i * tab_width, 13 if compact else 77, tab_width - 4, 86, _filter.bind(label), 28)
+		refs.filters[label] = button
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 13)
+	_place(panel, grid, 20, grid_top, 680, 0)
+	refs.inventory_grid = grid
+	refs.inventory_item_buttons = []
+	for item in items:
+		var category: String = {"weapon": "무기", "armor": "방어구"}.get(item.kind, "장신구")
+		if inventory_filter != "전체" and inventory_filter != category:
+			continue
+		var b := _hit(grid, 0, 0, 128, 128, _item_detail.bind({}, item), item.name)
+		b.custom_minimum_size = Vector2(128, 128)
+		_tier(b, item, 0, 0, 128)
+		refs.inventory_item_buttons.append(b)
+	var rows := ceili(grid.get_child_count() / 5.0)
+	if rows == 0:
+		var empty := _area(panel, 0, grid_top + 9, 720, 240)
+		_icon(empty, "shortcut_equipment", 282, 0, 156, 139)
+		_text(empty, "보유한 장비가 없습니다", 36, 151, 648, 56, 31, SOFT)
+	panel.size.y = maxf(scroll.size.y - top, grid_top + (rows * 141 if rows else 250))
+	_fit(top + panel.size.y)
+
+func _filter(value: String) -> void:
+	if inventory_filter == value:
+		return
+	inventory_filter = value
+	var old: Control = refs.gear_inventory_panel
+	var top := old.position.y
+	canvas.remove_child(old)
+	old.queue_free()
+	_inventory(top)
+
+func _item_detail(slot: Dictionary, item: Dictionary) -> void:
+	var source := _item_detail.bind(slot, item)
+	if item.is_empty():
+		var blank := _block(_dialog(slot.name, 386, source), 386)
+		_showcase(blank, slot.icon, "장착한 장비 없음", "기본 능력치    " + str(slot.stats))
+		_close_action()
+		return
+	var body := _dialog(item.name, 599, source)
+	var head := _block(body, 200)
+	_art(head, "halo", 3, 1, 209, 195)
+	_tier(head, item, 27, 16, 164)
+	var rank: String = item.rarity
+	_text(head, rank, 225, 29, 347, 60, 38, RANK_COLOR.get(rank, WHITE), HORIZONTAL_ALIGNMENT_LEFT)
+	_text(head, item.stats, 225, 100, 375, 55, 31, MINT, HORIZONTAL_ALIGNMENT_LEFT)
+	var info := _block(body, 208)
+	_plate(info, "paper", 0, 0, 608, 208)
+	_paper_line(info, "현재 수치", item.equipped_stats, 18)
+	_text(info, "고유 효과", 27, 78, 554, 48, 29, BROWN, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	_text(info, item.effect, 27, 128, 554, 57, 27, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	var actions := _block(body, 142)
+	for i in 3:
+		_key(actions, ["장착", "강화", "합성"][i], "slate", i * 204, 13, 197, 89)
+	_text(actions, "장비 정보 미리보기", 0, 105, 608, 41, 27, SOFT)
+	_close_action()

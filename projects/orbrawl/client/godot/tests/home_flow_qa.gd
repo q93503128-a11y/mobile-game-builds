@@ -81,7 +81,7 @@ func _run() -> void:
 	quit(0)
 
 func _press_labeled_button(node: Node, target: String) -> bool:
-	if node is Button and (node as Button).text == target:
+	if node is Button and ((node as Button).text == target or (node as Button).accessibility_name == target):
 		(node as Button).emit_signal("pressed")
 		return true
 	for child in node.get_children():

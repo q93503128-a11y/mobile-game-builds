@@ -1,0 +1,350 @@
+extends Control
+## Lobby-only composition. All measurements belong to the same 720-unit safe canvas.
+## Never install these overrides on GameUI: that theme also belongs to combat.
+
+signal nav_requested(section: String)
+signal start_requested
+signal reward_requested
+signal offer_requested
+
+const ART := "res://assets/home/capybara_review/"
+const UI := "res://assets/ui/"
+const KIT := UI + "atlas_rpg/"
+const HERO := "res://assets/home/orb_knight_hero.png"
+const FONT := preload("res://assets/fonts/NotoSansKR-Variable.ttf")
+const TABS := [
+	["shop", "상점", "shortcut_shop"], ["gear", "장비", "shortcut_equipment"],
+	["home", "홈", "shortcut_home"], ["adventure", "모험", "shortcut_adventure"],
+	["growth", "성장", "shortcut_growth"]
+]
+const WHITE := Color("#fffdf1")
+const GOLD := Color("#ffeb84")
+const MINT := Color("#86ffbd")
+const SOFT := Color("#c1cef7")
+const INK := Color("#180f29")
+const BROWN := Color("#583124")
+const HEAD := 118
+const FOOT := 168
+const RANK := {"전설": "legend", "영웅": "epic", "희귀": "rare"}
+const RANK_COLOR := {"전설": GOLD, "영웅": Color("#ffb6ff"), "희귀": Color("#90eaff")}
+const STATS := [
+	["max_hp", "체력", "health-heart", 2], ["attack", "공격력", "weapon_swords", 0],
+	["defense", "방어력", "defense-shield", 1]
+]
+
+var profile: Node
+var chapter: Array
+var refs := {}
+var section_id: String
+var page: Control
+var height: float
+var face: FontVariation
+var popup: Control
+var content: Control
+var _old_size: Vector2
+
+func _begin(screen: String, data: Node, stages: Array) -> void:
+	section_id = screen
+	profile = data
+	chapter = stages
+	face = FontVariation.new()
+	face.base_font = FONT
+	face.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 900}
+	face.spacing_top = -4
+	face.spacing_bottom = -4
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	resized.connect(_resize_lobby)
+	_rebuild()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(popup) and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_popup()
+
+func _resize_lobby() -> void:
+	if is_inside_tree() and size != _old_size:
+		_rebuild()
+
+func _rebuild() -> void:
+	_old_size = size
+	if size.x < 1 or size.y < 1:
+		return
+	var dialog_source: Callable = refs.get("dialog_source", Callable())
+	_clear_children(self)
+	refs.clear()
+	popup = null
+	var safe := Rect2(Vector2.ZERO, size)
+	if OS.has_feature("mobile"):
+		var physical := DisplayServer.window_get_size()
+		var usable := DisplayServer.get_display_safe_area()
+		if usable.has_area() and physical.x > 0 and physical.y > 0:
+			var ratio := size / Vector2(physical)
+			safe = safe.intersection(Rect2(Vector2(usable.position) * ratio, Vector2(usable.size) * ratio))
+	if not safe.has_area():
+		safe = Rect2(Vector2.ZERO, size)
+	var factor := minf(safe.size.x / 720.0, safe.size.y / 1180.0)
+	height = floorf(safe.size.y / factor)
+	if section_id != "dialog":
+		var backdrop := _art(self, ART + "twilight_arena.png" if section_id == "home" else "sky", 0, 0, size.x, size.y)
+		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	page = _area(self, safe.get_center().x - 360 * factor, safe.position.y, 720, height)
+	page.scale = Vector2.ONE * factor
+	if section_id != "dialog":
+		content = _area(page, 0, HEAD, 720, height - HEAD - FOOT)
+		_build_content()
+		_header()
+		_nav()
+		_appear(content, false)
+	if dialog_source.is_valid():
+		dialog_source.call()
+
+func _build_content() -> void:
+	pass
+
+func _clear_children(parent: Node) -> void:
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
+func _place(parent: Node, item: Control, x: float, y: float, w: float, h: float) -> void:
+	item.mouse_filter = MOUSE_FILTER_IGNORE
+	item.position = Vector2(x, y)
+	item.size = Vector2(w, h)
+	parent.add_child(item)
+
+func _area(parent: Node, x: float, y: float, w: float, h: float) -> Control:
+	var c := Control.new()
+	_place(parent, c, x, y, w, h)
+	return c
+
+func _art(parent: Node, key: String, x: float, y: float, w: float, h: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.texture = load(key if key.begins_with("res://") else KIT + key + ".svg")
+	_place(parent, t, x, y, w, h)
+	return t
+
+func _icon(parent: Node, key: String, x: float, y: float, w: float, h: float) -> TextureRect:
+	var path := UI if "-" in key else ART
+	if key.begins_with("res://"):
+		path = key
+	else:
+		path += "icons/" + key + ".png"
+	var t := _art(parent, path, x, y, w, h)
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.set_meta("pictogram", true)
+	return t
+
+func _plate(parent: Node, key: String, x: float, y: float, w: float, h: float, edge := 30) -> NinePatchRect:
+	var surface := NinePatchRect.new()
+	surface.texture = load(KIT + key + ".svg")
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		surface.set_patch_margin(side, edge)
+	_place(parent, surface, x, y, w, h)
+	return surface
+
+func _text(parent: Node, value: String, x: float, y: float, w: float, h: float, pts := 28, color := WHITE, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 6) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.set_meta("allocated", Vector2(w, h))
+	label.horizontal_alignment = align
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", face)
+	label.add_theme_font_size_override("font_size", pts)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", INK)
+	label.add_theme_constant_override("outline_size", outline)
+	if outline > 0:
+		label.add_theme_color_override("font_shadow_color", Color(0.05, 0.02, 0.12, 0.85))
+		label.add_theme_constant_override("shadow_offset_y", 3)
+		label.add_theme_constant_override("shadow_outline_size", outline - 1)
+	_place(parent, label, x, y, w, h)
+	return label
+
+func _hit(parent: Node, x: float, y: float, w: float, h: float, callback: Callable, hint: String) -> Button:
+	var b := Button.new()
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "pressed", "hover", "disabled", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, empty)
+	b.accessibility_name = hint
+	b.focus_mode = FOCUS_NONE
+	_place(parent, b, x, y, w, h)
+	b.mouse_filter = MOUSE_FILTER_PASS
+	b.disabled = not callback.is_valid()
+	if not b.disabled:
+		b.pressed.connect(callback)
+		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		b.button_down.connect(_pressure.bind(b, true))
+		b.button_up.connect(_pressure.bind(b, false))
+	return b
+
+func _pressure(button: Button, pressed: bool) -> void:
+	button.pivot_offset = button.size * 0.5
+	var old: Tween = button.get_meta("feedback", null) if button.has_meta("feedback") else null
+	if old and old.is_valid():
+		old.kill()
+	var tween := button.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2.ONE * (0.95 if pressed else 1.0), 0.09)
+	tween.tween_property(button, "modulate", Color(0.87, 0.9, 1.0) if pressed else Color.WHITE, 0.09)
+	button.set_meta("feedback", tween)
+
+func _key(parent: Node, title: String, skin: String, x: float, y: float, w: float, h: float, action := Callable(), pts := 30) -> Button:
+	var b := _hit(parent, x, y, w, h, action, title)
+	_plate(b, "key_" + skin, 0, 0, w, h, 26)
+	var light := skin == "slate" or skin == "sky" or skin == "coral"
+	_text(b, title, 2, 0, w - 4, h - 9, pts, WHITE if light else Color("#442218"), HORIZONTAL_ALIGNMENT_CENTER, 5 if light else 0)
+	return b
+
+func _appear(node: Control, pop := true, delay := 0.0) -> void:
+	node.modulate.a = 0
+	node.pivot_offset = node.size * 0.5
+	var t := node.create_tween().set_parallel()
+	t.tween_property(node, "modulate:a", 1.0, 0.13).set_delay(delay)
+	if pop:
+		node.scale = Vector2.ONE * 0.84
+		t.tween_property(node, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(delay)
+
+func _glint(parent: Control, x: float, y: float, delay: float) -> void:
+	var spark := _art(parent, "spark", x, y, 30, 38)
+	spark.pivot_offset = spark.size * 0.5
+	spark.scale = Vector2.ZERO
+	var pulse := spark.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	pulse.tween_interval(delay)
+	pulse.tween_property(spark, "scale", Vector2.ONE, 0.34)
+	pulse.tween_property(spark, "scale", Vector2.ZERO, 0.52)
+	pulse.tween_interval(1.47)
+
+func _float_orb(parent: Control, x: float, ground: float, width: float) -> TextureRect:
+	var h := width * 0.60
+	_art(parent, "orbit", x - width * 0.65, ground - h * 0.30, width * 1.3, h * 0.62)
+	var shadow := _art(parent, "ground", x - width * 0.46, ground - h * 0.16, width * 0.86, h * 0.34)
+	refs.character_shadow = shadow
+	var hero := _icon(parent, HERO, x - width * 0.5, ground - h + 12, width, h)
+	var idle := hero.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for delta in [-9, 0]:
+		idle.tween_property(hero, "position:y", ground - h + 12 + delta, 1.16)
+		idle.parallel().tween_property(shadow, "modulate:a", 0.58 if delta else 1.0, 1.16)
+	return hero
+
+func _num(value: int) -> String:
+	var raw := str(value)
+	for i in range(raw.length() - 3, 0, -3):
+		raw = raw.insert(i, ",")
+	return raw
+
+func _short(value: int) -> String:
+	if value >= 1000000:
+		return "%.1fM" % (value / 1000000.0)
+	return "%.1fK" % (value / 1000.0) if value >= 10000 else _num(value)
+
+func _next_stage() -> int:
+	return 1 if profile.chapter_cleared else clampi(profile.highest_stage_reached + 1, 1, chapter.size())
+
+func _header() -> void:
+	var header := _area(page, 0, 0, 720, HEAD)
+	refs.header = header
+	_art(header, "hud", 0, 0, 720, HEAD)
+	var identity := _hit(header, 0, 0, 291, 111, nav_requested.emit.bind("gear"), "기사 장비와 능력치")
+	refs.header_avatar = _art(identity, "face", 8, 7, 100, 100)
+	refs.header_portrait = _icon(identity, "profile_orb", 16, 15, 84, 84)
+	_text(identity, "초록의 기사", 118, 7, 171, 47, 31, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	refs.power_panel = _area(identity, 117, 53, 164, 49)
+	_icon(refs.power_panel, "weapon_swords", 1, 1, 44, 44)
+	_text(refs.power_panel, _short(profile.combat_power()), 51, 0, 112, 46, 32, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	var row := _area(header, 294, 7, 422, 90)
+	refs.wallet_row = row
+	var values := [profile.gems, profile.gold, profile.parts]
+	for i in 3:
+		var wallet := _hit(row, i * 141, 0, 140, 90, offer_requested.emit, ["수정", "금화", "성장 재료"][i] + " " + _num(values[i]))
+		_plate(wallet, "pill", 10, 17, 128, 56, 26)
+		_icon(wallet, ["currency_gem", "currency_coin", "currency_parts"][i], 0, 19, 47, 50)
+		_text(wallet, _short(values[i]), 46, 20, 89, 48, 27)
+
+func _nav() -> void:
+	var nav := _area(page, 0, height - FOOT, 720, FOOT)
+	refs.bottom_nav = nav
+	refs.nav_buttons = []
+	var cursor := 0
+	for info in TABS:
+		var selected: bool = info[0] == section_id
+		var w := 204 if selected else 129
+		var button := _hit(nav, cursor, 0, w, FOOT, nav_requested.emit.bind(info[0]), info[1])
+		_art(button, "tab_lit" if selected else "tab_rest", 0, 0, w, FOOT)
+		var side := 108 if selected else 86
+		_icon(button, info[2], (w - side) * 0.5, 0 if selected else 15, side, side)
+		_text(button, info[1], 1, 108, w - 2, 45, 34 if selected else 28, INK if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0 if selected else 6)
+		if selected:
+			var symbol := button.get_child(1) as Control
+			symbol.pivot_offset = symbol.size * 0.5
+			var bounce := symbol.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			bounce.tween_property(symbol, "scale", Vector2.ONE, 0.21).from(Vector2.ONE * 0.75)
+		refs.nav_buttons.append(button)
+		cursor += w
+
+func _scroller(parent: Control, x: float, y: float, w: float, h: float) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_place(parent, scroll, x, y, w, h)
+	scroll.mouse_filter = MOUSE_FILTER_STOP
+	return scroll
+
+func _track(parent: Control, x: float, y: float, w: float, progress: float) -> Control:
+	refs.progress_track = _plate(parent, "track", x, y, w, 28, 13)
+	var fill := _area(parent, x + 4, y + 4, 0, 20)
+	fill.clip_contents = true
+	_plate(fill, "fill", 0, 0, w - 8, 20, 9)
+	fill.create_tween().tween_property(fill, "size:x", (w - 8) * clampf(progress, 0, 1), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	return fill
+
+func _tier(parent: Node, item: Dictionary, x: float, y: float, side: float) -> Control:
+	var frame := _area(parent, x, y, side, side)
+	_art(frame, "slot_" + str(RANK.get(item.get("rarity", ""), "basic")), 0, 0, side, side)
+	var icon := _icon(frame, item.icon, side * 0.13, side * 0.13, side * 0.74, side * 0.74)
+	frame.set_meta("rank_icon", icon)
+	return frame
+
+func _dialog(title: String, body_height: float, source: Callable) -> VBoxContainer:
+	_close_popup()
+	refs.dialog_source = source
+	popup = Control.new()
+	add_child(popup)
+	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	popup.mouse_filter = MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.025, 0.02, 0.105, 0.80)
+	_place(popup, dim, 0, 0, size.x, size.y)
+	var sheet_height := minf(height - 116, body_height + 240)
+	var shell := _area(popup, page.position.x, page.position.y, 720, height)
+	shell.scale = page.scale
+	var panel := _area(shell, 32, (height - sheet_height) * 0.5, 656, sheet_height)
+	refs.popup_panel = panel
+	_plate(panel, "panel", 0, 24, 656, sheet_height - 24)
+	_art(panel, "title", 4, 0, 648, 92)
+	_text(panel, title, 64, 4, 528, 68, 40, WHITE)
+	var close := _hit(panel, 576, -6, 90, 90, _close_popup, "닫기")
+	refs.popup_close = close
+	refs.popup_close_icon = _art(close, "exit", 8, 8, 74, 74)
+	var scroll := _scroller(panel, 24, 103, 608, sheet_height - 240)
+	refs.popup_scroll = scroll
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12)
+	scroll.add_child(body)
+	refs.popup_body = body
+	refs.popup_footer = _area(panel, 24, sheet_height - 124, 608, 102)
+	_appear(panel)
+	return body
+
+func _block(body: Control, h: float) -> Control:
+	var row := _area(body, 0, 0, 608, h)
+	row.custom_minimum_size.y = h
+	return row
+
+func _close_popup() -> void:
+	if is_instance_valid(popup):
+		remove_child(popup)
+		popup.queue_free()
+		popup = null
+	for key in ["popup_panel", "popup_scroll", "popup_close", "popup_close_icon", "popup_body", "popup_footer", "dialog_source"]:
+		refs.erase(key)

@@ -80,3 +80,25 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 `tests/ui_review_fixture.gd`의 상품·보유 장비·던전·성장 수치는 UI 렌더링 검수만을 위한 샘플이다. 일반 게임 실행은 이 fixture를 로드하지 않는다. 샘플은 `ProfileStore`에 저장되지 않고 재화/보상/장비/성장을 변경하지 않는다. 정상 실행에서 실제 프로필에 데이터가 없는 화면은 빈 상태 또는 비활성 상세로 표시한다.
 
 외부 이미지 URL과 직접 열람/검색 인덱스 구분은 [`UI_REDESIGN_RESEARCH.md`](../../../../docs/UI_REDESIGN_RESEARCH.md) 및 [`BENCHMARKS.md`](../../../../docs/BENCHMARKS.md)를 참조한다. 상용 게임의 캡처·리소스는 프로젝트에 포함하지 않는다.
+
+
+## 2026-12-14 로비 GUI 키트
+
+`assets/ui/atlas_rpg/`의 독립 SVG 47종과 배너 셰이더는 이번 작업에서 직접 작성한 ORBRAWL 전용 소스다. 외부 아이콘 팩이나 원작 캡처의 픽셀은 포함하지 않았다. 별도의 제3자 라이선스를 부여하지 않는다. 아래 목록은 확장자를 생략했다.
+
+| 파일 | 용도 |
+|---|---|
+| key_sun, key_sky, key_leaf, key_slate, key_coral, key_launch | 주요·보조·다중·비활성 버튼, 경고용 변형, 전투 시작 |
+| tab_rest, tab_lit, face, hud, pill | 탭 기본과 선택, 프로필, 상단 바, 금액과 상태 표시 |
+| panel, paper, notice, title, journey, track, fill | 본문, 상세, 전투력 띠, 팝업 머리, 보상 배너, 진행도 바탕 및 채움 |
+| halo, ground, sky, exit, arrow, tick, lock | 빛, 그림자, 배경, 닫기, 화살표, 완료, 잠금 |
+| slot_legend, slot_epic, slot_rare, slot_basic | 전설·영웅·희귀·기본 프레임 |
+| shop_elite, shop_myth, shop_market, speech, shelf | 상자와 보급품 배너, 설명, 분류 제목 |
+| stat_attack, stat_defense, stat_max_hp | 공격력, 방어력, 체력 카드 |
+| horizon_story, horizon_gold, horizon_materials, horizon_boss, horizon_tower, edge | 여정과 네 도전 배너 하부 및 공통 윤곽 |
+| orbit, sigil, spark, veiling | 발판, 문양, 반짝임과 명암 |
+| horizon.gdshader | 도전 배너 그림의 왼쪽 경계 혼합 |
+
+`assets/ui/backgrounds/night_market.png`는 OpenAI 내장 이미지 생성 도구로 제작한 신규 상점 무대다. 남색 진열대, 양옆의 물약과 랜턴, 비어 있는 중앙 받침대를 요청했다. OpenAI 서비스 이용 조건에 따른 생성물이며 별도 무료 에셋 라이선스나 독점성을 주장하지 않는다. 상품, 아이콘, 문자, 버튼은 런타임에 따로 배치한다.
+
+기존 공, 아이콘, 배경과 Noto Sans KR은 원래 출처와 OFL 고지를 유지했다. 축소용 밉맵 설정은 로비 리소스에만 적용했다. 원작 영상, 스크린샷, 비교판은 프로젝트에 포함하지 않았다.

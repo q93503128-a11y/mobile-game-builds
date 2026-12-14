@@ -459,76 +459,21 @@ func show_abandon_confirm() -> void:
 	box.add_child(_button("계속 전투", false, 15, func() -> void: show_pause()))
 	box.add_child(_button("포기하고 결과 보기", true, 15, func() -> void: abandon_requested.emit()))
 
-func show_rewards(profile: Node, chapter: Array) -> void:
+func _lobby_dialog(profile: Node, stages: Array, offer: bool) -> void:
 	_clear(modal_root)
-	var overlay := _modal_overlay()
-	var panel := _modal_panel(overlay, minf(640, 294 + chapter.size() * 62))
-	var box := _modal_content(panel, "여정 보상", "구간 기록과 보상을 확인하세요.")
-	for i in range(chapter.size()):
-		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", _style(Color("#113857"), Color("#456a82"), 11, 1))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 7)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_child(_label("1-%d  %s" % [i + 1, str(chapter[i].get("title", "전투"))], 13, WHITE))
-		info.add_child(_label(_reward_text(chapter[i].get("reward", {})), 10, MUTED))
-		line.add_child(info)
-		var claim := _button("", true, 11)
-		claim.custom_minimum_size = Vector2(82, 36)
-		if profile.has_claimed_stage_reward(i + 1):
-			claim.text = "수령 완료"
-			claim.disabled = true
-		elif profile.can_claim_stage_reward(i + 1):
-			claim.text = "받기"
-			var stage_id := i + 1
-			claim.pressed.connect(func() -> void: claim_stage_requested.emit(stage_id))
-		else:
-			claim.text = "잠김"
-			claim.disabled = true
-		line.add_child(claim)
-		_margin(row, 9, 4, 9, 4).add_child(line)
-		box.add_child(row)
-	if bool(profile.get("chapter_cleared")):
-		var chapter_claim := _button("첫 완주 보상 받기", true, 14)
-		chapter_claim.disabled = profile.chapter_reward_claimed
-		chapter_claim.text = "완주 보상 수령 완료" if profile.chapter_reward_claimed else "첫 완주 보상 받기"
-		chapter_claim.pressed.connect(func() -> void: claim_chapter_requested.emit())
-		box.add_child(chapter_claim)
-	box.add_child(_button("닫기", false, 13, func() -> void: _clear(modal_root)))
+	var dialog := preload("res://scripts/ui/lobby_dialog.gd").new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal_root.add_child(dialog)
+	dialog.buy.connect(purchase_requested.emit)
+	dialog.claim_stage.connect(claim_stage_requested.emit)
+	dialog.claim_chapter.connect(claim_chapter_requested.emit)
+	dialog.present(profile, stages, offer)
+
+func show_rewards(profile: Node, chapter: Array) -> void:
+	_lobby_dialog(profile, chapter, false)
 
 func show_offer(profile: Node) -> void:
-	_clear(modal_root)
-	var overlay := _modal_overlay()
-	var panel := _modal_panel(overlay, 388)
-	var box := _modal_content(panel, "기사단 첫 보급", "한 번 한정 · 수정으로 교환")
-	var art := PanelContainer.new()
-	art.custom_minimum_size.y = 115
-	art.add_theme_stylebox_override("panel", _style(Color("#205879"), GOLD, 15, 2))
-	var art_box := VBoxContainer.new()
-	art_box.add_theme_constant_override("separation", 2)
-	var glyph := Control.new()
-	glyph.set_script(load("res://scripts/ui/glyph.gd"))
-	glyph.set("kind", "offer")
-	glyph.set("tint", GOLD)
-	glyph.custom_minimum_size = Vector2(42, 40)
-	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	art_box.add_child(glyph)
-	art_box.add_child(_label("금화 450  ·  성장 재료 12", 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-	art.add_child(art_box)
-	box.add_child(art)
-	box.add_child(_label("챕터 도전을 돕는 첫 보급품입니다.", 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true))
-	var price := "수정 %s" % _number(ProfileStore.OFFER_COST_GEMS)
-	if profile.offer_purchased:
-		price = "이미 수령한 상품입니다."
-	elif profile.gems < ProfileStore.OFFER_COST_GEMS:
-		price = "수정이 부족합니다."
-	box.add_child(_label(price, 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	var purchase := _button("보급품 받기", true, 16)
-	purchase.disabled = not profile.can_purchase_offer()
-	purchase.pressed.connect(func() -> void: purchase_requested.emit())
-	box.add_child(purchase)
-	box.add_child(_button("닫기", false, 13, func() -> void: _clear(modal_root)))
+	_lobby_dialog(profile, [], true)
 
 func show_section(section: String, profile: Node, chapter: Array, review_fixture: Dictionary = {}) -> void:
 	if section == "home":
@@ -538,7 +483,13 @@ func show_section(section: String, profile: Node, chapter: Array, review_fixture
 	_clear(modal_root)
 	backdrop.visible = false
 	var menu := Control.new()
-	menu.set_script(load("res://scripts/ui/menu_screen.gd"))
+	var menus := {
+		"shop": preload("res://scripts/ui/lobby_shop.gd"),
+		"gear": preload("res://scripts/ui/lobby_gear.gd"),
+		"adventure": preload("res://scripts/ui/lobby_adventure.gd"),
+		"growth": preload("res://scripts/ui/lobby_growth.gd")
+	}
+	menu.set_script(menus[section])
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen_root.add_child(menu)
 	menu.call("setup", section, profile, chapter, review_fixture)

@@ -37,7 +37,17 @@ func _review_home(viewport_size: Vector2i) -> void:
 	var home_refs: Dictionary = home.get("refs")
 	_check(home_refs.get("nav_buttons", []).size() == 5, "home nav count")
 	_check_nav_selection(home_refs.get("nav_buttons", []), "home", "home")
+	_assert_text_geometry(home, viewport_size, "home")
 	await _capture("home", viewport_size)
+	await _click_control(home_refs.menu_button)
+	await _capture("home-menu", viewport_size)
+	await _click_control(home_refs.menu_close)
+	await _click_control(home_refs.reward_buttons[0])
+	await _capture("home-rewards", viewport_size)
+	_assert_text_geometry(ui.modal_root, viewport_size, "rewards")
+	await _click_control(home_refs.nav_buttons[1])
+	_check(main_scene.current_view == "home", "modal blocks navigation behind the scrim")
+	await _click_control(_find_button(ui.modal_root, "닫기"))
 	root.remove_child(main_scene)
 	main_scene.free()
 	await _settle()
@@ -46,6 +56,33 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	var main_scene := await _new_main_scene(viewport_size)
 	var ui: Control = main_scene.get("ui")
 	var chapter: Array = main_scene.get("chapter")
+	ui.call("show_section", section, profile, chapter)
+	await _settle()
+	var live: Control = ui.screen_root.get_child(0)
+	_assert_text_geometry(live, viewport_size, "live-" + section)
+	await _capture("live-" + section, viewport_size)
+	if section == "shop":
+		_check(live.refs.product_buttons.is_empty(), "sample products absent in normal catalog")
+		await _click_control(live.refs.shop_categories.recommended)
+		_check(live.refs.live_offer_button != null, "catalog presents the existing offer")
+		await _capture("live-shop-recommended", viewport_size)
+	elif section == "adventure":
+		_check(live.refs.dungeon_buttons.is_empty(), "sample dungeons absent in normal campaign")
+		await _click_control(live.refs.chapter_reward)
+		_check(ui.modal_root.get_child_count() > 0, "campaign rewards open existing route")
+		await _click_control(_find_button(ui.modal_root, "닫기"))
+	elif section == "gear":
+		_check(live.refs.inventory_item_buttons.is_empty(), "sample inventory absent in normal gear")
+		await _click_control(live.refs.gear_slots.weapon)
+		_check_popup_geometry(live, "live slot")
+		await _capture("live-gear-detail", viewport_size)
+		await _click_control(live.refs.popup_close)
+	elif section == "growth":
+		_check(live.refs.growth_card_upgrade_buttons.is_empty(), "no live upgrade transactions")
+		await _click_control(live.refs.growth_cards[1])
+		_check_popup_geometry(live, "live stat")
+		await _capture("live-growth-detail", viewport_size)
+		await _click_control(live.refs.popup_close)
 	ui.call("show_section", section, profile, chapter, fixture)
 	await _settle()
 	var screen_root: Control = ui.get("screen_root")
@@ -62,9 +99,9 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	var header_portrait := refs.get("header_portrait") as Control
 	_check(_within_rect(header_portrait.get_global_rect(), header_avatar.get_global_rect()), section + " profile icon stays inside its frame")
 	_check(header_portrait.get_global_rect().get_center().distance_to(header_avatar.get_global_rect().get_center()) <= 1.0, section + " profile icon is centered in its frame")
-	var title_bar := refs.get("title_bar") as Control
-	if title_bar.visible:
-		_assert_tree_inside(title_bar, title_bar, section + " title bar contents")
+	var visible_scroll := refs.scroll as ScrollContainer
+	_check(visible_scroll.get_global_rect().end.y <= refs.bottom_nav.get_global_rect().position.y, section + " fixed nav clears scroll")
+	_check(visible_scroll.get_global_rect().position.y >= refs.header.get_global_rect().end.y, section + " fixed header clears scroll")
 	_check(_within_screen(refs.get("bottom_nav") as Control, viewport_size), section + " nav bounds")
 	await _capture(section, viewport_size)
 	match section:
@@ -87,7 +124,6 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 
 func _check_nav_selection(nav_buttons: Array, active_section: String, context: String) -> void:
 	var ids := ["shop", "gear", "home", "adventure", "growth"]
-	var tile_names := ["shop_tile.png", "equipment_tile.png", "home_selected_tile.png", "adventure_tile.png", "growth_tile.png"]
 	if nav_buttons.size() != ids.size():
 		return
 	for index in range(ids.size()):
@@ -96,9 +132,9 @@ func _check_nav_selection(nav_buttons: Array, active_section: String, context: S
 		if tile == null or tile.texture == null:
 			_fail(context + " nav tile texture is missing")
 			continue
-		var expected: String = "home_selected_tile.png" if str(ids[index]) == active_section else str(tile_names[index])
-		if str(ids[index]) == "home" and active_section != "home":
-			expected = "shop_tile.png"
+		var expected := "tab_lit.svg" if ids[index] == active_section else "tab_rest.svg"
+		var icon := button.get_child(1) as TextureRect
+		_check(absf(icon.get_global_rect().get_center().x - button.get_global_rect().get_center().x) < 1.1, context + " nav icon is centered")
 		_check(tile.texture.resource_path.ends_with(expected), context + " highlights only the selected tab")
 
 func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
@@ -124,6 +160,9 @@ func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: V
 	if result_button != null:
 		(refs.get("scroll") as ScrollContainer).ensure_control_visible(result_button)
 		await _settle()
+		_check(category_rail.get_global_rect().position.y >= result_button.get_global_rect().end.y - 1.0, "last shop action clear of categories")
+		if refs.scroll.scroll_vertical > 0:
+			await _capture("shop-scroll", viewport_size)
 		await _click_control(result_button)
 		_check(refs.has("popup_body"), "chest result opens")
 		_check_popup_geometry(menu, "chest result")
@@ -134,14 +173,19 @@ func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: V
 				_assert_tree_inside(result_card as Control, result_card as Control, "chest result card contents")
 		await _capture("shop-chest-result", viewport_size)
 		await _close_menu_popup(menu, refs)
-	var category_buttons: Dictionary = refs.get("shop_categories")
-	var recommended_button := category_buttons.get("recommended") as Button
+	for category in ["gems", "packages"]:
+		await _click_control(refs.shop_categories[category])
+		_assert_text_geometry(menu, viewport_size, "shop-" + category)
+		await _capture("shop-" + category, viewport_size)
+	var recommended_button := refs.shop_categories.recommended as Button
 	await _settle()
 	await _click_control(recommended_button)
 	_check(str(menu.get("shop_category")) == "recommended", "shop category selection")
+	await _capture("shop-recommended", viewport_size)
 	if refs.get("live_offer_button") is Button:
 		await _click_control(refs.get("live_offer_button") as Button)
 		_check((ui.get("modal_root") as Control).get_child_count() > 0, "existing offer flow opens")
+		_assert_text_geometry(ui.modal_root, viewport_size, "offer")
 		await _capture("shop-live-offer", viewport_size)
 		var close_offer := _find_button(ui.get("modal_root"), "닫기")
 		if close_offer != null:
@@ -195,8 +239,15 @@ func _review_gear(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> v
 		await _click_control(inventory[0] as Button)
 		_check(refs.has("popup_body"), "inventory item detail opens")
 		_check_popup_geometry(menu, "inventory detail")
+		await _capture("gear-inventory", viewport_size)
 		await _close_menu_popup(menu, refs)
+	await _click_control(refs.filters["장신구"])
+	_check(refs.inventory_item_buttons.size() == 4, "filter selects rings and charms")
+	await _click_control(refs.filters["전체"])
+	_check(refs.inventory_item_buttons.size() == 6, "filter restores inventory")
 	var nav_before := (refs.get("bottom_nav") as Control).get_global_rect()
+	menu_scroll.scroll_vertical = 0
+	await process_frame
 	var scroll_bar := menu_scroll.get_v_scroll_bar()
 	if scroll_bar.max_value > scroll_bar.page + 1.0:
 		var scroll_before := menu_scroll.scroll_vertical
@@ -294,6 +345,7 @@ func _new_main_scene(viewport_size: Vector2i) -> Node:
 	return scene
 
 func _settle() -> void:
+	await create_timer(0.28).timeout
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -342,6 +394,7 @@ func _assert_tree_inside(node: Control, bounds_owner: Control, label: String) ->
 
 func _check_popup_geometry(menu: Control, name: String) -> void:
 	var refs: Dictionary = menu.get("refs")
+	_assert_text_geometry(refs.popup_panel, root.size, name)
 	var panel := refs.get("popup_panel") as Control
 	var scroll := refs.get("popup_scroll") as Control
 	var body := refs.get("popup_body") as Control
@@ -388,7 +441,7 @@ func _profile_snapshot() -> Dictionary:
 	}
 
 func _find_button(node: Node, target: String) -> Button:
-	if node is Button and (node as Button).text == target:
+	if node is Button and ((node as Button).text == target or (node as Button).accessibility_name == target):
 		return node as Button
 	for child in node.get_children():
 		var found := _find_button(child, target)
@@ -417,10 +470,12 @@ func _assert_text_geometry(root_node: Control, viewport_size: Vector2i, section:
 		var font_size := label.get_theme_font_size("font_size")
 		var physical_font_size := float(font_size) * pixel_scale
 		_check(physical_font_size >= 12.0, section + " readable rendered text size")
-		var required_height := label.get_theme_font("font").get_height(font_size)
+		var allocated: Vector2 = label.get_meta("allocated", label.size)
+		_check(label.size.x <= allocated.x + 2, section + " text width " + label.text)
+		var required_height := label.get_theme_font("font").get_height(font_size) * label.get_line_count()
 		_check(label.size.y + 2.0 >= required_height, section + " label line fits its control")
 		if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
-			var required_width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			var required_width := label.get_theme_font("font").get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 			_check(label.size.x + 2.0 >= required_width, section + " unwrapped text fits its control: " + label.text + " width=" + str(label.size.x) + " required=" + str(required_width))
 	for parent in [root_node]:
 		_assert_sibling_labels_nonoverlapping(parent, section)
@@ -441,10 +496,36 @@ func _assert_sibling_labels_nonoverlapping_recursive(node: Control, section: Str
 			_assert_sibling_labels_nonoverlapping_recursive(child as Control, section)
 
 func _assert_sibling_labels_nonoverlapping(parent: Control, section: String) -> void:
+	if parent.has_meta("rank_icon"):
+		var icon: Control = parent.get_meta("rank_icon")
+		_check(parent.get_global_rect().get_center().distance_to(icon.get_global_rect().get_center()) <= 1.0, section + " centered rarity icon")
+	var hits: Array[Control] = []
+	var symbols: Array[Control] = []
+	for element in parent.get_children():
+		if element is Button and element.is_visible_in_tree() and not element.disabled:
+			hits.append(element)
+		if element is TextureRect and element.has_meta("pictogram"):
+			symbols.append(element)
+	for i in hits.size():
+		for j in range(i + 1, hits.size()):
+			_check(not hits[i].get_global_rect().intersects(hits[j].get_global_rect()), section + " adjacent button targets " + hits[i].accessibility_name + "/" + hits[j].accessibility_name)
 	var siblings: Array[Label] = []
 	for child in parent.get_children():
 		if child is Label and (child as Label).is_visible_in_tree():
 			siblings.append(child as Label)
+	for label in siblings:
+		var ink := label.get_global_rect()
+		var font := label.get_theme_font("font")
+		var extents := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
+		var delta := ink.size - extents
+		if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			ink.position.x += delta.x * 0.5
+		elif label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+			ink.position.x += delta.x
+		ink.position.y += delta.y * 0.5
+		ink.size = extents
+		for obstacle in symbols + hits:
+			_check(not ink.intersects(obstacle.get_global_rect()), section + " text clears icon or target " + label.text + " / " + obstacle.name)
 	for left_index in range(siblings.size()):
 		for right_index in range(left_index + 1, siblings.size()):
 			var left_rect := siblings[left_index].get_global_rect()

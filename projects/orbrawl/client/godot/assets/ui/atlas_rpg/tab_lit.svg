@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="182" viewBox="0 0 212 182">
+<defs><linearGradient id="a" x2="0" y2="1"><stop offset="0" stop-color="#fff082" stop-opacity="1"/><stop offset="0.5" stop-color="#ffb817" stop-opacity="1"/><stop offset="1" stop-color="#e96e11" stop-opacity="1"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<rect x="2" y="5" width="208" height="175" rx="22" fill="#af5515" stroke="#0f0e23" stroke-width="6"/>
+<rect x="8" y="8" width="196" height="156" rx="17" fill="url(#a)" stroke="#fff395" stroke-width="5"/>
+<g transform="translate(106 92)" opacity=".135"><path transform="rotate(0)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(25.714285714285715)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(51.42857142857143)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(77.14285714285714)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(102.85714285714286)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(128.57142857142858)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(154.28571428571428)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(180)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(205.71428571428572)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(231.42857142857142)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(257.14285714285717)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(282.85714285714283)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(308.57142857142856)" d="M0 0L1100 -50 1100 108Z" fill="white"/><path transform="rotate(334.2857142857143)" d="M0 0L1100 -50 1100 108Z" fill="white"/></g>
+<path d="M14 31Q12 16 31 16L181 16Q155 20 30 24Z" fill="#fffee4" stroke="none" stroke-width="0"/>
+<g transform="translate(189 39) scale(1.7)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(28 102) scale(1.1)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(174 113) scale(0.7)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g></g>
+</svg>

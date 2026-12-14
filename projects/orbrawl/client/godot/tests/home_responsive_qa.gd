@@ -56,7 +56,7 @@ func _run() -> void:
 			var title_rect := _visible_label_rect(reward_title)
 			var count_rect := _visible_label_rect(reward_count)
 			var title_count_clear := not title_rect.intersects(count_rect, true)
-			var title_clears_crest := reward_title.position.x >= rewards_panel.size.x * 0.55 and reward_title.position.y >= rewards_panel.size.y * 0.20
+			var title_clears_crest := title_rect.position.x > rewards_panel.get_global_rect().position.x + 36 and title_rect.end.y <= progress_track.get_global_rect().position.y
 			var count_stays_inside_ribbon := reward_count.position.x + reward_count.size.x <= rewards_panel.size.x * 0.92
 			var title_chest_clear := true
 			var count_chest_clear := true
@@ -74,7 +74,7 @@ func _run() -> void:
 		var menu_open: bool = (refs.get("menu_overlay") as Control).visible
 		(refs.get("menu_close") as Button).pressed.emit()
 		await process_frame
-		var menu_closed: bool = not (refs.get("menu_overlay") as Control).visible
+		var menu_closed: bool = not is_instance_valid(refs.get("menu_overlay")) or not (refs.get("menu_overlay") as Control).is_inside_tree()
 		var controls_ok: bool = refs.get("nav_buttons").size() == 5 and wallet_row.get_child_count() == 3 and offer_content_ok and reward_banner_ok and refs.get("left_actions").size() == 3 and refs.get("right_actions").size() == 3 and refs.get("support_buttons").size() == 2 and refs.get("reward_buttons").size() == 3 and refs.has("gear_shortcut") and refs.has("adventure_shortcut") and menu_open and menu_closed
 		var text_ok := headline != null and action != null and headline.size.y >= 16 and action.size.y >= 16 and _labels_fit(home)
 		var image := root.get_texture().get_image()
@@ -82,7 +82,7 @@ func _run() -> void:
 		var capture_error := image.save_png(path)
 		var passed: bool = bounds_ok and text_ok and controls_ok and capture_error == OK
 		all_passed = all_passed and passed
-		print("HOME_LAYOUT size=%s pass=%s bounds=%s text=%s controls=%s rewards_no_overlap=%s ui_scale=%.2f wallets=%s headline=%s action=%s capture=%d path=%s" % [viewport_size, passed, bounds_ok, text_ok, controls_ok, reward_banner_ok, home.call("_text_scale"), wallet_debug.strip_edges(), _label_debug(headline), _label_debug(action), capture_error, path])
+		print("HOME_LAYOUT size=%s pass=%s bounds=%s text=%s controls=%s rewards_no_overlap=%s ui_scale=%.2f wallets=%s headline=%s action=%s capture=%d path=%s" % [viewport_size, passed, bounds_ok, text_ok, controls_ok, reward_banner_ok, float(viewport_size.x) / 720.0, wallet_debug.strip_edges(), _label_debug(headline), _label_debug(action), capture_error, path])
 		main_scene.queue_free()
 		await process_frame
 	quit(0 if all_passed else 2)

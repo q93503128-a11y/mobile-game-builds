@@ -17,8 +17,8 @@ func _run() -> void:
 	var chapter: Array[Dictionary] = load("res://scripts/chapter_data.gd").encounters()
 	profile.call("finish_run", 1, false, true)
 	ui.call("show_rewards", profile, chapter)
-	await process_frame
-	await process_frame
+	await create_timer(0.42).timeout
+	await RenderingServer.frame_post_draw
 	var rewards_capture := _save_capture("rewards-320x700.png")
 	var gold_before := int(profile.get("gold"))
 	var claim_button := _find_button(ui, "받기")
@@ -34,8 +34,8 @@ func _run() -> void:
 	print("QA_REWARD found=%s enabled=%s before=%d after=%d claimed=%s" % [claim_found, claim_enabled, gold_before, reward_after, reward_has_claim])
 	var duplicate_blocked: bool = not bool(profile.call("claim_stage_reward", 1, chapter[0].get("reward", {})))
 	ui.call("show_offer", profile)
-	await process_frame
-	await process_frame
+	await create_timer(0.42).timeout
+	await RenderingServer.frame_post_draw
 	var offer_capture := _save_capture("offer-320x700.png")
 	var offer_gold_before := int(profile.get("gold"))
 	var offer_gems_before := int(profile.get("gems"))
@@ -69,7 +69,7 @@ func _run() -> void:
 	quit(0 if passed else 2)
 
 func _find_button(node: Node, label: String) -> Button:
-	if node is Button and (node as Button).text == label:
+	if node is Button and ((node as Button).text == label or (node as Button).accessibility_name == label):
 		return node as Button
 	for child in node.get_children():
 		var found := _find_button(child, label)
