@@ -5,6 +5,14 @@ signal buy
 signal claim_stage(stage: int)
 signal claim_chapter
 
+# The game root synchronously redraws the current page during a claim.
+var submitting := false
+
+func _submit(request: Callable) -> void:
+	submitting = true
+	request.call()
+	submitting = false
+
 func present(player: Node, stages: Array, offer: bool) -> void:
 	_begin("dialog", player, stages)
 	if offer:
@@ -36,6 +44,8 @@ func _offer() -> void:
 		_text(loot, ["금화", "성장 재료"][i], x + 108, 13, 157, 42, 27, BROWN, HORIZONTAL_ALIGNMENT_LEFT, 0)
 		var amount := ProfileStore.OFFER_GOLD if i == 0 else ProfileStore.OFFER_PARTS
 		_text(loot, _num(amount), x + 108, 57, 157, 63, 39, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	if profile.offer_purchased:
+		_art(stage, "tick", 340, 143, 96, 87)
 	var price := _block(body, 88)
 	var caption := "필요한 수정   %s" % _num(ProfileStore.OFFER_COST_GEMS)
 	if profile.offer_purchased:
@@ -45,7 +55,7 @@ func _offer() -> void:
 	_text(price, caption, 4, 2, 600, 72, 33)
 	_dismiss(2, 219)
 	var allowed: bool = profile.can_purchase_offer()
-	_key(refs.popup_footer, "수령 완료" if profile.offer_purchased else "보급품 받기", "sun" if allowed else "slate", 238, 4, 368, 94, buy.emit if allowed else Callable(), 34)
+	_key(refs.popup_footer, "수령 완료" if profile.offer_purchased else "보급품 받기", "sun" if allowed else "slate", 238, 4, 368, 94, _submit.bind(buy.emit) if allowed else Callable(), 34)
 
 func _rewards() -> void:
 	var clear: bool = profile.chapter_cleared
@@ -58,11 +68,14 @@ func _rewards() -> void:
 		_text(row, "1-%d   %s" % [i + 1, stage.title], 136, 22, 286, 53, 29, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
 		_loot_row(row, stage.reward, 132, 112, true)
 		var allowed: bool = profile.can_claim_stage_reward(i + 1)
-		var state := "수령 완료" if profile.has_claimed_stage_reward(i + 1) else "잠김"
-		_key(row, "받기" if allowed else state, "leaf" if allowed else "slate", 431, 43, 156, 89, claim_stage.emit.bind(i + 1) if allowed else Callable(), 27)
+		var claimed_stage: bool = profile.has_claimed_stage_reward(i + 1)
+		if claimed_stage:
+			_art(row, "tick", 72, 89, 59, 51)
+		var state := "수령 완료" if claimed_stage else "잠김"
+		_key(row, "받기" if allowed else state, "leaf" if allowed else "slate", 431, 42, 156, 92, _submit.bind(claim_stage.emit.bind(i + 1)) if allowed else Callable(), 27)
 		if allowed:
 			_appear(row, true, 0.10 + 0.06 * i)
 	if clear:
 		var claimed: bool = profile.chapter_reward_claimed
-		_key(_block(body, 96), "완주 보상 수령 완료" if claimed else "첫 완주 보상 받기", "slate" if claimed else "sun", 14, 1, 580, 94, Callable() if claimed else claim_chapter.emit)
+		_key(_block(body, 96), "완주 보상 수령 완료" if claimed else "첫 완주 보상 받기", "slate" if claimed else "sun", 14, 1, 580, 94, Callable() if claimed else _submit.bind(claim_chapter.emit))
 	_dismiss(133, 342)

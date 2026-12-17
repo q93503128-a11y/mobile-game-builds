@@ -82,7 +82,7 @@ func _inventory(top: float) -> void:
 	var grid_top := 103 if compact else 179
 	for i in 4:
 		var label: String = FILTERS[i]
-		var button := _key(panel, label, "sun" if inventory_filter == label else "slate", start + i * tab_width, 13 if compact else 77, tab_width - 4, 86, _filter.bind(label), 28)
+		var button := _key(panel, label, "sun" if inventory_filter == label else "slate", start + i * tab_width, 8 if compact else 77, tab_width - 4, 92, _filter.bind(label), 28)
 		refs.filters[label] = button
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -102,7 +102,10 @@ func _inventory(top: float) -> void:
 	var rows := ceili(grid.get_child_count() / 5.0)
 	if rows == 0:
 		var empty := _area(panel, 0, grid_top + 9, 720, 240)
-		_icon(empty, "shortcut_equipment", 282, 0, 156, 139)
+		var symbol: String = {"무기": "weapon_swords", "방어구": "armor-breastplate", "장신구": "equipment-amulet"}.get(inventory_filter, "shortcut_equipment")
+		_art(empty, "halo", 198, -7, 324, 175).modulate.a = 0.52
+		_art(empty, "ground", 256, 113, 208, 42)
+		_icon(empty, symbol, 282, 0, 156, 139)
 		var empty_copy := "보유한 장비가 없습니다" if inventory_filter == "전체" else "보유한 %s 없음" % inventory_filter
 		_text(empty, empty_copy, 36, 151, 648, 56, 31, SOFT)
 	panel.size.y = maxf(scroll.size.y - top, grid_top + (rows * 141 if rows else 250))

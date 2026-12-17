@@ -33,7 +33,12 @@ func _run() -> void:
 	var reward_claimed: bool = claim_found and claim_enabled and reward_after == gold_before + 100 and reward_has_claim
 	print("QA_REWARD found=%s enabled=%s before=%d after=%d claimed=%s" % [claim_found, claim_enabled, gold_before, reward_after, reward_has_claim])
 	var duplicate_blocked: bool = not bool(profile.call("claim_stage_reward", 1, chapter[0].get("reward", {})))
-	ui.call("show_offer", profile)
+	var reward_persisted: bool = _find_button(ui.modal_root, "수령 완료") != null
+	main_node.call("_navigate", "shop")
+	var shop: Control = ui.screen_root.get_child(0)
+	shop.refs.shop_categories.recommended.pressed.emit()
+	await create_timer(0.32).timeout
+	shop.refs.live_offer_button.pressed.emit()
 	await create_timer(0.42).timeout
 	await RenderingServer.frame_post_draw
 	var offer_capture := _save_capture("offer-320x700.png")
@@ -51,6 +56,17 @@ func _run() -> void:
 	var offer_flag := bool(profile.get("offer_purchased"))
 	var offer_purchased: bool = purchase_found and purchase_enabled and offer_flag and offer_gold_after == offer_gold_before + 450 and offer_gems_after == offer_gems_before - 900
 	print("QA_OFFER found=%s enabled=%s before=%d/%d after=%d/%d flag=%s" % [purchase_found, purchase_enabled, offer_gold_before, offer_gems_before, offer_gold_after, offer_gems_after, offer_flag])
+	await create_timer(0.32).timeout
+	await RenderingServer.frame_post_draw
+	var receipt := _save_capture("offer-claimed-320x700.png")
+	var selection_kept: bool = ui.screen_root.get_child(0) == shop and shop.shop_category == "recommended"
+	var receipt_visible := ui.modal_root.find_child("LobbyNotice", true, false) != null
+	var dismiss := _find_button(ui.modal_root, "닫기")
+	if dismiss:
+		dismiss.pressed.emit()
+	await process_frame
+	var returned: bool = ui.modal_root.get_child_count() == 0 and selection_kept and shop.shop_category == "recommended"
+	print("QA_RECEIPT reward_state=%s notice=%s return_to_recommended=%s" % [reward_persisted, receipt_visible, returned])
 	var toast: Label = ui.get("toast_label") as Label
 	if toast:
 		toast.visible = false
@@ -64,7 +80,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var victory_capture := _save_capture("victory-result-320x700.png")
-	var passed: bool = rewards_capture == OK and offer_capture == OK and skill_capture == OK and victory_capture == OK and reward_claimed and duplicate_blocked and offer_purchased and choices.size() == 3
+	var passed: bool = receipt == OK and receipt_visible and returned and reward_persisted and rewards_capture == OK and offer_capture == OK and skill_capture == OK and victory_capture == OK and reward_claimed and duplicate_blocked and offer_purchased and choices.size() == 3
 	print("QA_UI pass=%s reward_claim=%s duplicate_blocked=%s offer_purchase=%s skill_options=%d captures=%d/%d/%d/%d" % [passed, reward_claimed, duplicate_blocked, offer_purchased, choices.size(), rewards_capture, offer_capture, skill_capture, victory_capture])
 	quit(0 if passed else 2)
 

@@ -23,6 +23,7 @@ func _run() -> void:
 			await _review_section(str(section), viewport_size)
 	await _review_reward_states()
 	await _review_short_layout()
+	await _review_amounts_and_input()
 	await _review_transitions()
 	if _profile_snapshot() != profile_before:
 		_fail("The visual review changed ProfileStore data.")
@@ -303,7 +304,9 @@ func _review_adventure(main_scene: Node, menu: Control, refs: Dictionary, viewpo
 	if start != null:
 		(refs.get("scroll") as ScrollContainer).ensure_control_visible(start)
 		await _settle()
+		var background: WeakRef = weakref(menu.artwork["res://assets/home/verdant_portal_background.png"])
 		await _click_control(start)
+		_check(background.get_ref() == null, "chapter entry releases lobby textures")
 		_check(str(main_scene.get("current_view")) == "battle", "chapter start routes to existing combat")
 		_check(quit_on_go_back, "launching battle restores the original back policy")
 		main_scene.call("_return_home")
@@ -411,12 +414,75 @@ func _review_short_layout() -> void:
 	main.free()
 	await _settle()
 
+func _review_amounts_and_input() -> void:
+	var viewport_size := Vector2i(320, 700)
+	var main := await _new_main_scene(viewport_size)
+	var ui: Control = main.ui
+	# Unmounted stress data, never saved. Direct dialog signals below have
+	# no transaction listeners, even if input protection regresses.
+	var data := preload("res://scripts/profile_store.gd").new()
+	data.gems = 999999
+	data.gold = 999999999
+	data.parts = 1234567890
+	data.attack = 999999999
+	data.defense = 123456789
+	data.max_hp = 99999999
+	data.reward_eligible_through = 3
+	for section in ["home", "shop", "gear", "adventure", "growth"]:
+		ui.show_section(section, data, main.chapter)
+		await _settle()
+		var page: Control = ui.screen_root.get_child(0)
+		_assert_text_geometry(page, viewport_size, section + " large values")
+		_check(page._short(data.gems) == "999K" and page._short(data.gold) == "999M", "no rounding into the next magnitude")
+		_check(page._short(10000) == "10K" and page._short(data.parts) == "1.23B", "compact amount boundaries")
+		_check(page.refs.wallet_row.get_child(1).accessibility_name == "금화 999,999,999", "wallet retains the exact amount")
+		_check_touch_targets(page, float(viewport_size.x) / root.get_visible_rect().size.x)
+		if section in ["gear", "growth"]:
+			await _capture("stress-" + section, viewport_size)
+		if section == "growth":
+			await _click_control(page.refs.growth_cards[1])
+			_assert_text_geometry(page, viewport_size, "large stat detail")
+			await _capture("stress-detail", viewport_size)
+			await _click_control(page.refs.popup_close)
+	for offer in [true, false]:
+		var sheet := preload("res://scripts/ui/lobby_dialog.gd").new()
+		ui.modal_root.add_child(sheet)
+		sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var calls := []
+		sheet.buy.connect(func() -> void: calls.append("offer"))
+		sheet.claim_stage.connect(func(stage: int) -> void: calls.append(stage))
+		sheet.present(data, main.chapter, offer)
+		await RenderingServer.frame_post_draw
+		var action := _find_button(sheet, "보급품 받기" if offer else "받기")
+		_check(action != null and action.get_parent().modulate.a < 1.0, "action is still entering")
+		if action:
+			await _tap(action)
+			_check(calls.is_empty(), "invisible action rejects early tap")
+			await _settle()
+			await _tap(action)
+			_check(calls.size() == 1, "visible action accepts exactly one tap")
+		sheet._close_popup()
+	root.remove_child(main)
+	main.free()
+	data.free()
+	await _settle()
+
+func _check_touch_targets(parent: Control, scale: float) -> void:
+	for child in parent.get_children():
+		if child is Control and child.is_visible_in_tree():
+			if child is Button and not child.disabled:
+				var pixels: Vector2 = child.get_global_rect().size * scale
+				_check(minf(pixels.x, pixels.y) >= 39.9, "320px touch target " + child.accessibility_name + " " + str(pixels))
+			_check_touch_targets(child, scale)
+
 func _review_transitions() -> void:
 	var original_back := quit_on_go_back
 	var main_scene := await _new_main_scene(Vector2i(450, 800))
 	var ui: Control = main_scene.ui
 	var screen: Control = ui.screen_root
 	var home: Control = screen.get_child(0)
+	var terrace := "res://assets/ui/backgrounds/sunset_terrace.png"
+	var backdrop: WeakRef = weakref(home.artwork[terrace])
 	_check(not quit_on_go_back, "the lobby owns Back only while mounted")
 	await _tap(home.refs.chapter_selector)
 	await _settle()
@@ -424,6 +490,7 @@ func _review_transitions() -> void:
 	await _tap(screen.get_child(0).refs.nav_buttons[0])
 	await _settle()
 	var shop: Control = screen.get_child(0)
+	_check(backdrop.get_ref() != null and shop.artwork.get(terrace) == backdrop.get_ref(), "tabs share the mounted lobby artwork")
 	for key in ["gems", "packages", "recommended"]:
 		await _tap(shop.refs.shop_categories[key])
 	await _tap(shop.refs.nav_buttons[0])
@@ -441,11 +508,40 @@ func _review_transitions() -> void:
 	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await _settle()
 	_check(not is_instance_valid(screen.get_child(0).popup), "system Back closes the home menu")
+	for target in ["home", "adventure"]:
+		main_scene.call("_navigate", target)
+		await _settle()
+		var view: Control = screen.get_child(0)
+		var line: Label = view.refs.status_message
+		var original := line.text
+		ui.toast("완주 보상을 수령했습니다.")
+		await _settle()
+		_check(line.text == "완주 보상을 수령했습니다.", "completion uses the status line on " + target)
+		_assert_text_geometry(view, root.size, "completion " + target)
+		await create_timer(1.6).timeout
+		_check(line.text == original, "normal status returns on " + target)
 	main_scene.call("_navigate", "shop")
 	ui.call("show_section", "shop", profile, main_scene.chapter, fixture)
 	await _settle()
 	shop = screen.get_child(0)
 	_check(shop.refs.scroll_grip.visible, "short catalog shows the scroll affordance")
+	# Navigate before the next frame can settle a wheel or resize event.
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.position = shop.refs.product_buttons[0].get_global_rect().get_center()
+	root.push_input(wheel, true)
+	_check(shop.scroll.scroll_vertical > 0, "wheel scrolled the short catalog")
+	root.size = Vector2i(440, 800)
+	await process_frame
+	await _tap(shop.refs.nav_buttons[1])
+	await _settle()
+	_check(main_scene.current_view == "gear" and not is_instance_valid(shop), "no stale scroll after resize and tab change")
+	root.size = Vector2i(450, 800)
+	main_scene.call("_navigate", "shop")
+	ui.call("show_section", "shop", profile, main_scene.chapter, fixture)
+	await _settle()
+	shop = screen.get_child(0)
 	shop.refs.scroll.ensure_control_visible(shop.refs.chest_result_button)
 	await _settle()
 	var old_bar: VScrollBar = shop.refs.scroll.get_v_scroll_bar()

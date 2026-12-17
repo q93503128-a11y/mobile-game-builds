@@ -52,33 +52,38 @@ func _build_content() -> void:
 		guide = "첫 완주 보상을 수령하세요" if profile.chapter_reward_pending else "제1장 완주   ·   다시 도전하기"
 	if pending_stage > 0:
 		guide = "1-%d 보상을 수령하세요" % pending_stage
-	_text(refs.status_strip, guide, 218, 6, 455, 50, 28, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	refs.status_message = _text(refs.status_strip, guide, 218, 6, 455, 50, 28, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 
 func _journey() -> void:
 	var panel := _area(content, 112, 4, 496, 177)
 	refs.rewards_panel = panel
 	_art(panel, "journey", 0, 0, 496, 177)
-	var hit := _hit(panel, 0, 0, 496, 55, reward_requested.emit, "여정 보상")
 	var total := chapter.size()
 	var done := clampi(profile.highest_stage_reached, 0, total)
-	refs.rewards_title = _text(hit, "여정 보상", 101, 9, 192, 43, 31, GOLD)
-	refs.progress_label = _text(hit, "%d / %d" % [done, total], 298, 11, 102, 41, 29)
+	var heading := _area(panel, 0, 0, 496, 55)
+	refs.rewards_title = _text(heading, "여정 보상", 101, 9, 192, 43, 31, GOLD)
+	refs.progress_label = _text(heading, "%d / %d" % [done, total], 298, 11, 102, 41, 29)
 	_track(panel, 55, 78, 386, float(done) / maxi(1, total))
 	refs.reward_icons = []
 	refs.reward_buttons = []
 	refs.reward_labels = []
 	for i in total:
 		var center := 95 + i * (306.0 / maxi(1, total - 1))
-		var b := _hit(panel, center - 62, 55, 124, 102, reward_requested.emit, "1-%d 보상" % (i + 1))
-		var icon := _icon(b, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(i, 2)], 25, 0, 74, 61)
-		var label := _text(b, "1-%d" % (i + 1), 0, 64, 124, 38, 27)
+		# Title and chest open the same sheet. Divide the full ribbon into
+		# adjacent targets, including the former gaps between chests.
+		var left := roundf(panel.size.x * i / total)
+		var right := roundf(panel.size.x * (i + 1) / total)
+		var b := _hit(panel, left, 0, right - left, 168, reward_requested.emit, "여정 보상 1-%d" % (i + 1))
+		var chest := _area(b, center - left - 62, 55, 124, 102)
+		var icon := _icon(chest, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(i, 2)], 25, 0, 74, 61)
+		var label := _text(chest, "1-%d" % (i + 1), 0, 64, 124, 38, 27)
 		refs.reward_icons.append(icon)
 		refs.reward_buttons.append(b)
 		refs.reward_labels.append(label)
 		if profile.has_claimed_stage_reward(i + 1):
-			_art(b, "tick", 74, 22, 43, 37)
+			_art(chest, "tick", 74, 22, 43, 37)
 		elif profile.can_claim_stage_reward(i + 1):
-			_art(b, "spark", 75, -2, 32, 42)
+			_art(chest, "spark", 75, -2, 32, 42)
 
 func _offer_shortcut() -> void:
 	var bought: bool = profile.offer_purchased
@@ -107,18 +112,18 @@ func _stage_loot(stage: int, pending: int, top: float) -> void:
 	var visible_keys := CURRENCIES.keys().filter(func(key): return rewards.get(key, 0) > 0)
 	var prefix := 216 if first_clear else 190
 	var width := 325 if claimed else prefix + visible_keys.size() * 133
-	var strip := _hit(content, (720 - width) * 0.5, top, width, 76, reward_requested.emit if ready else Callable(), caption)
+	var strip := _hit(content, (720 - width) * 0.5, minf(top - 8, content.size.y - 332), width, 92, reward_requested.emit if ready else Callable(), caption)
 	refs.stage_loot = strip
-	_plate(strip, "pill", 0, 0, width, 76, 28).modulate.a = 0.9
+	_plate(strip, "pill", 0, 8, width, 76, 28).modulate.a = 0.9
 	if claimed:
-		_art(strip, "tick", 19, 12, 54, 48)
-		_text(strip, "여정 보상 완료", 79, 8, 223, 56, 30, MINT)
+		_art(strip, "tick", 19, 20, 54, 48)
+		_text(strip, "여정 보상 완료", 79, 16, 223, 56, 30, MINT)
 		return
-	_text(strip, caption, 13, 9, prefix - 39, 54, 29, MINT if ready else GOLD)
+	_text(strip, caption, 13, 17, prefix - 39, 54, 29, MINT if ready else GOLD)
 	var x := prefix - 12
 	for key in visible_keys:
-		_icon(strip, CURRENCIES[key], x, 10, 54, 54)
-		_text(strip, _short(rewards[key]), x + 59, 8, 72, 55, 32, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		_icon(strip, CURRENCIES[key], x, 18, 54, 54)
+		_text(strip, _short(rewards[key]), x + 59, 16, 72, 55, 32, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 		x += 133
 
 func _major(x: float, y: float, title: String, route: String, symbol: String) -> Button:

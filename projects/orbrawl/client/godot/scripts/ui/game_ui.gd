@@ -62,20 +62,45 @@ func _make_theme() -> Theme:
 	result.set_font_size("font_size", "Button", 18)
 	return result
 
-func show_home(profile: Node, chapter: Array) -> void:
+const LobbyView := preload("res://scripts/ui/lobby_kit.gd")
+const LobbyDialog := preload("res://scripts/ui/lobby_dialog.gd")
+
+func _lobby() -> LobbyView:
+	return screen_root.get_child(0) as LobbyView if screen_root.get_child_count() else null
+
+func _refresh_transaction(section: String) -> bool:
+	var lobby := _lobby()
+	if not lobby or lobby.section_id != section or not is_instance_valid(lobby.active_dialog):
+		return false
+	var dialog := lobby.active_dialog as LobbyDialog
+	if not is_instance_valid(dialog) or not dialog.submitting:
+		return false
+	# The same account is still on the same page. Preserve filters and relative
+	# scroll while updating the displayed balances from the existing model.
+	lobby._rebuild()
+	return true
+
+func _mount_lobby(view: LobbyView) -> void:
+	var previous := _lobby()
+	if previous:
+		view.artwork = previous.artwork
 	_clear(screen_root)
 	_clear(modal_root)
-	battle_refs.clear()
 	backdrop.visible = false
-	var home := Control.new()
-	home.set_script(load("res://scripts/ui/home_screen.gd"))
-	home.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_root.add_child(home)
-	home.call("setup", profile, chapter)
-	home.connect("start_requested", func() -> void: start_requested.emit())
-	home.connect("reward_requested", func() -> void: reward_requested.emit())
-	home.connect("offer_requested", func() -> void: offer_requested.emit())
-	home.connect("nav_requested", func(section: String) -> void: nav_requested.emit(section))
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen_root.add_child(view)
+	view.start_requested.connect(start_requested.emit)
+	view.reward_requested.connect(reward_requested.emit)
+	view.offer_requested.connect(offer_requested.emit)
+	view.nav_requested.connect(nav_requested.emit)
+
+func show_home(profile: Node, chapter: Array) -> void:
+	if _refresh_transaction("home"):
+		return
+	battle_refs.clear()
+	var home := preload("res://scripts/ui/home_screen.gd").new()
+	_mount_lobby(home)
+	home.setup(profile, chapter)
 
 func _profile_header(profile: Node) -> Control:
 	var wrapper := VBoxContainer.new()
@@ -460,17 +485,22 @@ func show_abandon_confirm() -> void:
 	box.add_child(_button("포기하고 결과 보기", true, 15, func() -> void: abandon_requested.emit()))
 
 func _lobby_dialog(profile: Node, stages: Array, offer: bool) -> void:
+	var lobby := _lobby()
+	if lobby and is_instance_valid(lobby.active_dialog) and lobby.active_dialog.submitting:
+		lobby.active_dialog._rebuild()
+		return
 	_clear(modal_root)
-	var dialog := preload("res://scripts/ui/lobby_dialog.gd").new()
+	var dialog := LobbyDialog.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	modal_root.add_child(dialog)
 	dialog.buy.connect(purchase_requested.emit)
 	dialog.claim_stage.connect(claim_stage_requested.emit)
 	dialog.claim_chapter.connect(claim_chapter_requested.emit)
-	const LobbyView := preload("res://scripts/ui/lobby_kit.gd")
-	var lobby := screen_root.get_child(0) as LobbyView if screen_root.get_child_count() else null
 	if lobby:
+		dialog.artwork = lobby.artwork
 		lobby.active_dialog = dialog
+		# The chapter reward returns directly to the underlying lobby.
+		dialog.claim_chapter.connect(dialog._close_popup)
 	dialog.present(profile, stages, offer)
 
 func show_rewards(profile: Node, chapter: Array) -> void:
@@ -483,24 +513,18 @@ func show_section(section: String, profile: Node, chapter: Array, review_fixture
 	if section == "home":
 		show_home(profile, chapter)
 		return
-	_clear(screen_root)
-	_clear(modal_root)
-	backdrop.visible = false
-	var menu := Control.new()
+	if _refresh_transaction(section):
+		return
 	var menus := {
 		"shop": preload("res://scripts/ui/lobby_shop.gd"),
 		"gear": preload("res://scripts/ui/lobby_gear.gd"),
 		"adventure": preload("res://scripts/ui/lobby_adventure.gd"),
 		"growth": preload("res://scripts/ui/lobby_growth.gd")
 	}
-	menu.set_script(menus[section])
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_root.add_child(menu)
-	menu.call("setup", section, profile, chapter, review_fixture)
-	menu.connect("nav_requested", func(target: String) -> void: nav_requested.emit(target))
-	menu.connect("start_requested", func() -> void: start_requested.emit())
-	menu.connect("offer_requested", func() -> void: offer_requested.emit())
-	menu.connect("reward_requested", func() -> void: reward_requested.emit())
+	const MenuView := preload("res://scripts/ui/menu_screen.gd")
+	var menu: MenuView = menus[section].new()
+	_mount_lobby(menu)
+	menu.setup(section, profile, chapter, review_fixture)
 
 func show_result(result: Dictionary, profile: Node, chapter: Array) -> void:
 	_clear(screen_root)
@@ -560,6 +584,10 @@ func show_result(result: Dictionary, profile: Node, chapter: Array) -> void:
 	stack.add_child(_button("홈으로", false, 17, func() -> void: return_home_requested.emit()))
 
 func toast(message: String) -> void:
+	var lobby := _lobby()
+	if lobby:
+		lobby.show_notice.call_deferred(message)
+		return
 	toast_label.text = message
 	toast_label.visible = true
 	var timer := get_tree().create_timer(1.7, true)

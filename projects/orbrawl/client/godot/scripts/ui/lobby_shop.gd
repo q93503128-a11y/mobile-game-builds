@@ -79,7 +79,7 @@ func _refresh() -> void:
 		y += card_height + 8
 	if shop_category == "chests" and catalog.has("chest_result"):
 		refs.chest_result_button = _key(canvas, "상자 결과 보기", "sky", 76, y, 568, 94, _result)
-		_icon(refs.chest_result_button, "gift_parcel", 121, 4, 69, 71)
+		_icon(refs.chest_result_button, "gift_parcel", 99, 9, 69, 69)
 		y += 97
 	_fit(y + 14)
 
@@ -87,13 +87,24 @@ func _market(top: float, h: float, symbol: String, note: String) -> void:
 	var stage := _area(canvas, 0, top, 720, h)
 	var shop := _art(stage, UI + "backgrounds/night_market.png", 0, 0, 720, h - 9)
 	shop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var floor_y := minf(h * 0.5 + maxf(h, 720) * 0.205, h - 103)
-	var side := minf(h * 0.58, 365)
-	_art(stage, "halo", 148, floor_y - side - 42, 424, side + 100)
-	_art(stage, "ground", 200, floor_y - 37, 320, 70)
-	_icon(stage, symbol, 360 - side * 0.5, floor_y - side, side, side)
-	_glint(stage, 235, floor_y - side * 0.7, 0.6)
-	_glint(stage, 471, floor_y - side * 0.86, 0.23)
+	# Align the visible base of the art with the top ellipse, even when
+	# the short crop removes most of the counter in the background.
+	var side := minf(h * 0.54, 365)
+	var dais_w := clampf(side * 1.29, 251, 456)
+	var dais_h := dais_w * 100 / 456
+	var limit := h - dais_h * 0.70 - (97 if not note.is_empty() else 24)
+	var floor_y := minf(h * 0.5 + maxf(h, 720) * 0.245, limit)
+	var showcase := _area(stage, 360 - dais_w * 0.5, floor_y - side, dais_w, side + dais_h * 0.70)
+	if shop_category == "recommended":
+		showcase = _hit(showcase, 0, 0, dais_w, showcase.size.y, offer_requested.emit, "기사단 첫 보급 상세")
+	var middle := dais_w * 0.5
+	_art(showcase, "halo", 0, 0, dais_w, side + dais_h * 0.5)
+	_art(showcase, "display_dais", 0, side - dais_h * 0.33, dais_w, dais_h)
+	_art(showcase, "ground", middle - side * 0.51, side - dais_h * 0.22, side * 1.02, dais_h * 0.5)
+	var art := _icon(showcase, symbol, middle - side * 0.5, side * 0.10, side, side)
+	_appear(art)
+	_glint(showcase, middle - side * 0.44, side * 0.29, 0.6)
+	_glint(showcase, middle + side * 0.33, side * 0.20, 0.23)
 	if not note.is_empty():
 		_plate(stage, "pill", 111, h - 87, 498, 61, 27).modulate.a = 0.85
 		_text(stage, note, 113, h - 85, 494, 56, 29)

@@ -38,7 +38,7 @@ Windows 데스크톱 실행은 현재 모니터의 사용 가능 영역 안에 9
 
 ## 로비 탭 UI 검수
 
-`scripts/ui/menu_screen.gd`는 상점·장비·모험·성장 메뉴를 그리며, 기존 홈/전투/프로필·경제 로직은 별도로 유지합니다. `tests/ui_review_fixture.gd`의 상품·장비·던전·성장 샘플은 `menu_screens_qa.gd`만 전달해 사용합니다. 일반 게임 실행은 이 파일을 불러오지 않으며 샘플 값도 `ProfileStore`에 쓰지 않습니다. 정상 실행에서 저장 데이터에 없는 상품 목록·장비 인벤토리·던전 및 성장 비용은 허위로 만들지 않고 빈 상태 또는 비활성 정보 화면으로 둡니다.
+`scripts/ui/lobby_kit.gd`에서 로비 공통 UI와 이미지 수명을 관리합니다. `scripts/ui/menu_screen.gd`는 상점·장비·모험·성장 메뉴의 공통 스크롤 동작을 담당합니다. 개별 메뉴 구현은 `lobby_shop.gd`, `lobby_gear.gd`, `lobby_adventure.gd`, `lobby_growth.gd`에 있습니다. `tests/ui_review_fixture.gd`의 상품·장비·던전·성장 샘플은 `menu_screens_qa.gd`만 전달해 사용합니다. 일반 게임 실행은 이 파일을 불러오지 않으며 샘플 값도 `ProfileStore`에 쓰지 않습니다. 정상 실행에서 저장 데이터에 없는 상품 목록·장비 인벤토리·던전 및 성장 비용은 허위로 만들지 않고 빈 상태 또는 비활성 정보 화면으로 둡니다.
 
 ```powershell
 $project = (Resolve-Path .).Path
@@ -46,8 +46,8 @@ $env:APPDATA = Join-Path $env:TEMP 'orbrawl_qa-menu-profile'
 godot --path $project --script res://tests/menu_screens_qa.gd
 ```
 
-Godot 4.7.2 CLI로 320×700, 393×873, 450×800에서 73장과 짧은 가용 영역을 재현한 450×735에서 9장을 `%TEMP%\orbrawl_qa\menu-redesign`에 기록합니다. `ui-live-*`는 일반 실행이며, 검수용 상품과 장비를 넣은 화면은 별도로 확인합니다. 여섯 장비 슬롯, 5열 인벤토리, 세로로 나열된 모험 배너, 성장 카드 세 개, 팝업과 스크롤 위치를 검사합니다. 탭 재선택, 연속 입력, Escape와 뒤로가기 알림, 보상 우선 표시와 프로필 불변 여부도 검사합니다. 실기기 제스처 검사는 별도입니다.
+Godot 4.7.2 CLI로 320×700에서 27장, 393×873에서 24장, 450×800에서 25장, 짧은 가용 영역을 재현한 450×735에서 9장으로 총 85장을 `%TEMP%\orbrawl_qa\menu-redesign`에 기록합니다. `ui-live-*`는 일반 실행이며, 검수용 상품과 장비를 넣은 화면은 별도로 확인합니다. 여섯 장비 슬롯, 5열 인벤토리, 세로로 나열된 모험 배너, 성장 카드 세 개, 팝업과 스크롤 위치를 검사합니다. 탭 재선택, 연속 입력, Escape와 뒤로가기 알림, 보상 우선 표시와 프로필 불변 여부도 검사합니다. 긴 수치 표시, 320px 너비의 활성 버튼 크기, 투명한 수령 버튼의 조기 입력 차단, 결제 없는 검수 신호, 스크롤 도중 크기 변경과 탭 전환, 전투 진입 시 로비 배경 참조 해제를 검사합니다. 실기기 제스처 검사는 별도입니다.
 
-자세한 관찰과 한계는 [로비 추가 검수](../../docs/UI_REDESIGN_RESEARCH.md#로비-추가-검수)를 참조하세요.
+자세한 관찰과 한계는 [로비 입력과 전환 검수](../../docs/UI_REDESIGN_RESEARCH.md#2026-12-17-로비-입력과-전환-검수)를 참조하세요.
 
 메뉴 에셋 및 출처는 `assets/ui/ASSET_PROVENANCE.md`, 외부 화면 관찰과 날짜/한계는 `../../docs/BENCHMARKS.md`에 둡니다. 이 메뉴 작업에서도 Godot MCP 도구는 제공되지 않아 Godot CLI로 실행·캡처했습니다.

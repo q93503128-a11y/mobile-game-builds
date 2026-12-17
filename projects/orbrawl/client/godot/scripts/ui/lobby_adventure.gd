@@ -41,12 +41,12 @@ func _horizon(b: Control, key: String, art: String) -> void:
 func _story_header(panel: Control) -> void:
 	var done := clampi(profile.highest_stage_reached, 0, chapter.size())
 	_text(panel, "제1장    초록의 회랑", 24, 12, 356, 57, 36, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(panel, "교전   %d / %d" % [done, chapter.size()], 27, 73, 331, 45, 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	refs.status_message = _text(panel, "교전   %d / %d" % [done, chapter.size()], 27, 73, 351, 45, 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 	_track(panel, 26, 125, 214 if panel.size.y < 540 else 301, float(done) / maxi(1, chapter.size()))
 
 func _actions(panel: Control, y: float, full := false) -> void:
-	refs.chapter_reward = _key(panel, "보상", "sky", 69 if full else 21, y, 194 if full else 142, 85, reward_requested.emit)
-	refs.chapter_start = _key(panel, "전투 시작" if full else "시작", "sun", 281 if full else 169, y, 330 if full else 178, 85, start_requested.emit, 33)
+	refs.chapter_reward = _key(panel, "보상", "sky", 69 if full else 21, y, 194 if full else 142, 92, reward_requested.emit)
+	refs.chapter_start = _key(panel, "전투 시작" if full else "시작", "sun", 281 if full else 169, y, 330 if full else 178, 92, start_requested.emit, 33)
 
 func _story() -> void:
 	var step := clampf(floorf((scroll.size.y - 420) / maxi(1, chapter.size())), 158, 180)
@@ -60,6 +60,7 @@ func _story() -> void:
 	_plate(card, "edge", 0, 0, 684, h, 29)
 	_story_header(card)
 	var hero_width := minf(344, h * 0.639)
+	_art(card, "ground", (684 - hero_width) * 0.5, h * 0.61 - hero_width * 0.06, hero_width * 0.93, hero_width * 0.24)
 	var scene_hero := _icon(card, HERO, (684 - hero_width) / 2.0, h * 0.61 - hero_width * 0.47, hero_width, hero_width * 0.57)
 	var lift := scene_hero.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	lift.tween_property(scene_hero, "position:y", scene_hero.position.y - 8, 1.18)

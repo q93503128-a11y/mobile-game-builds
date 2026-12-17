@@ -114,3 +114,14 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 | `atlas_rpg/scroll_grip.svg` | 스크롤 가능한 메뉴의 위치 표시 | 프로젝트용으로 직접 작성한 벡터 |
 
 경로는 이 문서의 폴더 기준이다. 새 PNG는 배경 레이어만 담으며 기존 공, 문자, 재화와 버튼은 별도 노드다. 생성물에 OpenAI 서비스 이용 조건이 적용된다. 새 SVG에는 외부 도형이나 글꼴이 포함되지 않는다. 유료 리소스, 원작 게임 이미지 및 영상 프레임을 게임에 넣지 않았다.
+
+### 2026-12-17 로비 구성 요소
+
+| 경로 | 용도 | 출처 |
+|---|---|---|
+| `atlas_rpg/display_dais.svg` | 상점에서 상자와 첫 보급품 아래에 놓는 타원형 받침대 | ORBRAWL용으로 새로 작성한 벡터 |
+| `atlas_rpg/receipt.svg` | 구간 보상과 보급품 수령 시 상세창 위의 알림 띠 | ORBRAWL용으로 새로 작성한 벡터 |
+
+두 파일 모두 외부 도형, 글꼴, 게임 캡처를 포함하지 않는다. 별도 제삼자 에셋 사용료나 라이선스는 없다. 문구, 품목과 그림자는 별도 노드다. 검수용 GUI 시트에는 기존 파일을 합쳐 SVG 51개와 배경 PNG 4개를 표시했다.
+
+`icons/`의 armor-breastplate, defense-shield, equipment-amulet, equipment-ring, health-heart와 `../home/capybara_review/`의 adventure_shortcut, content_menu, growth_shortcut은 Godot 가져오기 설정에서 긴 변을 최대 512px로 제한했다. 원본 PNG와 기존 이용 조건은 그대로다.

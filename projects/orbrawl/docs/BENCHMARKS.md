@@ -111,3 +111,7 @@
 ## 2026-12-14 Capybara Go! 동작 검토
 
 [영상과 타임스탬프](UI_REDESIGN_RESEARCH.md#2026-12-14-메뉴-동작과-그래픽-검수)에 게임 녹화 세 편과 공개 미리보기 세 편을 구분해 기록했다. 관찰 대상은 선택 강조, 보상 등장, 팝업과 전환, 메뉴 구성이다. 이 자료로 교환 가격, 재화량, 확률이나 강화 비용을 확정하지 않았다.
+
+## 2026-12-17 팝업과 수령 피드백
+
+Capybara Go!의 [장비 상세](https://www.reddit.com/r/CapybaraGoGame/comments/1ryqpzg/) 4.70~5.74초, [보상](https://www.reddit.com/r/CapybaraGoGame/comments/1izrkuk/) 9.97~10.80초, [이벤트 선택창](https://www.reddit.com/r/CapybaraGoGame/comments/1ru9qy7/) 4.67~5.30초를 녹화 파일의 해당 구간에서 재확인했다. 배경, 설명, 하단 동작의 등장 순서와 보상 강조를 참고했다. 실제 입력 허용 시점과 수령 후 분류 유지 방식은 ORBRAWL에서 별도로 시험했다. [분석과 검수 결과](UI_REDESIGN_RESEARCH.md#2026-12-17-로비-입력과-전환-검수)를 참조한다.

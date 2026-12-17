@@ -40,12 +40,16 @@ var section_id: String
 var page: Control
 var height: float
 var face: FontVariation
+# Only the mounted lobby and its sheets retain these textures. No static
+# references survive a trip to battle. Never cache controls or player data.
+var artwork: Dictionary[String, Texture2D] = {}
 var popup: Control
 var content: Control
 var _old_size: Vector2
 var _relayout := false
 var _previous_auto_quit := false
 var active_dialog: Control
+var _notice: Control
 
 func _begin(screen: String, data: Node, stages: Array) -> void:
 	section_id = screen
@@ -164,10 +168,15 @@ func _area(parent: Node, x: float, y: float, w: float, h: float) -> Control:
 	_place(parent, c, x, y, w, h)
 	return c
 
+func _texture(path: String) -> Texture2D:
+	if not artwork.has(path):
+		artwork[path] = load(path)
+	return artwork[path]
+
 func _art(parent: Node, key: String, x: float, y: float, w: float, h: float) -> TextureRect:
 	var t := TextureRect.new()
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.texture = load(key if key.begins_with("res://") else KIT + key + ".svg")
+	t.texture = _texture(key if key.begins_with("res://") else KIT + key + ".svg")
 	_place(parent, t, x, y, w, h)
 	return t
 
@@ -184,7 +193,7 @@ func _icon(parent: Node, key: String, x: float, y: float, w: float, h: float) ->
 
 func _plate(parent: Node, key: String, x: float, y: float, w: float, h: float, edge := 30) -> NinePatchRect:
 	var surface := NinePatchRect.new()
-	surface.texture = load(KIT + key + ".svg")
+	surface.texture = _texture(KIT + key + ".svg")
 	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
 		surface.set_patch_margin(side, edge)
 	_place(parent, surface, x, y, w, h)
@@ -245,10 +254,15 @@ func _key(parent: Node, title: String, skin: String, x: float, y: float, w: floa
 func _appear(node: Control, pop := true, delay := 0.0) -> void:
 	if _relayout:
 		return
-	node.modulate.a = 0
+	# The modal itself keeps blocking the page while its moving controls fade in.
+	var in_popup := is_instance_valid(popup) and popup.is_ancestor_of(node)
+	node.modulate.a = 0.0 if in_popup or pop else 0.55
 	node.pivot_offset = node.size * 0.5
 	var t := node.create_tween().set_parallel()
 	t.tween_property(node, "modulate:a", 1.0, 0.13).set_delay(delay)
+	if in_popup:
+		node.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		t.tween_property(node, "mouse_behavior_recursive", Control.MOUSE_BEHAVIOR_INHERITED, 0.0).set_delay(delay + 0.13)
 	if pop:
 		node.scale = Vector2.ONE * 0.84
 		t.tween_property(node, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(delay)
@@ -282,9 +296,17 @@ func _num(value: int) -> String:
 	return raw
 
 func _short(value: int) -> String:
-	if value >= 1000000:
-		return "%.1fM" % (value / 1000000.0)
-	return "%.1fK" % (value / 1000.0) if value >= 10000 else _num(value)
+	# Keep three significant digits. Never round a balance up to a purchase threshold.
+	if value < 10000:
+		return _num(value)
+	var digits := str(value)
+	var unit := floori((digits.length() - 1) / 3.0)
+	var whole := digits.length() - unit * 3
+	var amount := digits.left(whole)
+	var decimal := digits.substr(whole, 3 - whole).rstrip("0")
+	if not decimal.is_empty():
+		amount += "." + decimal
+	return amount + ["", "K", "M", "B", "T", "Q", "E"][unit]
 
 func _loot_row(row: Control, reward: Dictionary, x: float, y: float, small := false) -> void:
 	var side := 39 if small else 49
@@ -306,6 +328,7 @@ func _header() -> void:
 	refs.header = header
 	_art(header, "hud", 0, 0, 720, HEAD)
 	var identity := _hit(header, 0, 0, 291, 111, _route("gear"), "기사 장비와 능력치")
+	identity.accessibility_description = "전투력 " + _num(profile.combat_power())
 	refs.header_avatar = _art(identity, "face", 8, 7, 100, 100)
 	refs.header_portrait = _icon(identity, "profile_orb", 16, 15, 84, 84)
 	_text(identity, "초록의 기사", 118, 7, 171, 47, 31, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
@@ -317,6 +340,7 @@ func _header() -> void:
 	var values := [profile.gems, profile.gold, profile.parts]
 	for i in 3:
 		var wallet := _hit(row, i * 141, 0, 140, 90, offer_requested.emit, ["수정", "금화", "성장 재료"][i] + " " + _num(values[i]))
+		wallet.tooltip_text = wallet.accessibility_name
 		_plate(wallet, "pill", 10, 17, 128, 56, 26)
 		_icon(wallet, ["currency_gem", "currency_coin", "currency_parts"][i], 0, 19, 47, 50)
 		_text(wallet, _short(values[i]), 46, 20, 89, 48, 27)
@@ -382,6 +406,8 @@ func _dialog(title: String, body_height: float, source: Callable) -> VBoxContain
 	var dim := ColorRect.new()
 	dim.color = Color(0.025, 0.02, 0.105, 0.80)
 	_place(popup, dim, 0, 0, size.x, size.y)
+	if not _relayout:
+		dim.create_tween().tween_property(dim, "modulate:a", 1.0, 0.10).from(0.45)
 	var sheet_height := minf(height - 116, body_height + 240)
 	var shell := _area(popup, page.position.x, page.position.y, 720, height)
 	shell.scale = page.scale
@@ -404,6 +430,48 @@ func _dialog(title: String, body_height: float, source: Callable) -> VBoxContain
 	_appear(panel)
 	_appear(refs.popup_footer, false, 0.08)
 	return body
+
+# Posted after the model has refreshed the view. The mounted dialog owns its
+# feedback, so dismissing it cannot leave a message across the wallet or next tab.
+func show_notice(message: String) -> void:
+	if not is_inside_tree():
+		return
+	if is_instance_valid(active_dialog) and active_dialog.is_inside_tree():
+		active_dialog.show_notice(message)
+		return
+	# Claiming the first clear closes the sheet. Reuse the page's status
+	# line so the receipt never covers the chapter title or a touch target.
+	if not is_instance_valid(popup) and refs.has("status_message"):
+		var status: Label = refs.status_message
+		var previous := status.text
+		status.text = message
+		status.add_theme_color_override("font_color", MINT)
+		var hold := status.create_tween()
+		hold.tween_interval(1.7)
+		hold.tween_callback(func() -> void:
+			status.text = previous
+			status.add_theme_color_override("font_color", WHITE))
+		return
+	if is_instance_valid(_notice):
+		_notice.get_parent().remove_child(_notice)
+		_notice.queue_free()
+	var on_sheet := is_instance_valid(popup)
+	var holder: Control = refs.popup_panel.get_parent() if on_sheet else page
+	var top := float(HEAD + 8)
+	if on_sheet:
+		top = maxf(12, refs.popup_panel.position.y - 130)
+	_notice = _area(holder, 40, top, 640, 110)
+	_notice.name = "LobbyNotice"
+	_art(_notice, "receipt", 0, 0, 640, 110)
+	_text(_notice, message, 88, 16, 464, 67, 31)
+	_notice.pivot_offset = Vector2(320, 55)
+	var tween := _notice.create_tween()
+	tween.tween_property(_notice, "scale", Vector2.ONE, 0.19).from(Vector2(0.82, 0.82)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_notice, "modulate:a", 1.0, 0.09).from(0.0)
+	tween.tween_interval(1.32)
+	tween.tween_property(_notice, "modulate:a", 0.0, 0.16)
+	tween.parallel().tween_property(_notice, "position:y", top - 16, 0.16)
+	tween.tween_callback(_notice.queue_free)
 
 func _block(body: Control, h: float) -> Control:
 	var row := _area(body, 0, 0, 608, h)
