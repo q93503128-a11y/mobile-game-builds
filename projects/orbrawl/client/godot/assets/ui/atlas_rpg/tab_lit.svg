@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="306" height="252" viewBox="0 0 204 168">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff19b"/><stop offset=".34" stop-color="#ffce36"/>
+      <stop offset=".72" stop-color="#ff9a12"/><stop offset="1" stop-color="#ff7913"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fffac6"/><stop offset=".77" stop-color="#fff27b"/><stop offset="1" stop-color="#ffbd2e"/>
+    </linearGradient>
+    <clipPath id="face"><rect x="9" y="8" width="186" height="142" rx="15"/></clipPath>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <rect x="3" y="3" width="198" height="162" rx="22" fill="#a24610" stroke="#0e0c24" stroke-width="6"/>
+    <rect x="6" y="4" width="192" height="152" rx="19" fill="url(#rim)"/>
+    <rect x="9" y="8" width="186" height="142" rx="15" fill="url(#gold)"/>
+    <g clip-path="url(#face)">
+      <path d="M102 65L-5 42V18ZM102 65L32 -3H61ZM102 65L89 -2H112ZM102 65L143 -4H173ZM102 65L209 13V39ZM102 65L210 63V82ZM102 65L209 111V146ZM102 65L171 164H141ZM102 65L66 164H33ZM102 65L-6 150V114ZM102 65L-7 85V66Z" fill="#fffacf" opacity=".29"/>
+      <path d="M6 57Q98 85 198 53V4H6Z" fill="#fffce2" opacity=".19"/>
+      <path d="M8 91Q103 115 196 91V151H8Z" fill="#fff589" opacity=".48"/>
+      <path d="M8 100Q102 117 196 100" fill="none" stroke="#fffbe3" stroke-opacity=".56" stroke-width="2"/>
+      <path d="M10 121V138Q10 151 27 151H177Q194 151 194 136V122Q190 143 172 143H34Q16 143 10 121Z" fill="#d65509" opacity=".38"/>
+    </g>
+    <path d="M15 28Q16 13 32 13H73L40 17Q26 17 15 28Z" fill="#fffef0"/>
+    <path d="M29 46L34 57L44 63L34 69L29 80L24 69L14 63L24 57Z M175 46L180 57L190 63L180 69L175 80L170 69L160 63L170 57Z" fill="#da7911"/>
+    <path d="M29 50L32 58L41 62L32 65L29 74L26 65L17 62L26 58Z M175 50L178 58L187 62L178 65L175 74L172 65L163 62L172 58Z" fill="#fffde0"/>
+    <path d="M20 132L40 128L58 132L40 135Z M184 132L164 128L146 132L164 135Z" fill="#ffe579"/>
+  </g>
+</svg>

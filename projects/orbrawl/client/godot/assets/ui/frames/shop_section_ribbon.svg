@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="100" viewBox="0 0 600 100">
+  <defs>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#936c62"/><stop offset=".48" stop-color="#765148"/><stop offset="1" stop-color="#553b39"/></linearGradient>
+    <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#f0c78d" stop-opacity=".6"/><stop offset="1" stop-color="#f0c78d" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="3" y="5" width="594" height="91" rx="21" fill="#090710" stroke="#07060b" stroke-width="6"/>
+  <rect x="8" y="8" width="584" height="80" rx="17" fill="url(#wood)" stroke="#241923" stroke-width="5"/>
+  <path d="M20 15h560v30H20z" fill="url(#shine)"/>
+  <path d="M20 51h52m-36 9h35m425-9h52m-34 9h35" fill="none" stroke="#442f31" stroke-width="7" stroke-linecap="round" opacity=".56"/>
+  <path d="M18 83h564" stroke="#d1a06c" stroke-width="2" opacity=".48"/>
+</svg>

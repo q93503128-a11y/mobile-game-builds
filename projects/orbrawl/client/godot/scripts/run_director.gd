@@ -1,0 +1,261 @@
+extends Node
+
+signal battle_started(snapshot: Dictionary)
+signal hud_updated(snapshot: Dictionary)
+signal skill_choices_available(choices: Array)
+signal run_finished(result: Dictionary)
+
+enum RunState { IDLE, FIGHTING, SKILL_PICK, PAUSED, TRANSITION, FINISHED }
+
+var arena: Node2D
+var chapter: Array[Dictionary] = []
+var state: RunState = RunState.IDLE
+var current_stage: int = 1
+var best_stage: int = 0
+var run_xp: int = 0
+var run_level: int = 1
+# XP thresholds are provisional QA pacing; Archero 2's full curve is unverified.
+var xp_to_next: int = 10
+var elapsed_seconds: float = 0.0
+var stage_elapsed: float = 0.0
+var hud_accumulator: float = 0.0
+var player: Node2D
+var selected_skills: Array[String] = []
+var selected_skill_names: Array[String] = []
+var kill_heal_chance: float = 0.0
+var kill_heal_fraction: float = 0.0
+var choices: Array[Dictionary] = []
+var pending_stage_clear: bool = false
+var boss: Node2D
+var boss_attack_cooldown: float = 3.4
+var boss_windup: float = 0.0
+var boss_attack_direction := Vector2.ZERO
+var boss_shot_damage: float = 0.0
+var retained_rewards_on_defeat: bool = false
+var earned_gold: int = 0
+var earned_gems: int = 0
+var earned_parts: int = 0
+
+func configure(arena_node: Node2D) -> void:
+	arena = arena_node
+	chapter = load("res://scripts/chapter_data.gd").encounters()
+	arena.enemy_defeated.connect(_on_enemy_defeated)
+	arena.player_defeated.connect(_on_player_defeated)
+
+func start_chapter() -> void:
+	if get_tree().paused:
+		get_tree().paused = false
+	_reset_run_values()
+	state = RunState.FIGHTING
+	player = arena.begin_run(ProfileStore)
+	_spawn_stage(1)
+	battle_started.emit(_snapshot())
+
+func _reset_run_values() -> void:
+	current_stage = 1
+	best_stage = 0
+	run_xp = 0
+	run_level = 1
+	xp_to_next = 10
+	elapsed_seconds = 0.0
+	stage_elapsed = 0.0
+	hud_accumulator = 0.0
+	selected_skills.clear()
+	selected_skill_names.clear()
+	kill_heal_chance = 0.0
+	kill_heal_fraction = 0.0
+	pending_stage_clear = false
+	boss = null
+	boss_attack_cooldown = 3.4
+	boss_windup = 0.0
+	earned_gold = 0
+	earned_gems = 0
+	earned_parts = 0
+	choices.clear()
+
+func _spawn_stage(index: int) -> void:
+	current_stage = clampi(index, 1, chapter.size())
+	stage_elapsed = 0.0
+	var encounter: Dictionary = chapter[current_stage - 1]
+	var specs: Array = encounter.get("enemies", [])
+	arena.reset_encounter(specs, current_stage)
+	boss = null
+	for enemy: Node2D in arena.enemies:
+		if bool(enemy.get("is_boss")):
+			boss = enemy
+			break
+	hud_updated.emit(_snapshot())
+
+func _process(delta: float) -> void:
+	if state != RunState.FIGHTING:
+		return
+	elapsed_seconds += delta
+	stage_elapsed += delta
+	hud_accumulator += delta
+	_update_boss_attack(delta)
+	if hud_accumulator >= 0.12:
+		hud_accumulator = 0.0
+		hud_updated.emit(_snapshot())
+
+func _update_boss_attack(delta: float) -> void:
+	if not is_instance_valid(boss) or not bool(boss.get("is_active")) or not is_instance_valid(player):
+		return
+	if boss_windup > 0.0:
+		boss_windup -= delta
+		if boss_windup <= 0.0 and state == RunState.FIGHTING:
+			arena.spawn_projectile(boss, boss_attack_direction, 275.0, boss_shot_damage, Color("#ffbd7b"), 102.0)
+			boss_attack_cooldown = 4.8
+		return
+	boss_attack_cooldown -= delta
+	if boss_attack_cooldown <= 0.0:
+		var lead: Vector2 = player.global_position + player.linear_velocity * 0.32
+		boss_attack_direction = (lead - boss.global_position).normalized()
+		boss_shot_damage = float(boss.get("attack_power")) * 0.17
+		arena.set_boss_telegraph(boss.global_position, boss_attack_direction, 0.72)
+		boss_windup = 0.72
+
+func _on_enemy_defeated(enemy: Node2D) -> void:
+	if state != RunState.FIGHTING:
+		return
+	var xp_value := int(enemy.get("xp_reward"))
+	run_xp += xp_value
+	if kill_heal_chance > 0.0 and randf() < kill_heal_chance and is_instance_valid(player):
+		player.call("restore_health_fraction", kill_heal_fraction)
+	if arena.enemy_count() == 0:
+		pending_stage_clear = true
+		best_stage = maxi(best_stage, current_stage)
+		var reward: Dictionary = chapter[current_stage - 1].get("reward", {})
+		earned_gold += int(reward.get("gold", 0))
+		earned_gems += int(reward.get("gems", 0))
+		earned_parts += int(reward.get("parts", 0))
+		ProfileStore.mark_stage_cleared(current_stage)
+	_open_levelup_if_ready()
+	hud_updated.emit(_snapshot())
+
+func _open_levelup_if_ready() -> void:
+	if run_xp >= xp_to_next and state == RunState.FIGHTING:
+		run_xp -= xp_to_next
+		run_level += 1
+		xp_to_next = 10 + (run_level - 1) * 9
+		choices = load("res://scripts/chapter_data.gd").skill_choices()
+		state = RunState.SKILL_PICK
+		get_tree().paused = true
+		skill_choices_available.emit(choices)
+	elif pending_stage_clear and state == RunState.FIGHTING:
+		_complete_stage()
+
+func choose_skill(index: int) -> void:
+	if state != RunState.SKILL_PICK or index < 0 or index >= choices.size():
+		return
+	get_tree().paused = false
+	var chosen: Dictionary = choices[index]
+	selected_skills.append(str(chosen.get("id", "skill")))
+	selected_skill_names.append(str(chosen.get("name", "강화")))
+	kill_heal_chance = maxf(kill_heal_chance, float(chosen.get("kill_heal_chance", 0.0)))
+	kill_heal_fraction = maxf(kill_heal_fraction, float(chosen.get("kill_heal_fraction", 0.0)))
+	player.call("apply_run_skill", chosen)
+	choices.clear()
+	state = RunState.FIGHTING
+	_open_levelup_if_ready()
+	hud_updated.emit(_snapshot())
+
+func _complete_stage() -> void:
+	if state != RunState.FIGHTING:
+		return
+	pending_stage_clear = false
+	if current_stage >= chapter.size():
+		_finish_run(true)
+		return
+	state = RunState.TRANSITION
+	hud_updated.emit(_snapshot())
+	arena.transition_player(_after_transition)
+
+func _after_transition() -> void:
+	if state != RunState.TRANSITION:
+		return
+	state = RunState.FIGHTING
+	_spawn_stage(current_stage + 1)
+
+func pause_run() -> void:
+	if state != RunState.FIGHTING:
+		return
+	state = RunState.PAUSED
+	get_tree().paused = true
+
+func resume_run() -> void:
+	if state != RunState.PAUSED:
+		return
+	get_tree().paused = false
+	state = RunState.FIGHTING
+	hud_updated.emit(_snapshot())
+
+func abandon_run() -> void:
+	if state not in [RunState.FIGHTING, RunState.PAUSED, RunState.SKILL_PICK]:
+		return
+	if get_tree().paused:
+		get_tree().paused = false
+	_finish_run(false)
+
+func _on_player_defeated() -> void:
+	if state in [RunState.FIGHTING, RunState.SKILL_PICK, RunState.PAUSED]:
+		if get_tree().paused:
+			get_tree().paused = false
+		_finish_run(false)
+
+func _finish_run(victory: bool) -> void:
+	if state == RunState.FINISHED:
+		return
+	state = RunState.FINISHED
+	get_tree().paused = false
+	var clear_index := best_stage
+	ProfileStore.finish_run(clear_index, victory, retained_rewards_on_defeat)
+	if victory and not ProfileStore.chapter_reward_claimed:
+		# The reward remains pending until the result screen's claim action.
+		ProfileStore.chapter_reward_pending = true
+	var summary := {
+		"victory": victory,
+		"stage_index": current_stage,
+		"best_stage": best_stage,
+		"elapsed_seconds": roundi(elapsed_seconds),
+		"skills": selected_skill_names.duplicate(),
+		"gold": earned_gold,
+		"gems": earned_gems,
+		"parts": earned_parts,
+		"reward_text": _result_reward_text(victory)
+	}
+	arena.visible = false
+	run_finished.emit(summary)
+
+func _result_reward_text(victory: bool) -> String:
+	if victory:
+		var chapter_reward: Dictionary = load("res://scripts/chapter_data.gd").CHAPTER_REWARD
+		return "구간 보상 금화 %s  ·  완주 보상 금화 %s · 수정 %s" % [earned_gold, int(chapter_reward.gold), int(chapter_reward.gems)]
+	if retained_rewards_on_defeat and best_stage > 0:
+		return "통과 구간 보상 금화 %s  ·  수정 %s" % [earned_gold, earned_gems]
+	return "이번 도전의 구간 보상은 수령할 수 없습니다."
+
+func _snapshot() -> Dictionary:
+	var encounter: Dictionary = chapter[current_stage - 1] if not chapter.is_empty() else {}
+	var title := str(encounter.get("title", "첫 대결"))
+	var enemy: Node2D = arena.enemies[0] if not arena.enemies.is_empty() and is_instance_valid(arena.enemies[0]) else null
+	var info: Dictionary = load("res://scripts/chapter_data.gd").weapon_info(str(player.get("weapon_id")) if is_instance_valid(player) else "sword")
+	return {
+		"stage_index": current_stage,
+		"stage_count": chapter.size(),
+		"stage_title": title,
+		"player_hp": float(player.get("hp")) if is_instance_valid(player) else 0.0,
+		"player_max_hp": float(player.get("max_hp")) if is_instance_valid(player) else 1.0,
+		"level": run_level,
+		"xp": run_xp,
+		"xp_next": xp_to_next,
+		"enemy_count": arena.enemy_count(),
+		"enemy_name": str(enemy.get("orb_name")) if enemy else "상대",
+		"enemy_hp": float(enemy.get("hp")) if enemy else 0.0,
+		"enemy_max_hp": float(enemy.get("max_hp")) if enemy else 1.0,
+		"boss": bool(enemy.get("is_boss")) if enemy else false,
+		"weapon_name": str(info.get("name", "새벽의 검")),
+		"weapon_detail": str(info.get("detail", "")),
+		"skills": selected_skill_names.duplicate(),
+		"elapsed_seconds": roundi(elapsed_seconds),
+		"state": state
+	}
