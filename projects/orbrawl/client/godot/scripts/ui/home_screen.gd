@@ -44,9 +44,9 @@ func _build_content() -> void:
 	refs.left_major_button = _major(12, h - 238, "성장", "growth", "shortcut_growth")
 	refs.right_major_button = _major(567, h - 238, "모험", "adventure", "shortcut_adventure")
 	refs.status_strip = _area(content, 16, h - 80, 688, 64)
-	_plate(refs.status_strip, "panel", 0, 0, 688, 64, 30)
+	_art(refs.status_strip, "guide", 0, 0, 688, 64)
 	_icon(refs.status_strip, "shortcut_rewards", 14, 6, 52, 52)
-	_text(refs.status_strip, "여정 안내", 73, 6, 125, 50, 28, GOLD)
+	_text(refs.status_strip, "여정 안내", 70, 5, 122, 50, 28, GOLD)
 	var guide := "다음 목표   " + progress
 	if profile.chapter_cleared:
 		guide = "첫 완주 보상을 수령하세요" if profile.chapter_reward_pending else "제1장 완주   ·   다시 도전하기"
@@ -61,8 +61,8 @@ func _journey() -> void:
 	var total := chapter.size()
 	var done := clampi(profile.highest_stage_reached, 0, total)
 	var heading := _area(panel, 0, 0, 496, 55)
-	refs.rewards_title = _text(heading, "여정 보상", 101, 9, 192, 43, 31, GOLD)
-	refs.progress_label = _text(heading, "%d / %d" % [done, total], 298, 11, 102, 41, 29)
+	refs.rewards_title = _text(heading, "여정 보상", 101, 12, 192, 43, 31, GOLD)
+	refs.progress_label = _text(heading, "%d / %d" % [done, total], 298, 13, 102, 41, 29)
 	_track(panel, 55, 78, 386, float(done) / maxi(1, total))
 	refs.reward_icons = []
 	refs.reward_buttons = []
@@ -76,7 +76,7 @@ func _journey() -> void:
 		var b := _hit(panel, left, 0, right - left, 168, reward_requested.emit, "여정 보상 1-%d" % (i + 1))
 		var chest := _area(b, center - left - 62, 55, 124, 102)
 		var icon := _icon(chest, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(i, 2)], 25, 0, 74, 61)
-		var label := _text(chest, "1-%d" % (i + 1), 0, 64, 124, 38, 27)
+		var label := _text(chest, "1-%d" % (i + 1), 0, 61, 124, 38, 27)
 		refs.reward_icons.append(icon)
 		refs.reward_buttons.append(b)
 		refs.reward_labels.append(label)

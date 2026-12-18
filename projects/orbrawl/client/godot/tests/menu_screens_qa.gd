@@ -61,6 +61,7 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	var ui: Control = main_scene.get("ui")
 	var chapter: Array = main_scene.get("chapter")
 	ui.call("show_section", section, profile, chapter)
+	_check_images(ui.screen_root.get_child(0), section)
 	await _settle()
 	var live: Control = ui.screen_root.get_child(0)
 	_assert_text_geometry(live, viewport_size, "live-" + section)
@@ -88,6 +89,7 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 		await _capture("live-growth-detail", viewport_size)
 		await _click_control(live.refs.popup_close)
 	ui.call("show_section", section, profile, chapter, fixture)
+	_check_images(ui.screen_root.get_child(0), "demo-" + section)
 	await _settle()
 	var screen_root: Control = ui.get("screen_root")
 	var menu: Control = screen_root.get_child(0)
@@ -475,6 +477,13 @@ func _check_touch_targets(parent: Control, scale: float) -> void:
 				_check(minf(pixels.x, pixels.y) >= 39.9, "320px touch target " + child.accessibility_name + " " + str(pixels))
 			_check_touch_targets(child, scale)
 
+# Inspect the same frame as the navigation call. Waiting for animations
+# here would miss temporarily blank art on a tab's first visit.
+func _check_images(view: Control, context: String) -> void:
+	for type in ["TextureRect", "NinePatchRect"]:
+		for target in view.find_children("*", type, true, false):
+			_check(target.texture is Texture2D, "%s missing art on %s" % [context, target.get_path()])
+
 func _review_transitions() -> void:
 	var original_back := quit_on_go_back
 	var main_scene := await _new_main_scene(Vector2i(450, 800))
@@ -483,6 +492,7 @@ func _review_transitions() -> void:
 	var home: Control = screen.get_child(0)
 	var terrace := "res://assets/ui/backgrounds/sunset_terrace.png"
 	var backdrop: WeakRef = weakref(home.artwork[terrace])
+	_check(not home.artwork.has("res://assets/ui/backgrounds/armory.png"), "home skips unvisited gear textures")
 	_check(not quit_on_go_back, "the lobby owns Back only while mounted")
 	await _tap(home.refs.chapter_selector)
 	await _settle()
@@ -576,6 +586,7 @@ func _cancel() -> void:
 func _new_main_scene(viewport_size: Vector2i) -> Node:
 	var scene: Node = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(scene)
+	_check_images(scene.ui.screen_root.get_child(0), "home")
 	root.size = viewport_size
 	await _settle()
 	return scene

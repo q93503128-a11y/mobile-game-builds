@@ -48,6 +48,16 @@ godot --path $project --script res://tests/menu_screens_qa.gd
 
 Godot 4.7.2 CLI로 320×700에서 27장, 393×873에서 24장, 450×800에서 25장, 짧은 가용 영역을 재현한 450×735에서 9장으로 총 85장을 `%TEMP%\orbrawl_qa\menu-redesign`에 기록합니다. `ui-live-*`는 일반 실행이며, 검수용 상품과 장비를 넣은 화면은 별도로 확인합니다. 여섯 장비 슬롯, 5열 인벤토리, 세로로 나열된 모험 배너, 성장 카드 세 개, 팝업과 스크롤 위치를 검사합니다. 탭 재선택, 연속 입력, Escape와 뒤로가기 알림, 보상 우선 표시와 프로필 불변 여부도 검사합니다. 긴 수치 표시, 320px 너비의 활성 버튼 크기, 투명한 수령 버튼의 조기 입력 차단, 결제 없는 검수 신호, 스크롤 도중 크기 변경과 탭 전환, 전투 진입 시 로비 배경 참조 해제를 검사합니다. 실기기 제스처 검사는 별도입니다.
 
-자세한 관찰과 한계는 [로비 입력과 전환 검수](../../docs/UI_REDESIGN_RESEARCH.md#2026-12-17-로비-입력과-전환-검수)를 참조하세요.
+메뉴 검수는 화면을 구성한 직후의 TextureRect, NinePatchRect에 실제 이미지가 연결됐는지도 확인합니다. 첫 진입과 반복 전환은 별도 프로세스에서 측정합니다. 다음 명령은 프로젝트 폴더의 PowerShell에서 실행합니다.
+
+```powershell
+$env:APPDATA = Join-Path $env:TEMP ('orbrawl-profile-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $env:APPDATA | Out-Null
+godot --path . --rendering-method gl_compatibility --disable-vsync --max-fps 60 --resolution 393x873 --script res://tests/lobby_profile_qa.gd
+```
+
+첫 홈과 각 탭의 화면 구성 및 첫 렌더링 시간을 기록하고, 다섯 탭을 120바퀴 순환합니다. 끝에 홈의 노드, 고아 노드, 이미지 수와 텍스처 사용량이 첫 바퀴 직후와 같은지 검사합니다. 전투에 진입해 장비 배경 참조가 해제되는지도 봅니다. 탭별로 60 Hz 두 프레임보다 오래 걸린 횟수와 최대 지연이 발생한 바퀴도 출력합니다. 소요 시간은 합격 조건에 쓰지 않습니다. 명령 끝에 `-- --first-only`를 붙이면 최초 순회와 한 바퀴의 반복만 실행합니다.
+
+[로비 입력과 전환 검수](../../docs/UI_REDESIGN_RESEARCH.md#2026-12-17-로비-입력과-전환-검수)와 [첫 진입과 반복 전환](../../docs/UI_REDESIGN_RESEARCH.md#2026-12-18-첫-진입과-반복-전환)에 관찰과 한계를 기록했습니다.
 
 메뉴 에셋 및 출처는 `assets/ui/ASSET_PROVENANCE.md`, 외부 화면 관찰과 날짜/한계는 `../../docs/BENCHMARKS.md`에 둡니다. 이 메뉴 작업에서도 Godot MCP 도구는 제공되지 않아 Godot CLI로 실행·캡처했습니다.

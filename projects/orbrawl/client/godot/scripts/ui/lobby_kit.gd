@@ -43,6 +43,8 @@ var face: FontVariation
 # Only the mounted lobby and its sheets retain these textures. No static
 # references survive a trip to battle. Never cache controls or player data.
 var artwork: Dictionary[String, Texture2D] = {}
+var _collect_art := false
+var _pending_art: Dictionary[String, Array] = {}
 var popup: Control
 var content: Control
 var _old_size: Vector2
@@ -127,6 +129,8 @@ func _rebuild() -> void:
 		safe = Rect2(Vector2.ZERO, size)
 	var factor := minf(safe.size.x / 720.0, safe.size.y / 1180.0)
 	height = floorf(safe.size.y / factor)
+	# Overlap decoding with layout and the other images on this page.
+	_collect_art = true
 	if section_id != "dialog":
 		_art(self, "sky", 0, 0, size.x, size.y).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	page = _area(self, safe.get_center().x - 360 * factor, safe.position.y, 720, height)
@@ -139,6 +143,7 @@ func _rebuild() -> void:
 		_appear(content, false)
 	if dialog_source.is_valid():
 		dialog_source.call()
+	_finish_art()
 	for key in offsets:
 		if refs.has(key):
 			var list: ScrollContainer = refs[key]
@@ -168,15 +173,35 @@ func _area(parent: Node, x: float, y: float, w: float, h: float) -> Control:
 	_place(parent, c, x, y, w, h)
 	return c
 
-func _texture(path: String) -> Texture2D:
+func _bind_art(target: Control, path: String) -> void:
 	if not artwork.has(path):
+		if _pending_art.has(path):
+			_pending_art[path].append(target)
+			return
+		if _collect_art and ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
+			_pending_art[path] = [target]
+			return
 		artwork[path] = load(path)
-	return artwork[path]
+	target.texture = artwork[path]
+
+func _finish_art() -> void:
+	# Always collect every request before returning. No deferred work or
+	# control references can survive navigation, resize or entry into battle.
+	_collect_art = false
+	for path in _pending_art:
+		var texture := ResourceLoader.load_threaded_get(path) as Texture2D
+		if texture == null:
+			push_error("Could not load lobby texture " + path)
+			continue
+		artwork[path] = texture
+		for target in _pending_art[path]:
+			target.texture = texture
+	_pending_art.clear()
 
 func _art(parent: Node, key: String, x: float, y: float, w: float, h: float) -> TextureRect:
 	var t := TextureRect.new()
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.texture = _texture(key if key.begins_with("res://") else KIT + key + ".svg")
+	_bind_art(t, key if key.begins_with("res://") else KIT + key + ".svg")
 	_place(parent, t, x, y, w, h)
 	return t
 
@@ -193,7 +218,7 @@ func _icon(parent: Node, key: String, x: float, y: float, w: float, h: float) ->
 
 func _plate(parent: Node, key: String, x: float, y: float, w: float, h: float, edge := 30) -> NinePatchRect:
 	var surface := NinePatchRect.new()
-	surface.texture = _texture(KIT + key + ".svg")
+	_bind_art(surface, KIT + key + ".svg")
 	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
 		surface.set_patch_margin(side, edge)
 	_place(parent, surface, x, y, w, h)
@@ -358,9 +383,9 @@ func _nav() -> void:
 		var w := 204 if selected else 129
 		var button := _hit(nav, cursor, 0, w, FOOT, _route(info[0]), info[1])
 		_art(button, "tab_lit" if selected else "tab_rest", 0, 0, w, FOOT)
-		var side := 108 if selected else 86
-		_icon(button, info[2], (w - side) * 0.5, 0 if selected else 15, side, side)
-		_text(button, info[1], 1, 108, w - 2, 45, 34 if selected else 28, INK if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0 if selected else 6)
+		var side := 108 if selected else 98
+		_icon(button, info[2], (w - side) * 0.5, 0 if selected else 7, side, side)
+		_text(button, info[1], 1, 108, w - 2, 43, 34 if selected else 30, INK if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0 if selected else 6)
 		if selected and not _relayout:
 			var symbol := button.get_child(1) as Control
 			symbol.pivot_offset = symbol.size * 0.5

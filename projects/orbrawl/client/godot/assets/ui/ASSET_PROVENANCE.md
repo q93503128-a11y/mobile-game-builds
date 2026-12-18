@@ -125,3 +125,15 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 두 파일 모두 외부 도형, 글꼴, 게임 캡처를 포함하지 않는다. 별도 제삼자 에셋 사용료나 라이선스는 없다. 문구, 품목과 그림자는 별도 노드다. 검수용 GUI 시트에는 기존 파일을 합쳐 SVG 51개와 배경 PNG 4개를 표시했다.
 
 `icons/`의 armor-breastplate, defense-shield, equipment-amulet, equipment-ring, health-heart와 `../home/capybara_review/`의 adventure_shortcut, content_menu, growth_shortcut은 Godot 가져오기 설정에서 긴 변을 최대 512px로 제한했다. 원본 PNG와 기존 이용 조건은 그대로다.
+
+### 2026-12-18 여정 안내와 선택 탭
+
+| 경로 | 변경과 용도 | 출처 |
+|---|---|---|
+| `atlas_rpg/guide.svg` | 688×64 비율의 전용 여정 안내 띠. 제목과 상태 사이에 표시를 두고 문구는 별도 레이블로 유지 | ORBRAWL용 신규 벡터 |
+| `atlas_rpg/tab_lit.svg` | 활성 탭의 빛살, 두 별, 외곽 광택과 하단 두께 조정 | 기존 ORBRAWL 벡터를 직접 수정 |
+| `atlas_rpg/veiling.svg` | 수직 명암을 유지하고 원본 폭을 8px로 축소 | 기존 ORBRAWL 벡터를 직접 수정 |
+
+외부 래스터, 글꼴이나 타사 도형을 새로 포함하지 않았다. 검수 시트는 이 폴더의 `atlas_rpg/` SVG 52개와 `backgrounds/` PNG 4개를 모아 표시한다.
+
+원본 PNG 및 기존 이용 조건은 유지했다. Godot 가져오기 설정의 긴 변 상한은 `../home/orb_knight_hero.png` 1024, 위 12월 17일 아이콘 목록 중 `icons/` 5개는 384, `../home/capybara_review/` 3개는 224다. `atlas_rpg/sky.svg`의 래스터 배율은 0.5다. `dungeons/`의 ancient-tower, crystal-grotto, gold-vein, guardian-arena는 960, `backgrounds/night_market.png`는 1152로 제한했다. 이 다섯 장과 `../home/verdant_portal_background.png`에는 축소용 밉맵을 생성한다.
