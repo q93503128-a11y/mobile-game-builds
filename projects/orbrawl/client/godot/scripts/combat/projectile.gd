@@ -1,6 +1,9 @@
 extends Node2D
 
+const Art := preload("res://scripts/combat/duel_art.gd")
+const BLAST := preload("res://assets/combat/blast.svg")
 const BOLT := preload("res://assets/combat/bolt.svg")
+const QUARREL := preload("res://assets/combat/quarrel.svg")
 const ARROW := preload("res://assets/combat/arrow.svg")
 var arena: Node2D
 var owner_orb: Node2D
@@ -14,12 +17,14 @@ var ttl: float = 2.2
 var active: bool = true
 var parryable := false
 var previous_position: Vector2
+var head: Texture2D
 
 func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: float, hit_damage: float, color: Color, force: float = 60.0) -> void:
 	arena = arena_node
 	owner_orb = source
 	var friendly: bool = source.team == "player"
 	target_team = "enemy" if friendly else "player"
+	head = (BOLT if friendly else BLAST) if radius > 10 else (QUARREL if friendly else ARROW)
 	parryable = source.weapon_id == "bow" and not friendly
 	velocity = direction.normalized() * speed
 	damage = hit_damage
@@ -64,11 +69,12 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, velocity.angle())
-	var friendly := target_team == "enemy"
-	var length := 84.0 if radius > 10 else 54.0
-	var height := length * 0.525
-	draw_line(Vector2(-length * 1.4, 0), Vector2.ZERO, Color(tint, 0.38), radius)
-	draw_texture_rect(BOLT if friendly else ARROW, Rect2(-length * 0.76, -height * 0.5, length, height), false, tint if not friendly else Color.WHITE)
+	var length := (56.0 if head == ARROW else 66.0) if radius <= 10 else 78.0
+	var height := length * head.get_height() / head.get_width()
+	var tip := radius - length
+	draw_texture_rect(Art.WAKE, Rect2(tip - length, -height * 0.45, length * 1.6, height * 0.9), false, Color(tint, 0.82))
+	draw_texture_rect(Art.GLOW, Rect2(-height, -height, height * 2, height * 2), false, Color(tint, 0.66))
+	draw_texture_rect(head, Rect2(tip, -height * 0.5, length, height), false, tint if head == ARROW else Color.WHITE)
 
 func _segment_distance(point: Vector2, start: Vector2, finish: Vector2) -> float:
 	var segment := finish - start

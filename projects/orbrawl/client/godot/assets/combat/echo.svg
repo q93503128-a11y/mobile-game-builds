@@ -1,13 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
 <defs>
-<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
-<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
-<linearGradient id="b" x2="0" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.333" stop-color="#54feff"/><stop offset="0.667" stop-color="#00bcee"/><stop offset="1.000" stop-color="#2939ba"/></linearGradient>
-
+<linearGradient id="blue" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#6ffeff"/><stop offset="0.333" stop-color="#23bbff"/><stop offset="0.667" stop-color="#2154c8"/><stop offset="1.000" stop-color="#0d2067"/></linearGradient>
 </defs>
 <g stroke-linejoin="round" stroke-linecap="round">
-<path d="M22 104L46 61 5 73Q31 22 110 6Q76 41 85 80L66 69 61 111 49 88Z" fill="url(#b)" stroke="#101634" stroke-width="5"/><path d="M12 66Q40 21 101 11Q44 32 37 52Z M49 54L91 22 34 89Z" fill="white"/>
-<path d="M86 50Q123 101 31 114Q81 101 77 71L86 80Z" fill="url(#gold)" stroke="#2a2244" stroke-width="4"/>
-<path d="M96 37L100 51 116 55 101 59 96 74 91 59 75 55 91 51Z" stroke="#3256b6" stroke-width="2" fill="white"/>
+<path d="M6 100L45 44 20 53Q54 13 116 5Q111 73 68 98L76 75Z" fill="url(#blue)" stroke="#081435" stroke-width="6"/>
+<path d="M113 8Q75 18 38 44L65 36 18 87 68 54Z" fill="#e1ffff"/>
+<path d="M20 89L55 62 77 46 113 8Q106 58 76 86L88 58Z" fill="#63faff"/>
+<path d="M113 8Q78 29 59 54L70 51 32 83 81 51Z" fill="#ffffff"/>
+<path d="M5 76Q20 53 38 53Z M31 111L70 85 52 105Z" fill="#21dcfc"/><path d="M84 85L93 83 100 66 103 82 116 84 100 90 95 110 91 91Z" fill="#fffad1" stroke="#224393" stroke-width="2"/>
 </g>
 </svg>

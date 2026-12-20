@@ -2,6 +2,9 @@ extends RefCounted
 ## Shared art and geometry for the field and its overlay. World distances are
 ## independent of phone aspect ratio. Only the camera framing changes.
 const EDGE := 624.0
+const SHATTER := preload("res://assets/combat/shatter.svg")
+const GLOW := preload("res://assets/combat/glow.svg")
+const WAKE := preload("res://assets/combat/wake.svg")
 const ROOT := "res://assets/combat/"
 const Backdrop := preload("res://scripts/ui/backdrop.gd")
 const FONT := preload("res://assets/fonts/NotoSansKR-Variable.ttf")

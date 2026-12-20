@@ -148,3 +148,17 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 - HUD와 결과 장식 8종은 pause, plaque, banner, wing, blue, coral, jade, charge다.
 - 스킬 그림 7종은 echo, twin, salvo, fury, wind, vital, siphon이다.
 - `scripts/combat/duel_audio.gd`에서 자체 합성한 벽 접촉, 타격, 반격, 격파, 발사 및 문 효과음을 사용한다.
+
+### 2026-12-20 전투 아트 개정
+
+`../combat/`의 전투 SVG는 총 51개다. 기존 20개를 수정하고 19개를 추가했다. 아래 이름은 확장자를 생략했다. 모두 ORBRAWL용으로 직접 작성한 벡터이며 외부 이미지나 소스 파일을 포함하지 않는다. 프로젝트와 동일한 배포 조건을 따르며 추가 외부 라이선스는 없다. 편집 가능한 원본과 Godot 가져오기 설정을 함께 관리한다.
+
+| 용도 | 수정 | 추가 |
+|---|---|---|
+| 공과 스카프 | knight, duelist, lancer, ranger, warden | streamer |
+| 검 두 종류, 창, 활, 망치, 쇠뇌와 받침 | sword, fang, spear, bow, hammer, shooter | mount |
+| 일반 화살, 검기, 쇠뇌 화살, 보스 탄 | arrow, bolt | quarrel, blast |
+| 바닥, 충격, 조준, 발사 표식, 광원, 검과 투사체 잔상, 파편, 격파와 열린 문 | court, impact | aim, mark, glow, swing, wake, spark, shatter |
+| 체력계 틀과 채움 |  | hp, blood |
+| 구간명, 교전 상태, 충전과 스킬 장착 영역, 빈 자리, 선택 카드와 강조 | banner, plaque | rack, socket, dormant, choice, skill_aura |
+| 검기, 쌍검, 일제 사격, 연환검 | echo, twin, salvo | chain |

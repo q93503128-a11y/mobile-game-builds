@@ -30,7 +30,11 @@ var door_open: bool = false
 var transitioning: bool = false
 var telegraph_origin := Vector2.ZERO
 var telegraph_direction := Vector2.ZERO
+const WARNING := preload("res://assets/combat/aim.svg")
+const SIGIL := preload("res://assets/combat/mark.svg")
 var telegraph_left: float = 0.0
+var telegraph_length := 0.0
+var telegraph_duration := 0.0
 
 func _ready() -> void:
 	add_child(layer)
@@ -50,6 +54,7 @@ func _ready() -> void:
 	field.add_child(clip)
 	clip.add_child(world)
 	world.position = -bounds.position
+	fx.active_orbs = get_active_orbs
 	world.add_child(fx)
 	volley.arena = self
 	world.add_child(volley)
@@ -225,8 +230,8 @@ func wall_contact(actor: Node2D) -> void:
 func charge_blade() -> void:
 	volley.add_charge()
 
-func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: float, defeated: bool) -> void:
-	fx.hit(actor.position, dir, actor.radius, tint, amount, actor == player, defeated)
+func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeated: bool) -> void:
+	fx.hit(actor, dir, tint, amount, actor == player, defeated)
 	recoil = dir * (6.0 if defeated else 3.2)
 	audio.play("burst" if defeated else "strike", 0.77 if actor == player else 1.0)
 	if not defeated:
@@ -249,7 +254,14 @@ func on_body_contact(a: Node2D, b: Node2D) -> void:
 func set_boss_telegraph(origin_world: Vector2, direction: Vector2, duration: float) -> void:
 	telegraph_origin = to_local(origin_world)
 	telegraph_direction = direction.normalized()
+	telegraph_duration = duration
 	telegraph_left = duration
+	# Ray to the first rail, computed once when the direction locks.
+	var d := telegraph_direction
+	var rail := bounds.end * d.sign()
+	var x := (rail.x - telegraph_origin.x) / d.x if absf(d.x) > 0.0001 else INF
+	var y := (rail.y - telegraph_origin.y) / d.y if absf(d.y) > 0.0001 else INF
+	telegraph_length = minf(x, y)
 	field.queue_redraw()
 
 func outside_playfield(world_position: Vector2) -> bool:
@@ -307,15 +319,20 @@ func _draw_field() -> void:
 	field.draw_texture_rect(COURT, Rect2(-352, -352, 704, 704), false)
 	field.draw_texture_rect(DOOR, Rect2(-68, -398, 136, 96), false)
 	if door_open:
+		var pulse := 1.0 + 0.12 * sin(gate_phase * TAU)
+		field.draw_set_transform(Vector2(0, -314), gate_phase * 2.1, Vector2.ONE * pulse)
+		field.draw_texture_rect(Art.GLOW, Rect2(-120, -120, 240, 240), false, Art.CYAN)
+		field.draw_texture_rect(Art.SHATTER, Rect2(-98, -98, 196, 196), false, Art.CYAN)
 		field.draw_set_transform(Vector2(0, -314), -gate_phase * 5)
 		field.draw_texture_rect(GATE, Rect2(-73, -73, 146, 146), false)
 		field.draw_set_transform(Vector2.ZERO)
 	if telegraph_left > 0:
-		field.draw_texture_rect(GATE, Rect2(telegraph_origin - Vector2.ONE * 37, Vector2.ONE * 74), false, Color("#ff7055"))
-		var tip := telegraph_origin + telegraph_direction * 950
-		var line := Geometry2D.intersect_polyline_with_polygon([telegraph_origin, tip], [
-			bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)])
-		if line.size():
-			var end: Vector2 = line[0][-1]
-			field.draw_line(telegraph_origin, end, Color(1, 0.13, 0.23, 0.45), 28)
-			field.draw_dashed_line(telegraph_origin, end, Color("#fff599"), 6, 15)
+		var progress := 1.0 - telegraph_left / telegraph_duration
+		var width := lerpf(54.0, 32.0, progress)
+		field.draw_set_transform(telegraph_origin, telegraph_direction.angle())
+		field.draw_texture_rect(WARNING, Rect2(0, -width * 0.5, telegraph_length, width), false)
+		var spark := telegraph_length * progress
+		field.draw_texture_rect(Art.GLOW, Rect2(spark - 29, -16, 58, 32), false, Color("#ffec95"))
+		field.draw_set_transform(telegraph_origin, progress * PI)
+		field.draw_texture_rect(SIGIL, Rect2(-40, -40, 80, 80), false)
+		field.draw_set_transform(Vector2.ZERO)

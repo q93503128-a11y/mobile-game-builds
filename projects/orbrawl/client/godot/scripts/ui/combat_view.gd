@@ -8,13 +8,18 @@ const CURRENCY := "res://assets/home/capybara_review/icons/currency_"
 const SOFT := Color("#d2d8ff")
 const WARM := Color("#ff9985")
 const SKILL_ART := {
-	"twin": "twin", "echo": "echo", "turret": "shooter", "salvo": "salvo",
+	"twin": "twin", "echo": "chain", "turret": "shooter", "salvo": "salvo",
 	"atk_increase": "fury", "fairys_breath": "wind",
 	"fountain_of_life": "vital", "demon_recovery": "siphon"
 }
 const TYPE := {
-	"twin": "회전검", "echo": "쌍월 연계", "turret": "설치", "salvo": "쇠뇌 연계",
-	"atk_increase": "공격", "fairys_breath": "속도", "fountain_of_life": "회복", "demon_recovery": "회복"
+	"twin": "근접", "echo": "쌍검 연계", "turret": "설치", "salvo": "쇠뇌 연계",
+	"atk_increase": "공격", "fairys_breath": "속도", "fountain_of_life": "회복", "demon_recovery": "흡수"
+}
+const ACCENT := {
+	"twin": Art.CYAN, "echo": Art.CYAN, "turret": Art.GOLD, "salvo": Art.GOLD,
+	"atk_increase": WARM, "fairys_breath": Color("#9effcf"),
+	"fountain_of_life": Color("#ffabc0"), "demon_recovery": Color("#ffabc0")
 }
 var page := Control.new()
 var host: Control
@@ -122,6 +127,8 @@ func _action(caption: String, box: Rect2, handler: Callable, style: String) -> B
 	button.pivot_offset = box.size * 0.5
 	if style == "pause":
 		_icon("pause", Rect2(6, 6, 80, 80), button)
+	elif style == "choice":
+		_icon("choice", Rect2(Vector2.ZERO, box.size), button)
 	else:
 		_surface("@" + style, Rect2(Vector2.ZERO, box.size), 27, button)
 		if style.begins_with("key_"):
@@ -155,20 +162,22 @@ func _hud() -> void:
 	var extra := half - 620.0
 	var top := -half + 8 + extra * 0.17
 	_icon("banner", Rect2(145, top, 430, 94))
-	_label("1-%s   %s" % [stage, snapshot.stage_title], Rect2(166, top + 10, 388, 62), 36, Art.GOLD)
+	_label("1-%s   %s" % [stage, snapshot.stage_title], Rect2(172, top + 6, 376, 62), 30 if snapshot.boss else 33, Art.GOLD)
 	refs.timer = _label("", Rect2(10, top + 15, 134, 58), 32)
 	refs.pause = _action("일시정지", Rect2(609, top, 92, 92), host.pause_requested.emit, "pause")
 	var y := top + 100 + extra * 0.22
 	_icon("plaque", Rect2(16, y, 688, 116))
-	_icon("knight", Rect2(42, y + 14, 86, 86))
-	_label("초록의 기사", Rect2(126, y + 8, 212, 39), 27, Art.CYAN)
-	refs.life = _meter(Rect2(128, y + 49, 208, 42), "blue")
-	refs.hp = _label("", Rect2(130, y + 43, 204, 50), 26)
-	_icon("charge", Rect2(340, y + 37, 40, 40))
-	refs.enemy_icon = _icon("duelist", Rect2(592, y + 14, 86, 86))
-	refs.enemy = _label("", Rect2(362, y + 8, 244, 39), 26, WARM)
-	refs.enemy_life = _meter(Rect2(384, y + 49, 208, 42), "coral")
-	refs.enemy_hp = _label("", Rect2(384, y + 43, 208, 50), 26)
+	_icon("knight", Rect2(30, y + 13, 90, 90))
+	_label("초록의 기사", Rect2(115, y + 15, 210, 38), 26, Art.CYAN)
+	refs.life = _meter(Rect2(115, y + 51, 213, 40), "blue")
+	refs.hp = _label("", Rect2(115, y + 44, 213, 50), 26)
+	_icon("twin", Rect2(332, y + 28, 56, 56))
+	refs.enemy_icon = _icon("duelist", Rect2(0, 0, 90, 90))
+	refs.partner = _icon("ranger", Rect2(620, y + 44, 65, 65))
+	refs.enemy_origin = Vector2(599, y + 13)
+	refs.enemy = _label("", Rect2(396, y + 15, 206, 38), 26, WARM)
+	refs.enemy_life = _meter(Rect2(392, y + 51, 211, 40), "coral")
+	refs.enemy_hp = _label("", Rect2(392, y + 44, 211, 50), 26)
 	if expanded:
 		var line := (y + 116 - 405) * 0.5
 		_surface("@track", Rect2(211, line - 8, 298, 16), 7)
@@ -185,22 +194,24 @@ func _hud() -> void:
 	refs.exp = _meter(Rect2(130, y + 7, 558, 42), "jade")
 	refs.xp = _label("", Rect2(130, y + 1, 558, 52), 26)
 	y += 63 + extra * 0.12
-	_surface("@panel", Rect2(20, y, 680, 165 + extra * 0.25))
 	var pad := extra * 0.125
-	_icon("echo", Rect2(41, y + 17 + pad, 128, 128))
-	refs.blade = _label("반사 검기", Rect2(163, y + 12 + pad, 204, 55), 32, Art.CYAN)
+	y += pad
+	_icon("rack", Rect2(22, y, 676, 164))
+	refs.flare = _icon("glow", Rect2(40, y + 8, 144, 144))
+	_icon("echo", Rect2(58, y + 24, 111, 111))
+	refs.blade = _label("검기", Rect2(167, y + 15, 207, 55), 32, Art.CYAN)
 	refs.charges = []
 	for i in snapshot.charge_max:
-		refs.charges.append(_icon("charge", Rect2(171 + i * 62, y + 75 + pad, 57, 57)))
+		refs.charges.append(_icon("charge", Rect2(178 + i * 64, y + 74, 57, 57)))
 	refs.skills = []
 	for i in 2:
-		var x := 383 + i * 146
-		_icon("@slot_basic", Rect2(x + 19, y + 14 + pad, 96, 96))
-		var img := _icon("@lock", Rect2(x + 28, y + 21 + pad, 78, 78))
-		var caption := _label("", Rect2(x - 7, y + 104 + pad, 147, 40), 24, SOFT)
-		refs.skills.append([img, caption])
+		var x := 429 + i * 133
+		var socket := _icon("socket", Rect2(x, y + 10, 100, 100))
+		var img := _icon("dormant", Rect2(x + 10, y + 20, 80, 80))
+		var caption := _label("", Rect2(x - 16, y + 105, 132, 40), 24, SOFT)
+		refs.skills.append({"frame": socket, "image": img, "caption": caption})
 	if expanded:
-		refs.hint = _label("", Rect2(10, (y + 165 + extra * 0.25 + half) / 2 - 33, 700, 50), 26, SOFT)
+		refs.hint = _label("", Rect2(10, (y + 165 + half) / 2 - 34, 700, 52), 27, SOFT)
 	refresh(snapshot)
 
 func refresh(data: Dictionary) -> void:
@@ -215,7 +226,11 @@ func refresh(data: Dictionary) -> void:
 	refs.life.value = data.player_hp / data.player_max_hp
 	refs.hp.text = "%d / %d" % [ceili(data.player_hp), data.player_max_hp]
 	var pair: bool = data.rivals.size() > 1
-	refs.enemy_icon.visible = true
+	refs.partner.visible = pair
+	refs.enemy_icon.position = refs.enemy_origin + (Vector2(-4, -5) if pair else Vector2.ZERO)
+	refs.enemy_icon.size = Vector2.ONE * (67 if pair else 90)
+	if pair:
+		refs.partner.texture = Art.sprite(Art.face_id(data.rivals[1].weapon))
 	var total := 0.0
 	var capacity := 0.0
 	for rival in data.rivals:
@@ -224,9 +239,9 @@ func refresh(data: Dictionary) -> void:
 	if data.rivals.is_empty():
 		refs.enemy.text = "구간 돌파"
 	elif pair:
-		refs.enemy.text = "창병 + 궁수"
+		refs.enemy.text = "창병과 궁수"
 	else:
-		refs.enemy.text = "보스  ·  망치" if data.boss else data.rivals[0].name
+		refs.enemy.text = "수호자" if data.boss else data.rivals[0].name
 	if data.rivals.is_empty():
 		refs.enemy_icon.texture = _tex("@tick")
 	else:
@@ -238,25 +253,30 @@ func refresh(data: Dictionary) -> void:
 	refs.level.text = "Lv. %d" % data.level
 	refs.exp.value = float(data.xp) / data.xp_next
 	refs.xp.text = "EXP   %d / %d" % [data.xp, data.xp_next]
-	refs.blade.text = "검기 발동!" if data.pulse > 0 else "반사 검기"
+	refs.blade.text = "검기 발동" if data.pulse > 0 else "검기 충전"
+	refs.flare.modulate = Color(Art.CYAN, 0.14 + 0.14 * data.charge + data.pulse)
 	for i in refs.charges.size():
-		refs.charges[i].modulate = Color.WHITE if data.pulse > 0 or i < data.charge else Color("#555071")
+		refs.charges[i].modulate = Color.WHITE if data.pulse > 0 or i < data.charge else Color("#6b7290")
 	for i in refs.skills.size():
-		var cell: Array = refs.skills[i]
+		var cell: Dictionary = refs.skills[i]
 		if i < data.icons.size():
-			cell[0].texture = _tex(SKILL_ART[data.icons[i]])
-			cell[1].text = data.skills[i]
-			cell[1].add_theme_color_override("font_color", Art.GOLD)
+			var id: String = data.icons[i]
+			cell.frame.modulate = ACCENT[id]
+			cell.image.texture = _tex(SKILL_ART[id])
+			cell.caption.text = data.skills[i]
+			cell.caption.add_theme_color_override("font_color", ACCENT[id])
 		else:
-			cell[1].text = "Lv. %d" % (i + 2)
+			cell.caption.text = "Lv. %d" % (i + 2)
 	if refs.has("hint"):
-		refs.hint.text = "벽에 세 번 튕기면 검기를 발사합니다"
+		refs.hint.text = "벽에 세 번 튕기면 검기가 나갑니다"
 		if data.icons.has("salvo"):
-			refs.hint.text = "검기 발동 시 쇠뇌가 세 발 더 쏩니다"
+			refs.hint.text = "검기가 나갈 때 쇠뇌가 세 발 더 쏩니다"
 		elif data.icons.has("echo"):
-			refs.hint.text = "쌍월 적중 시 검기가 한 칸 더 충전됩니다"
+			refs.hint.text = "쌍검으로 적을 베면 검기가 한 칸 찹니다"
 		elif data.icons.has("turret"):
-			refs.hint.text = "성벽에 튕길 때마다 쇠뇌가 지원 사격합니다"
+			refs.hint.text = "벽에 튕긴 자리에서 쇠뇌가 두 발을 쏩니다"
+		elif data.icons.has("twin"):
+			refs.hint.text = "양쪽 검으로 화살을 튕겨낼 수 있습니다"
 
 func _pick() -> void:
 	_icon("wing", Rect2(42, -494, 636, 150))
@@ -264,13 +284,13 @@ func _pick() -> void:
 	_label("이번 챕터에 적용할 스킬을 선택하세요", Rect2(0, -346, 720, 56), 28, SOFT)
 	for i in options.size():
 		var skill: Dictionary = options[i]
-		var row := _action(skill.name, Rect2(35, -268 + i * 228, 650, 205), host.skill_selected.emit.bind(i), "panel")
-		var slot: String = ["legend", "epic", "rare"][i]
-		_icon("@slot_" + slot, Rect2(22, 32, 139, 139), row)
-		_icon(SKILL_ART[skill.id], Rect2(35, 41, 112, 112), row)
-		_label(skill.name, Rect2(183, 20, 277, 60), 37, Art.GOLD, row, HORIZONTAL_ALIGNMENT_LEFT)
-		_label(TYPE[skill.id], Rect2(447, 25, 172, 51), 25, Art.CYAN, row, HORIZONTAL_ALIGNMENT_RIGHT)
-		var detail := _label(skill.description, Rect2(183, 82, 438, 97), 27, Color.WHITE, row, HORIZONTAL_ALIGNMENT_LEFT)
+		var row := _action(skill.name, Rect2(35, -268 + i * 228, 650, 205), host.skill_selected.emit.bind(i), "choice")
+		var tint: Color = ACCENT[skill.id]
+		_icon("skill_aura", Rect2(16, 20, 166, 166), row).modulate = tint
+		_icon(SKILL_ART[skill.id], Rect2(37, 40, 124, 124), row)
+		_label(skill.name, Rect2(198, 13, 275, 63), 38, Color.WHITE, row, HORIZONTAL_ALIGNMENT_LEFT)
+		_label(TYPE[skill.id], Rect2(457, 18, 150, 57), 26, tint, row, HORIZONTAL_ALIGNMENT_RIGHT)
+		var detail := _label(skill.description, Rect2(198, 87, 427, 97), 27, Color("#edf1ff"), row, HORIZONTAL_ALIGNMENT_LEFT)
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.modulate.a = 0
 		row.position.x -= 27

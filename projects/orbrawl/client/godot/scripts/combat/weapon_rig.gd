@@ -6,6 +6,7 @@ var weapon_id: String = "sword"
 var elapsed: float = 0.0
 var angle: float = 0.0
 const Art := preload("res://scripts/combat/duel_art.gd")
+const SWING := preload("res://assets/combat/swing.svg")
 var texture: Texture2D
 var reach := 0.0
 var dual := false
@@ -71,7 +72,7 @@ func _physics_process(delta: float) -> void:
 					reach = 97.0
 					if shot_cooldown <= 0.0:
 						var damage := float(orb.attack_power) * 0.22 * damage_scale * 0.95
-						arena.spawn_projectile(orb, Vector2.from_angle(angle), 488.0, damage, _weapon_tint(), 48.0)
+						arena.spawn_projectile(orb, Vector2.from_angle(angle), 488.0, damage, weapon_tint(), 48.0)
 						shot_cooldown = 1.32 / speed_scale
 	rotation = angle
 	queue_redraw()
@@ -87,7 +88,7 @@ func _swing(previous: float, cooldown: float, force: float, strength: float) -> 
 			if _touches(point, heading, target.radius) or (dual and _touches(point, heading + PI, target.radius)):
 				hit_cooldowns[target.get_instance_id()] = cooldown
 				var damage := float(orb.attack_power) * 0.35 * damage_scale * strength
-				target.take_weapon_hit(damage, orb, point.normalized() * force, _weapon_tint())
+				target.take_weapon_hit(damage, orb, point.normalized() * force, weapon_tint())
 				if echo:
 					arena.charge_blade()
 				break
@@ -134,7 +135,7 @@ func _nearest_opponent() -> Node2D:
 			nearest = candidate
 	return nearest
 
-func _weapon_tint() -> Color:
+func weapon_tint() -> Color:
 	if orb.team == "player":
 		return Art.CYAN
 	match weapon_id:
@@ -148,19 +149,29 @@ func _draw() -> void:
 		return
 	var start := _grip()
 	var length := reach - start
-	var height := length * 96.0 / 154.0
+	var height := length * texture.get_height() / texture.get_width()
 	var box := Rect2(start, -height * 0.5, length, height)
+	var tint := weapon_tint()
+	var rotating := weapon_id == "sword" or weapon_id == "hammer" or weapon_id == "dagger"
 	for side in (2 if dual else 1):
 		draw_set_transform(Vector2.ZERO, PI * side)
-		var tint := _weapon_tint()
-		if weapon_id in ["sword", "dagger", "hammer"]:
-			for i in 6:
-				var a := -0.145 * (i + 1)
-				var alpha := 1.0 - i / 6.0
-				draw_arc(Vector2.ZERO, reach - 22, a, a + 0.15, 6, Color(tint, alpha * 0.38), 36 * alpha)
-				draw_arc(Vector2.ZERO, reach - 5, a, a + 0.15, 6, Color(tint, alpha), 4 * alpha, true)
-		elif weapon_id == "spear" and thrust > 0.6:
-			draw_line(Vector2(60, 0), Vector2(reach, 0), Color(tint, 0.45), 26)
+		if rotating:
+			# Draw a curved brush mark ending at the blade tip. Brightness
+			# reflects the real number of wall charges, never extra reach.
+			var power := 0.0
+			if orb.team == "player":
+				power = float(arena.volley.charge) / arena.volley.CHARGES
+			var extent := reach * 1.19
+			var sweep := Rect2(0, -extent, extent, extent)
+			draw_texture_rect(SWING, sweep, false, Color(tint, 0.56 + 0.43 * power))
+			var halo := 20.0 + power * 28
+			draw_texture_rect(Art.GLOW, Rect2(reach - halo - 7, -halo, halo * 2, halo * 2), false, Color(tint, 0.54 + power * 0.5))
+		elif weapon_id == "spear" and thrust > 0.3:
+			draw_texture_rect(Art.WAKE, Rect2(start, -24, length, 48), false, Color(tint, thrust * 0.75))
 		elif weapon_id == "bow" and shot_cooldown < 0.32:
-			draw_dashed_line(Vector2(80, 0), Vector2(550, 0), Color(tint, 0.65), 3, 10)
+			var windup := 1.0 - shot_cooldown / 0.32
+			draw_texture_rect(Art.WAKE, Rect2(reach + 130, 13, -162, -26), false, Color(tint, windup * 0.75))
+			draw_texture_rect(Art.GLOW, Rect2(reach - 36, -36, 72, 72), false, Color(tint, windup))
 		draw_texture_rect(texture, box, false)
+		if echo:
+			draw_texture_rect(Art.GLOW, Rect2(reach - 46, -18, 36, 36), false, Color("#ffffc7cc"))

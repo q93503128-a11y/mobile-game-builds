@@ -2,6 +2,7 @@ extends Node2D
 ## Fixed wall mount, one per arena. Aiming is sampled once per shot. The
 ## projectile then follows a straight line and can miss after a collision.
 const Art := preload("res://scripts/combat/duel_art.gd")
+const MOUNT := preload("res://assets/combat/mount.svg")
 const SHOOTER := preload("res://assets/combat/shooter.svg")
 const CHARGES := 3
 const WAVE_SPEED := 550.0
@@ -31,7 +32,6 @@ func install(point: Vector2) -> void:
 	shots += 2
 	cooldown = minf(cooldown, 0.17) if visible else 0.17
 	visible = true
-	z_index = 2
 
 func add_charge() -> void:
 	charge = mini(charge + 1, CHARGES)
@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 		charge = 0
 		var aim := _intercept(hero.position, WAVE_SPEED)
 		arena.spawn_projectile(hero, aim, WAVE_SPEED, power * 0.26, Art.CYAN, 68.0, hero.position, 17.0)
-		arena.fx.burst(hero.position, Art.CYAN, 0.85)
+		arena.fx.burst(hero.position + aim * float(hero.radius), Art.CYAN, 0.70, aim.angle())
 		pulse = 0.42
 		if salvo:
 			shots += 3
@@ -55,11 +55,12 @@ func _physics_process(delta: float) -> void:
 	cooldown -= delta
 	var bolt := _intercept(position, 485)
 	rotation = bolt.angle()
+	queue_redraw()
 	if cooldown <= 0:
 		arena.spawn_projectile(hero, bolt, 485, power * 0.105, Art.GOLD, 28.0, position)
 		shots -= 1
 		cooldown = 0.27
-		arena.fx.burst(position + bolt * 25, Art.GOLD, 0.4)
+		arena.fx.burst(position + bolt * 36, Art.GOLD, 0.52, bolt.angle())
 		visible = shots > 0
 
 func _intercept(origin: Vector2, speed: float) -> Vector2:
@@ -76,4 +77,7 @@ func _intercept(origin: Vector2, speed: float) -> Vector2:
 	return (at - origin).normalized()
 
 func _draw() -> void:
-	draw_texture_rect(SHOOTER, Rect2(-31, -31, 62, 62), false)
+	var draw_back := clampf(cooldown / 0.27, 0.0, 1.0)
+	draw_texture_rect(Art.GLOW, Rect2(-63, -63, 126, 126), false, Color(Art.GOLD, 0.92 - 0.4 * draw_back))
+	draw_texture_rect(MOUNT, Rect2(-29, -29, 58, 58), false)
+	draw_texture_rect(SHOOTER, Rect2(-26 - 8 * pow(draw_back, 3), -36, 72, 72), false)

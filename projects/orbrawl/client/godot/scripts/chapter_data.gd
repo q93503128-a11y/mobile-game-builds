@@ -7,7 +7,7 @@ const ENCOUNTERS: Array[Dictionary] = [
 		"title": "첫 대결",
 		"kind": "room",
 		"enemies": [
-			{"name": "수련 상대", "weapon": "sword", "hp": 64.0, "attack": 30.0, "defense": 6.0, "radius": 34.0, "speed": 196.0, "xp": 8, "color": "#dc7898"}
+			{"name": "잿불 검사", "weapon": "sword", "hp": 64.0, "attack": 30.0, "defense": 6.0, "radius": 34.0, "speed": 196.0, "xp": 8, "color": "#dc7898"}
 		],
 		"reward": {"gold": 100, "gems": 0, "parts": 0}
 	},
@@ -15,8 +15,8 @@ const ENCOUNTERS: Array[Dictionary] = [
 		"title": "연속 난투",
 		"kind": "room",
 		"enemies": [
-			{"name": "긴 창의 공", "weapon": "spear", "hp": 68.0, "attack": 32.0, "defense": 6.0, "radius": 32.0, "speed": 208.0, "xp": 6, "color": "#db8f67"},
-			{"name": "화살의 공", "weapon": "bow", "hp": 62.0, "attack": 30.0, "defense": 5.0, "radius": 32.0, "speed": 202.0, "xp": 7, "color": "#a883d6"}
+			{"name": "황혼 창병", "weapon": "spear", "hp": 68.0, "attack": 32.0, "defense": 6.0, "radius": 32.0, "speed": 208.0, "xp": 6, "color": "#db8f67"},
+			{"name": "숲의 궁수", "weapon": "bow", "hp": 62.0, "attack": 30.0, "defense": 5.0, "radius": 32.0, "speed": 202.0, "xp": 7, "color": "#a883d6"}
 		],
 		"reward": {"gold": 150, "gems": 3, "parts": 0}
 	},
@@ -31,15 +31,15 @@ const ENCOUNTERS: Array[Dictionary] = [
 ]
 
 # Only active in the current chapter. No gear or inventory mutation.
-const TWIN := {"id": "twin", "name": "쌍월", "description": "반대편에 두 번째 회전검을 소환합니다."}
-const TURRET := {"id": "turret", "name": "성벽 쇠뇌", "description": "벽에 튕길 때마다 쇠뇌를 설치해 2발을 쏩니다."}
-const ECHO := {"id": "echo", "name": "월광 공명", "description": "회전검이 적중할 때마다 반사 검기를 1칸 충전합니다."}
-const SALVO := {"id": "salvo", "name": "연쇄 사격", "description": "검기 발동 시 쇠뇌가 3발을 추가로 쏩니다."}
+const TWIN := {"id": "twin", "name": "쌍검", "description": "검이 하나 더 생겨\n양쪽에서 적을 벱니다."}
+const TURRET := {"id": "turret", "name": "매복 쇠뇌", "description": "벽에 튕긴 자리에 쇠뇌를 놓고\n화살 두 발을 쏩니다."}
+const ECHO := {"id": "echo", "name": "연환검", "description": "쌍검으로 적을 벨 때마다\n검기가 한 칸 차오릅니다."}
+const SALVO := {"id": "salvo", "name": "일제 사격", "description": "검기가 나갈 때 쇠뇌가\n화살 세 발을 더 쏩니다."}
 const SKILLS: Array[Dictionary] = [
-	{"id": "atk_increase", "name": "공격력 강화", "description": "공격력이 25% 증가합니다.", "damage": 1.25},
-	{"id": "fairys_breath", "name": "바람의 숨결", "description": "무기 공격 속도가 10% 증가합니다.", "speed": 1.10},
-	{"id": "fountain_of_life", "name": "생명의 샘", "description": "최대 생명력이 15% 증가하고 전부 회복합니다.", "max_hp": 0.15, "full_heal": true},
-	{"id": "demon_recovery", "name": "처치 회복", "description": "적 처치 시 10% 확률로 최대 생명력의 5%를 회복합니다.", "kill_heal_chance": 0.10, "kill_heal_fraction": 0.05}
+	{"id": "atk_increase", "name": "날 벼리기", "description": "공격력이 25% 증가합니다.", "damage": 1.25},
+	{"id": "fairys_breath", "name": "쾌속 회전", "description": "검이 10% 더 빨리 회전합니다.", "speed": 1.10},
+	{"id": "fountain_of_life", "name": "재정비", "description": "최대 체력이 15% 늘고\n체력이 가득 찹니다.", "max_hp": 0.15, "full_heal": true},
+	{"id": "demon_recovery", "name": "흡혈", "description": "적을 쓰러뜨리면 10% 확률로\n최대 체력의 5%를 회복합니다.", "kill_heal_chance": 0.10, "kill_heal_fraction": 0.05}
 ]
 
 # The three-encounter demo payout below is a QA fixture. It is not mapped from

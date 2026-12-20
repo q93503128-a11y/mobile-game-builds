@@ -123,3 +123,5 @@ Capybara Go!의 [장비 상세](https://www.reddit.com/r/CapybaraGoGame/comments
 ## 2026-12-20 전투 영상 확인
 
 [회랑 전투 검수](DUEL_REVIEW.md)에 Ball of Ages 스토어 영상 구간, Weapon Ball Fight와 Earclacks의 타임라인 미리보기, 관찰 범위와 적용 내역을 구분해 기록했다.
+
+이어서 같은 전투의 Godot 실행 전후를 비교했다. Ball of Ages 미리보기의 접점과 피해 표시 분리, Earclacks의 무기별 실루엣과 잔상, Weapon Ball Fight의 투사체와 가장자리 설치물 구분을 검수 기준으로 삼았다. 회전검 끝의 잔상과 발사 지점이 고정된 보스 예고, 벽 쇠뇌의 위치를 실제 경기에서 확인했다. 타사 영상에서 피해량, 충돌 반경이나 공격 주기를 추정해 적용하지 않았다. [검수 기록](DUEL_REVIEW.md#전투-아트-비교)에 ORBRAWL 녹화 시점과 확인 범위를 남겼다.

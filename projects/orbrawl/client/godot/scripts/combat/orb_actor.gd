@@ -6,7 +6,11 @@ var team: String = "enemy"
 var weapon_id: String = "sword"
 const Art := preload("res://scripts/combat/duel_art.gd")
 var portrait: Texture2D
-var trail := PackedVector2Array()
+const STREAMER := preload("res://assets/combat/streamer.svg")
+const HP_FRAME := preload("res://assets/combat/hp.svg")
+const HP_FILL := preload("res://assets/combat/blood.svg")
+var trail_heading := 0.0
+var flutter := 0.0
 var last_direction := Vector2.RIGHT
 var radius: float = 27.0
 var max_hp: float = 120.0
@@ -37,6 +41,7 @@ func configure(data: Dictionary, arena_node: Node2D, starting_velocity: Vector2)
 	is_boss = bool(data.get("boss", false))
 	spawn_velocity = starting_velocity
 	last_direction = starting_velocity.normalized()
+	trail_heading = last_direction.angle()
 	collision_layer = 1
 	collision_mask = 1
 	contact_monitor = true
@@ -86,39 +91,47 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 func _physics_process(delta: float) -> void:
 	hit_flash = maxf(hit_flash - delta, 0.0)
 	if not freeze and is_active:
-		trail.append(position)
-		if trail.size() > 12:
-			trail.remove_at(0)
+		flutter += delta * 12
+		trail_heading = lerp_angle(trail_heading, last_direction.angle(), 1.0 - exp(-delta * 15))
 	queue_redraw()
 
 func _draw() -> void:
-	var tint := Art.CYAN if team == "player" else Color("#ff7080")
-	if not freeze:
-		for i in range(1, trail.size()):
-			var weight := float(i) / trail.size()
-			draw_line(trail[i-1] - position, trail[i] - position, Color(tint, 0.28 * weight), radius * 1.4 * weight)
+	var hero := team == "player"
+	var tint := Art.CYAN if hero else Color("#ff7580")
 	var box := Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2)
-	draw_texture_rect(portrait, Rect2(box.position + Vector2(0, 7), box.size), false, Color(0.02, 0.03, 0.1, 0.65))
-	draw_texture_rect(portrait, box, false, Color.WHITE * (1.0 + hit_flash * 10))
-	if hit_flash > 0:
-		draw_arc(Vector2.ZERO, radius - 2, 0, TAU, 48, Color.WHITE, 4.0, true)
+	draw_texture_rect(Art.GLOW, box.grow(radius * 0.57), false, Color("#080820e0"))
 	if not freeze:
-		# The small meter stays inside the collision disc even at the rail.
-		var start := Vector2(-radius * 0.54, radius * 0.67)
-		draw_line(start, start + Vector2.RIGHT * radius * 1.08, Art.INK, 11)
-		draw_line(start, start + Vector2.RIGHT * radius * 1.08 * hp / max_hp, tint, 6)
+		var offset := Vector2(0, radius * 0.48) if hero else Vector2.ZERO
+		draw_set_transform(offset, trail_heading + 0.1 * sin(flutter))
+		if hero:
+			draw_texture_rect(STREAMER, Rect2(-radius * 2.09, -17, radius * 2.1, 34 + 5 * cos(flutter)), false)
+		else:
+			draw_texture_rect(Art.WAKE, Rect2(-radius * 2.24, -radius * 0.69, radius * 2.1, radius * 1.38), false, Color(weapon_rig.weapon_tint(), 0.4))
+		draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(portrait, Rect2(box.position + Vector2(0, 5), box.size), false, Color("#080a1fad"))
+	var light := hit_flash * 6
+	draw_texture_rect(portrait, box, false, Color(1 + light, 1 + light, 1 + light))
+	if not freeze and hp < max_hp and hp > 0:
+		var y := -radius - 14 if position.y + radius + 14 > arena.bounds.end.y else radius + 2
+		var frame := Rect2(-radius, y, radius * 2, 12)
+		draw_texture_rect(HP_FRAME, frame, false)
+		var amount := hp / max_hp
+		var fill := frame.grow_individual(-4, -3, -4, -3)
+		fill.size.x *= amount
+		draw_texture_rect_region(HP_FILL, fill, Rect2(Vector2.ZERO, HP_FILL.get_size() * Vector2(amount, 1)), tint)
 
 func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color: Color = Color("#fff0bd")) -> void:
 	if not is_active or hp <= 0.0 or freeze or get_tree().paused or not arena.visible:
 		return
 	var mitigation := clampf(defense * 0.006, 0.0, 0.32)
 	var applied := maxf(amount * (1.0 - mitigation), amount * 0.50)
+	var display_hp := ceili(hp)
 	hp = maxf(hp - applied, 0.0)
 	hit_flash = 0.12
 	if impulse.length() > 0.0 and not freeze:
 		apply_central_impulse(impulse)
 	queue_redraw()
-	arena.hit_feedback(self, impulse.normalized(), hit_color, applied, hp <= 0.0)
+	arena.hit_feedback(self, impulse.normalized(), hit_color, display_hp - ceili(hp), hp <= 0.0)
 	if hp <= 0.0:
 		is_active = false
 		if arena and arena.has_method("on_actor_defeated"):
@@ -148,7 +161,7 @@ func reset_motion(new_position: Vector2, new_velocity: Vector2) -> void:
 	position = new_position
 	linear_velocity = new_velocity
 	last_direction = new_velocity.normalized()
-	trail.clear()
+	trail_heading = last_direction.angle()
 	angular_velocity = 0.0
 	is_active = true
 

@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="308" height="192" viewBox="0 0 154 96">
 <defs>
-<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
-<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
-<linearGradient id="blade" x2="0" y2="1"><stop offset="0.000" stop-color="#f6ffff"/><stop offset="0.333" stop-color="#7ef7ff"/><stop offset="0.667" stop-color="#3875dd"/><stop offset="1.000" stop-color="#273061"/></linearGradient>
-
+<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
+<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
+<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#ffd675"/><stop offset="0.250" stop-color="#fb7625"/><stop offset="0.500" stop-color="#ff361a"/><stop offset="0.750" stop-color="#890c33"/><stop offset="1.000" stop-color="#ff7a2d"/></linearGradient>
 </defs>
 <g stroke-linejoin="round" stroke-linecap="round">
-<g transform="translate(0 48)" stroke="#151329" stroke-width="3.5"><path d="M0 -6H45L82 -18 127 -15 152 -4 121 9 76 15 45 6H0Z" fill="url(#iron)"/>
-<path d="M56 -3L82 -16 123 -13 148 -4Z" fill="#fff7ce" stroke="none"/>
-<path d="M68 1L90 -6 134 -4 90 4Z" fill="#ef4c49" stroke="none"/>
-<path d="M35 -25L56 -15 62 0 47 21 30 23 39 0Z" fill="url(#gold)"/><circle cx="47" r="8" fill="#e43547"/></g>
+<path d="M3 43L45 42 45 54 3 53Z" fill="#532341" stroke="#160f29" stroke-width="4"/><path d="M12 43L8 53M21 43L17 53M30 43L26 53" stroke="#ffb840" stroke-width="3"/>
+<path d="M38 30L77 27 71 35 98 30 95 39Q137 39 152 18Q148 64 70 71L40 65 27 48Z" fill="url(#fire)" stroke="#160f26" stroke-width="5"/>
+<path d="M39 47L106 46 142 32 101 54 61 56Z" fill="#fff99e"/>
+<path d="M36 51L70 54 116 46 63 65Z" fill="#a4113d"/>
+<path d="M19 20L40 27 47 44 64 50 41 64 34 84 21 62 30 47Z" fill="url(#steel)" stroke="#130e22" stroke-width="5"/>
+<path d="M35 37L51 49 33 61 28 49Z" fill="#ff3a32" stroke="#18152a" stroke-width="3"/>
 </g>
 </svg>
