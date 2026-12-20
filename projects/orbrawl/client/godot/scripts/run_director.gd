@@ -5,7 +5,7 @@ signal hud_updated(snapshot: Dictionary)
 signal skill_choices_available(choices: Array)
 signal run_finished(result: Dictionary)
 
-enum RunState { IDLE, FIGHTING, SKILL_PICK, PAUSED, TRANSITION, FINISHED }
+enum RunState { IDLE, FIGHTING, SKILL_PICK, PAUSED, TRANSITION, FINISHED, VICTORY_BEAT }
 
 var arena: Node2D
 var chapter: Array[Dictionary] = []
@@ -27,6 +27,7 @@ var kill_heal_fraction: float = 0.0
 var choices: Array[Dictionary] = []
 var pending_stage_clear: bool = false
 var boss: Node2D
+var boss_xp_paid := 0
 var boss_attack_cooldown: float = 3.4
 var boss_windup: float = 0.0
 var boss_attack_direction := Vector2.ZERO
@@ -39,8 +40,13 @@ var earned_parts: int = 0
 func configure(arena_node: Node2D) -> void:
 	arena = arena_node
 	chapter = load("res://scripts/chapter_data.gd").encounters()
+	arena.vitality_changed.connect(_refresh_vitals)
 	arena.enemy_defeated.connect(_on_enemy_defeated)
 	arena.player_defeated.connect(_on_player_defeated)
+
+func _refresh_vitals() -> void:
+	if state == RunState.FIGHTING:
+		hud_updated.emit(_snapshot())
 
 func start_chapter() -> void:
 	if get_tree().paused:
@@ -66,6 +72,7 @@ func _reset_run_values() -> void:
 	kill_heal_fraction = 0.0
 	pending_stage_clear = false
 	boss = null
+	boss_xp_paid = 0
 	boss_attack_cooldown = 3.4
 	boss_windup = 0.0
 	earned_gold = 0
@@ -100,10 +107,19 @@ func _process(delta: float) -> void:
 func _update_boss_attack(delta: float) -> void:
 	if not is_instance_valid(boss) or not bool(boss.get("is_active")) or not is_instance_valid(player):
 		return
+	# Pay an advance out of the existing boss XP so the second skill is
+	# playable in this fight. Subtract the advance exactly once at defeat.
+	if boss_xp_paid == 0 and boss.hp <= boss.max_hp * (2.0 / 3.0):
+		boss_xp_paid = floori(float(boss.xp_reward) / 3)
+		run_xp += boss_xp_paid
+		_open_levelup_if_ready()
+		if state == RunState.SKILL_PICK:
+			hud_updated.emit(_snapshot())
+			return
 	if boss_windup > 0.0:
 		boss_windup -= delta
 		if boss_windup <= 0.0 and state == RunState.FIGHTING:
-			arena.spawn_projectile(boss, boss_attack_direction, 275.0, boss_shot_damage, Color("#ffbd7b"), 102.0)
+			arena.spawn_projectile(boss, boss_attack_direction, 275.0, boss_shot_damage, Color("#ff8850"), 102.0, arena.telegraph_origin, 12.0)
 			boss_attack_cooldown = 4.8
 		return
 	boss_attack_cooldown -= delta
@@ -118,7 +134,7 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 	if state != RunState.FIGHTING:
 		return
 	var xp_value := int(enemy.get("xp_reward"))
-	run_xp += xp_value
+	run_xp += xp_value - (boss_xp_paid if enemy == boss else 0)
 	if kill_heal_chance > 0.0 and randf() < kill_heal_chance and is_instance_valid(player):
 		player.call("restore_health_fraction", kill_heal_fraction)
 	if arena.enemy_count() == 0:
@@ -133,11 +149,14 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 	hud_updated.emit(_snapshot())
 
 func _open_levelup_if_ready() -> void:
+	if pending_stage_clear and current_stage == chapter.size():
+		_complete_stage()
+		return
 	if run_xp >= xp_to_next and state == RunState.FIGHTING:
 		run_xp -= xp_to_next
 		run_level += 1
 		xp_to_next = 10 + (run_level - 1) * 9
-		choices = load("res://scripts/chapter_data.gd").skill_choices()
+		choices = load("res://scripts/chapter_data.gd").skill_choices(selected_skills, current_stage == chapter.size())
 		state = RunState.SKILL_PICK
 		get_tree().paused = true
 		skill_choices_available.emit(choices)
@@ -154,6 +173,8 @@ func choose_skill(index: int) -> void:
 	kill_heal_chance = maxf(kill_heal_chance, float(chosen.get("kill_heal_chance", 0.0)))
 	kill_heal_fraction = maxf(kill_heal_fraction, float(chosen.get("kill_heal_fraction", 0.0)))
 	player.call("apply_run_skill", chosen)
+	arena.volley.turret = selected_skills.has("turret")
+	arena.volley.salvo = selected_skills.has("salvo")
 	choices.clear()
 	state = RunState.FIGHTING
 	_open_levelup_if_ready()
@@ -164,11 +185,22 @@ func _complete_stage() -> void:
 		return
 	pending_stage_clear = false
 	if current_stage >= chapter.size():
-		_finish_run(true)
+		# Keep the final hit visible, with no additional incoming damage.
+		state = RunState.VICTORY_BEAT
+		player.freeze = true
+		arena.telegraph_left = 0.0
+		arena.volley.disarm()
+		for projectile in arena.projectiles:
+			projectile.queue_free()
+		get_tree().create_timer(0.48, false).timeout.connect(_end_victory)
 		return
 	state = RunState.TRANSITION
 	hud_updated.emit(_snapshot())
 	arena.transition_player(_after_transition)
+
+func _end_victory() -> void:
+	if state == RunState.VICTORY_BEAT:
+		_finish_run(true)
 
 func _after_transition() -> void:
 	if state != RunState.TRANSITION:
@@ -216,7 +248,7 @@ func _finish_run(victory: bool) -> void:
 		"victory": victory,
 		"stage_index": current_stage,
 		"best_stage": best_stage,
-		"elapsed_seconds": roundi(elapsed_seconds),
+		"elapsed_seconds": floori(elapsed_seconds),
 		"skills": selected_skill_names.duplicate(),
 		"gold": earned_gold,
 		"gems": earned_gems,
@@ -242,6 +274,12 @@ func _snapshot() -> Dictionary:
 	return {
 		"stage_index": current_stage,
 		"stage_count": chapter.size(),
+		"charge": arena.volley.charge,
+		"charge_max": arena.volley.CHARGES,
+		"pulse": arena.volley.pulse,
+		"icons": selected_skills.duplicate(),
+		"rivals": arena.enemies.map(func(unit: Node2D) -> Dictionary:
+			return {"name": unit.orb_name, "weapon": unit.weapon_id, "hp": unit.hp, "max_hp": unit.max_hp}),
 		"stage_title": title,
 		"player_hp": float(player.get("hp")) if is_instance_valid(player) else 0.0,
 		"player_max_hp": float(player.get("max_hp")) if is_instance_valid(player) else 1.0,

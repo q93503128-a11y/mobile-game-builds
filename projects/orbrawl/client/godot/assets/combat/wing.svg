@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1272" height="300" viewBox="0 0 636 150">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="t" x2="0" y2="1"><stop offset="0.000" stop-color="#7860b4"/><stop offset="0.500" stop-color="#4d3381"/><stop offset="1.000" stop-color="#291e56"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M4 9L248 37 318 5 388 37 632 9 591 56 609 56 556 91 579 93 520 119 381 118 318 145 255 118 116 119 57 93 80 91 27 56 45 56Z" fill="url(#gold)" stroke="#171129" stroke-width="8"/>
+<path d="M23 20L229 50 283 107 105 74 59 64 140 67 67 52Z M613 20L407 50 353 107 531 74 577 64 496 67 569 52Z" fill="url(#iron)"/>
+<path d="M122 24H514L539 68 514 113H122L97 68Z" fill="url(#t)" stroke="#251633" stroke-width="7"/>
+<path d="M127 30H509L531 68 509 107H127L105 68Z" fill="none" stroke="url(#gold)" stroke-width="5"/>
+<path d="M318 98L367 119 318 144 269 119Z" fill="url(#gold)" stroke="#231433" stroke-width="4"/><path d="M318 105L347 119 318 133 289 119Z" fill="#5affff" stroke="#314684" stroke-width="4"/>
+</g>
+</svg>

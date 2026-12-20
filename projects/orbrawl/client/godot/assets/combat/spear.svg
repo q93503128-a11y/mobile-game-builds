@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="192" viewBox="0 0 154 96">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="blade" x2="0" y2="1"><stop offset="0.000" stop-color="#f6ffff"/><stop offset="0.333" stop-color="#7ef7ff"/><stop offset="0.667" stop-color="#3875dd"/><stop offset="1.000" stop-color="#273061"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(0 48)" stroke="#151329" stroke-width="3.5"><path d="M0 -5H113V5H0Z" fill="url(#gold)"/>
+<path d="M73 -10L93 -7 111 -16 152 0 111 16 93 7 74 11 83 0Z" fill="url(#iron)"/>
+<path d="M94 0L112 -13 147 0Z" fill="white" stroke="none"/><path d="M95 0L111 -5 133 0 111 5Z" fill="#dc501c" stroke="none"/>
+<path d="M82 0Q61 26 36 18L50 13 39 8 73 0Z" fill="#f04b30"/><path d="M78 -7V7H88V-7Z" fill="#ffe989"/></g>
+</g>
+</svg>

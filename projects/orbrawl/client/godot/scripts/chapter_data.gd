@@ -7,7 +7,7 @@ const ENCOUNTERS: Array[Dictionary] = [
 		"title": "첫 대결",
 		"kind": "room",
 		"enemies": [
-			{"name": "수련 상대", "weapon": "sword", "hp": 64.0, "attack": 30.0, "defense": 6.0, "radius": 30.0, "speed": 196.0, "xp": 8, "color": "#dc7898"}
+			{"name": "수련 상대", "weapon": "sword", "hp": 64.0, "attack": 30.0, "defense": 6.0, "radius": 34.0, "speed": 196.0, "xp": 8, "color": "#dc7898"}
 		],
 		"reward": {"gold": 100, "gems": 0, "parts": 0}
 	},
@@ -15,8 +15,8 @@ const ENCOUNTERS: Array[Dictionary] = [
 		"title": "연속 난투",
 		"kind": "room",
 		"enemies": [
-			{"name": "긴 창의 공", "weapon": "spear", "hp": 68.0, "attack": 32.0, "defense": 6.0, "radius": 25.0, "speed": 208.0, "xp": 6, "color": "#db8f67"},
-			{"name": "화살의 공", "weapon": "bow", "hp": 62.0, "attack": 30.0, "defense": 5.0, "radius": 25.0, "speed": 202.0, "xp": 7, "color": "#a883d6"}
+			{"name": "긴 창의 공", "weapon": "spear", "hp": 68.0, "attack": 32.0, "defense": 6.0, "radius": 32.0, "speed": 208.0, "xp": 6, "color": "#db8f67"},
+			{"name": "화살의 공", "weapon": "bow", "hp": 62.0, "attack": 30.0, "defense": 5.0, "radius": 32.0, "speed": 202.0, "xp": 7, "color": "#a883d6"}
 		],
 		"reward": {"gold": 150, "gems": 3, "parts": 0}
 	},
@@ -24,12 +24,17 @@ const ENCOUNTERS: Array[Dictionary] = [
 		"title": "회랑의 수호자",
 		"kind": "boss",
 		"enemies": [
-			{"name": "회랑의 수호자", "weapon": "hammer", "hp": 165.0, "attack": 40.0, "defense": 12.0, "radius": 42.0, "speed": 174.0, "xp": 24, "color": "#d68c48", "boss": true}
+			{"name": "회랑의 수호자", "weapon": "hammer", "hp": 165.0, "attack": 40.0, "defense": 12.0, "radius": 47.0, "speed": 174.0, "xp": 24, "color": "#d68c48", "boss": true}
 		],
 		"reward": {"gold": 260, "gems": 12, "parts": 8}
 	}
 ]
 
+# Only active in the current chapter. No gear or inventory mutation.
+const TWIN := {"id": "twin", "name": "쌍월", "description": "반대편에 두 번째 회전검을 소환합니다."}
+const TURRET := {"id": "turret", "name": "성벽 쇠뇌", "description": "벽에 튕길 때마다 쇠뇌를 설치해 2발을 쏩니다."}
+const ECHO := {"id": "echo", "name": "월광 공명", "description": "회전검이 적중할 때마다 반사 검기를 1칸 충전합니다."}
+const SALVO := {"id": "salvo", "name": "연쇄 사격", "description": "검기 발동 시 쇠뇌가 3발을 추가로 쏩니다."}
 const SKILLS: Array[Dictionary] = [
 	{"id": "atk_increase", "name": "공격력 강화", "description": "공격력이 25% 증가합니다.", "damage": 1.25},
 	{"id": "fairys_breath", "name": "바람의 숨결", "description": "무기 공격 속도가 10% 증가합니다.", "speed": 1.10},
@@ -44,13 +49,22 @@ const CHAPTER_REWARD := {"gold": 400, "gems": 20, "parts": 0}
 static func encounters() -> Array[Dictionary]:
 	return ENCOUNTERS.duplicate(true)
 
-static func skill_choices() -> Array[Dictionary]:
-	var pool := SKILLS.duplicate(true)
+static func skill_choices(owned: Array = [], final_enemy: bool = false) -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	if not owned.has("twin"):
+		options.append(TWIN)
+	elif not owned.has("echo"):
+		options.append(ECHO)
+	if not owned.has("turret"):
+		options.append(TURRET)
+	elif not owned.has("salvo"):
+		options.append(SALVO)
+	var pool := SKILLS.filter(func(s: Dictionary) -> bool:
+		return not owned.has(s.id) and not (final_enemy and s.id == "demon_recovery"))
 	pool.shuffle()
-	var selected: Array[Dictionary] = []
-	for i in range(mini(pool.size(), 3)):
-		selected.append(pool[i])
-	return selected
+	while options.size() < 3 and not pool.is_empty():
+		options.append(pool.pop_back())
+	return options.duplicate(true)
 
 static func weapon_info(weapon_id: String) -> Dictionary:
 	match weapon_id:

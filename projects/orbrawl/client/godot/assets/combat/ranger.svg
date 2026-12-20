@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">
+<defs>
+<radialGradient id="shell" cx=".39" cy=".22" r=".82"><stop offset="0.000" stop-color="#fffecd"/><stop offset="0.333" stop-color="#9be9ad"/><stop offset="0.667" stop-color="#17586c"/><stop offset="1.000" stop-color="#211b40"/></radialGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<circle cx="50" cy="50" r="47" fill="url(#shell)" stroke="#110f24" stroke-width="6"/>
+<path d="M8 44Q20 5 50 7Q77 6 91 37Q70 18 52 20Q28 15 8 44" fill="#fffecd" opacity=".67"/>
+<path d="M9 54L42 69 50 89 58 69 91 54 81 81Q50 111 19 81Z" fill="#151227" opacity=".49"/>
+<path d="M8 40L25 36 50 44 75 36 92 40 87 62 66 68 57 81 43 81 34 68 13 62Z" fill="#111126" stroke="#17586c" stroke-width="4"/>
+<path d="M13 40L48 51 50 65 52 51 87 40 83 59 64 66 54 76 46 76 36 66 17 59Z" fill="#252344"/>
+<path d="M17 45L45 53 41 63 24 59Z M83 45L55 53 59 63 76 59Z" fill="#87ff7c"/>
+<path d="M21 48L43 54 40 58 27 55Z M79 48L57 54 60 58 73 55Z" fill="#fff"/>
+<path d="M14 60L36 68 49 84 24 74Z M86 60L64 68 51 84 76 74Z" fill="url(#iron)" stroke="#180f28" stroke-width="2"/>
+<path d="M50 42L56 48 50 68 44 48Z" fill="url(#gold)"/>
+<path d="M11 29Q43 17 50 5Q57 17 89 29L75 41 50 30 24 41Z" fill="#21504d" stroke="#0a292c" stroke-width="3"/><path d="M50 10L63 25 50 39 37 25Z" fill="url(#gold)" stroke="#173244" stroke-width="2"/>
+<path d="M8 41Q10 32 15 28" stroke="white" stroke-width="4" opacity=".85" fill="none"/>
+</g>
+</svg>

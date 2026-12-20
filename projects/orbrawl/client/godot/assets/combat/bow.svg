@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="192" viewBox="0 0 154 96">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="blade" x2="0" y2="1"><stop offset="0.000" stop-color="#f6ffff"/><stop offset="0.333" stop-color="#7ef7ff"/><stop offset="0.667" stop-color="#3875dd"/><stop offset="1.000" stop-color="#273061"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(0 48)" stroke="#151329" stroke-width="3.5"><path d="M102 -45L34 0 102 45" fill="none" stroke="#fff5cd" stroke-width="2"/>
+<path d="M103 -45L100 -26 128 -10 125 0 128 10 100 26 103 45 88 35 84 19 108 0 84 -19 88 -35Z" fill="url(#gold)"/>
+<path d="M27 0H141" stroke="#121226" stroke-width="7"/><path d="M27 0H141" stroke="#efffd4" stroke-width="3"/>
+<path d="M118 0L133 -13 152 0 133 13Z" fill="#68ff99"/></g>
+</g>
+</svg>

@@ -9,6 +9,9 @@ var player_ids: Array[int] = []
 var enemy_counts: Array[int] = []
 var boss_flags: Array[bool] = []
 var skill_choice_sizes: Array[int] = []
+var skill_stages: Array[int] = []
+var skill_order: Array[String] = ["twin", "echo"]
+var combat_pick := true
 var battle_capture_started: bool = false
 var finished: bool = false
 var probe_count: int = 0
@@ -17,6 +20,8 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	if OS.get_cmdline_user_args().has("--turret"):
+		skill_order = ["turret", "salvo"]
 	Engine.time_scale = 2.0
 	root.size = Vector2i(450, 800)
 	main_scene = load("res://scenes/Main.tscn").instantiate()
@@ -42,6 +47,7 @@ func _run() -> void:
 	root.add_child(probe)
 	probe.timeout.connect(_on_probe)
 	probe.start()
+	seed(44)
 	main_scene.call("_start_chapter")
 
 func _on_hud_updated(snapshot: Dictionary) -> void:
@@ -62,17 +68,26 @@ func _on_hud_updated(snapshot: Dictionary) -> void:
 
 func _on_skill_choices(options: Array) -> void:
 	skill_choice_sizes.append(options.size())
+	skill_stages.append(run.current_stage)
+	combat_pick = combat_pick and arena.enemy_count() > 0
 	print("QA_SKILL_PICK index=%d choices=%d" % [skill_choice_sizes.size(), options.size()])
 	call_deferred("_capture_skill_and_choose")
 
 func _capture_skill_and_choose() -> void:
 	await create_timer(0.35, true).timeout
 	_save_capture("skill-choice-450x800.png")
-	_choose_first_skill()
+	_choose_path()
 
-func _choose_first_skill() -> void:
+func _choose_path() -> void:
 	if is_instance_valid(run) and int(run.get("state")) == 2:
-		run.call("choose_skill", 0)
+		var index := skill_stages.size() - 1
+		if index < skill_order.size():
+			for i in run.choices.size():
+				if run.choices[i].id == skill_order[index]:
+					run.call("choose_skill", i)
+					return
+		push_error("Unexpected combat skill choices")
+		quit(2)
 
 func _capture_battle() -> void:
 	await create_timer(0.35, true).timeout
@@ -92,7 +107,9 @@ func _capture_result(result: Dictionary) -> void:
 	var stages_ok := seen_stages == [1, 2, 3]
 	var same_player := player_ids.size() == 3 and player_ids[0] == player_ids[1] and player_ids[1] == player_ids[2]
 	var encounters_ok := enemy_counts == [1, 2, 1] and boss_flags == [false, false, true]
-	var skills_ok := not skill_choice_sizes.is_empty() and skill_choice_sizes.all(func(size: int) -> bool: return size == 3)
+	var skills_ok := combat_pick and skill_stages == [2, 3] and skill_choice_sizes == [3, 3]
+	skills_ok = skills_ok and run.get("selected_skills") == skill_order and run.get("run_xp") == 16
+	print("QA_PATH skills=%s stages=%s live=%s xp=%s" % [run.get("selected_skills"), skill_stages, combat_pick, run.get("run_xp")])
 	var passed := bool(result.get("victory", false)) and stages_ok and same_player and encounters_ok and skills_ok and error == OK
 	print("QA_SUMMARY pass=%s stages=%s same_player=%s encounters=%s skill_choices=%s capture=%s" % [passed, seen_stages, same_player, encounters_ok, skill_choice_sizes, _qa_path("result-450x800.png")])
 	quit(0 if passed else 2)

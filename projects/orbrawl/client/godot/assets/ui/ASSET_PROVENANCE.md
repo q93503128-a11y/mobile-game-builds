@@ -137,3 +137,14 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 외부 래스터, 글꼴이나 타사 도형을 새로 포함하지 않았다. 검수 시트는 이 폴더의 `atlas_rpg/` SVG 52개와 `backgrounds/` PNG 4개를 모아 표시한다.
 
 원본 PNG 및 기존 이용 조건은 유지했다. Godot 가져오기 설정의 긴 변 상한은 `../home/orb_knight_hero.png` 1024, 위 12월 17일 아이콘 목록 중 `icons/` 5개는 384, `../home/capybara_review/` 3개는 224다. `atlas_rpg/sky.svg`의 래스터 배율은 0.5다. `dungeons/`의 ancient-tower, crystal-grotto, gold-vein, guardian-arena는 960, `backgrounds/night_market.png`는 1152로 제한했다. 이 다섯 장과 `../home/verdant_portal_background.png`에는 축소용 밉맵을 생성한다.
+
+## 2026-12-20 전투 전용 에셋
+
+`../combat/`의 SVG 32개는 ORBRAWL용으로 직접 작성한 벡터 원본이다. 외부 게임에서 추출한 그림이나 소리는 없다. 프로젝트 기존 배경 sunset_terrace, atlas_rpg 패널·버튼, 통화 아이콘과 Noto Sans KR은 위 기록의 이용 조건을 유지한다.
+
+- 공 5종은 knight, duelist, lancer, ranger, warden이다.
+- 장비와 발사체 8종은 sword, fang, spear, bow, hammer, arrow, bolt, shooter다.
+- 경기장과 효과 4종은 court, door, rift, impact다.
+- HUD와 결과 장식 8종은 pause, plaque, banner, wing, blue, coral, jade, charge다.
+- 스킬 그림 7종은 echo, twin, salvo, fury, wind, vital, siphon이다.
+- `scripts/combat/duel_audio.gd`에서 자체 합성한 벽 접촉, 타격, 반격, 격파, 발사 및 문 효과음을 사용한다.

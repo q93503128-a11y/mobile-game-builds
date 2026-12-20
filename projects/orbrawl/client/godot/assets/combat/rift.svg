@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 140 140">
+<defs>
+<radialGradient id="vortex" cx=".39" cy=".22" r=".82"><stop offset="0.000" stop-color="#edffff"/><stop offset="0.250" stop-color="#50ffff"/><stop offset="0.500" stop-color="#1078ff"/><stop offset="0.750" stop-color="#4a41ae"/><stop offset="1.000" stop-color="#38ebfc"/></radialGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<circle cx="70" cy="70" r="66" fill="url(#vortex)" stroke="#baffff" stroke-width="5"/>
+<path d="M12 70Q23 -7 104 30Q45 9 33 74L31 38Z" transform="rotate(0 70 70)" fill="#e8ffff" opacity=".75"/>
+<path d="M12 70Q23 -7 104 30Q45 9 33 74L31 38Z" transform="rotate(90 70 70)" fill="#e8ffff" opacity=".75"/>
+<path d="M12 70Q23 -7 104 30Q45 9 33 74L31 38Z" transform="rotate(180 70 70)" fill="#e8ffff" opacity=".75"/>
+<path d="M12 70Q23 -7 104 30Q45 9 33 74L31 38Z" transform="rotate(270 70 70)" fill="#e8ffff" opacity=".75"/><circle cx="70" cy="70" r="17" fill="#f4ffff"/>
+</g>
+</svg>

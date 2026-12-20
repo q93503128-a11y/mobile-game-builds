@@ -128,16 +128,15 @@ func _on_skill_choices(choices: Array) -> void:
 
 func _choose_skill(index: int) -> void:
 	run_director.call("choose_skill", index)
-	if int(run_director.get("state")) != 5:
-		ui.call("show_battle", run_director.call("_snapshot"))
 
 func _pause_chapter() -> void:
+	if run_director.state != run_director.RunState.FIGHTING:
+		return
 	run_director.call("pause_run")
 	ui.call("show_pause")
 
 func _resume_chapter() -> void:
 	run_director.call("resume_run")
-	ui.call("show_battle", run_director.call("_snapshot"))
 
 func _abandon_chapter() -> void:
 	run_director.call("abandon_run")

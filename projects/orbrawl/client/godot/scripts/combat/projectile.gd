@@ -1,5 +1,7 @@
 extends Node2D
 
+const BOLT := preload("res://assets/combat/bolt.svg")
+const ARROW := preload("res://assets/combat/arrow.svg")
 var arena: Node2D
 var owner_orb: Node2D
 var target_team: String = "enemy"
@@ -10,12 +12,15 @@ var knockback: float = 65.0
 var tint: Color = Color("#b9f5dd")
 var ttl: float = 2.2
 var active: bool = true
+var parryable := false
 var previous_position: Vector2
 
 func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: float, hit_damage: float, color: Color, force: float = 60.0) -> void:
 	arena = arena_node
 	owner_orb = source
-	target_team = "enemy" if str(source.get("team")) == "player" else "player"
+	var friendly: bool = source.team == "player"
+	target_team = "enemy" if friendly else "player"
+	parryable = source.weapon_id == "bow" and not friendly
 	velocity = direction.normalized() * speed
 	damage = hit_damage
 	tint = color
@@ -26,7 +31,7 @@ func _ready() -> void:
 	z_index = 5
 
 func _physics_process(delta: float) -> void:
-	if not active:
+	if not active or is_queued_for_deletion() or arena.transitioning or not arena.visible:
 		return
 	previous_position = global_position
 	global_position += velocity * delta
@@ -36,24 +41,34 @@ func _physics_process(delta: float) -> void:
 		return
 	if not arena or not arena.has_method("get_active_orbs"):
 		return
+	if parryable and arena.player.weapon_rig.can_parry(global_position, radius):
+		parryable = false
+		target_team = "enemy"
+		owner_orb = arena.player
+		velocity = -velocity
+		ttl = 2.2
+		tint = Color("#94faff")
+		arena.fx.parry(position)
+		arena.audio.play("parry")
+		queue_redraw()
+		return
 	for orb: Node2D in arena.call("get_active_orbs"):
 		if not is_instance_valid(orb) or not orb.get("is_active") or str(orb.get("team")) != target_team:
 			continue
 		if _segment_distance(orb.global_position, previous_position, global_position) <= float(orb.get("radius")) + radius:
 			active = false
-			orb.call("take_weapon_hit", damage, owner_orb, velocity.normalized() * knockback, tint)
-			if arena.has_method("show_hit_spark"):
-				arena.call("show_hit_spark", global_position, tint, 0.75)
+			orb.take_weapon_hit(damage, owner_orb if is_instance_valid(owner_orb) else null, velocity.normalized() * knockback, tint)
 			queue_free()
 			return
 	queue_redraw()
 
 func _draw() -> void:
-	var length := 23.0 if radius < 9.0 else 34.0
-	var dir := velocity.normalized() if velocity.length_squared() > 0.1 else Vector2.RIGHT
-	draw_line(-dir * length * 0.5, dir * length * 0.5, Color(tint, 0.45), 7.0)
-	draw_line(-dir * length * 0.5, dir * length * 0.5, tint, 2.5)
-	draw_circle(Vector2.ZERO, radius * 0.55, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, velocity.angle())
+	var friendly := target_team == "enemy"
+	var length := 84.0 if radius > 10 else 54.0
+	var height := length * 0.525
+	draw_line(Vector2(-length * 1.4, 0), Vector2.ZERO, Color(tint, 0.38), radius)
+	draw_texture_rect(BOLT if friendly else ARROW, Rect2(-length * 0.76, -height * 0.5, length, height), false, tint if not friendly else Color.WHITE)
 
 func _segment_distance(point: Vector2, start: Vector2, finish: Vector2) -> float:
 	var segment := finish - start

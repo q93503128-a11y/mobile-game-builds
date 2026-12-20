@@ -4,7 +4,10 @@ var arena: Node2D
 var orb_name: String = "공"
 var team: String = "enemy"
 var weapon_id: String = "sword"
-var orb_color: Color = Color("#d9879e")
+const Art := preload("res://scripts/combat/duel_art.gd")
+var portrait: Texture2D
+var trail := PackedVector2Array()
+var last_direction := Vector2.RIGHT
 var radius: float = 27.0
 var max_hp: float = 120.0
 var hp: float = 120.0
@@ -23,7 +26,7 @@ func configure(data: Dictionary, arena_node: Node2D, starting_velocity: Vector2)
 	orb_name = str(data.get("name", "공"))
 	team = str(data.get("team", "enemy"))
 	weapon_id = str(data.get("weapon", "sword"))
-	orb_color = Color(str(data.get("color", "#d9879e")))
+	portrait = Art.sprite("knight" if team == "player" else Art.face_id(weapon_id))
 	radius = float(data.get("radius", 27.0))
 	max_hp = float(data.get("hp", 120.0))
 	hp = max_hp
@@ -33,6 +36,7 @@ func configure(data: Dictionary, arena_node: Node2D, starting_velocity: Vector2)
 	xp_reward = int(data.get("xp", 0))
 	is_boss = bool(data.get("boss", false))
 	spawn_velocity = starting_velocity
+	last_direction = starting_velocity.normalized()
 	collision_layer = 1
 	collision_mask = 1
 	contact_monitor = true
@@ -67,61 +71,45 @@ func _ready() -> void:
 	weapon_rig.call("configure", self, arena, weapon_id)
 	queue_redraw()
 
-func _process(delta: float) -> void:
-	if hit_flash > 0.0:
-		hit_flash = maxf(hit_flash - delta, 0.0)
-		queue_redraw()
+func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if freeze or not is_active:
+		return
+	# Only limit extreme post-contact speeds. Between contacts the direction
+	# and magnitude stay constant, including on a near-grazing bounce.
+	var speed := state.linear_velocity.length()
+	if speed > 0.01:
+		last_direction = state.linear_velocity / speed
+	var limited := clampf(speed, base_speed * 0.95, base_speed * 1.40)
+	if limited != speed:
+		state.linear_velocity = last_direction * limited
+
+func _physics_process(delta: float) -> void:
+	hit_flash = maxf(hit_flash - delta, 0.0)
+	if not freeze and is_active:
+		trail.append(position)
+		if trail.size() > 12:
+			trail.remove_at(0)
+	queue_redraw()
 
 func _draw() -> void:
-	var base := Color("#f3bf6d") if is_boss else orb_color
-	if team == "player":
-		base = Color("#58cbaa")
-	var ring := Color("#ffdc9b") if is_boss else Color("#9bf0d4") if team == "player" else Color("#ffc2d1")
-	var r := radius
-	draw_circle(Vector2(2, 6), r + 5, Color(0.01, 0.04, 0.09, 0.39))
-	draw_circle(Vector2.ZERO, r + 4, Color(0.92, 0.98, 0.88, 0.20))
-	draw_circle(Vector2.ZERO, r + 2, ring)
-	draw_circle(Vector2.ZERO, r, base.darkened(0.30))
-	for i in range(11, 0, -1):
-		var fraction := float(i) / 11.0
-		var tint := base.darkened(0.15).lerp(base.lightened(0.26), 1.0 - fraction)
-		draw_circle(Vector2(-r * 0.10, r * 0.07), r * fraction * 0.94, tint)
-	draw_arc(Vector2.ZERO, r * 0.83, 3.28, 5.92, 44, base.darkened(0.34), 2.0)
-	draw_arc(Vector2(-r * 0.14, -r * 0.20), r * 0.58, 3.45, 5.42, 36, Color(1.0, 1.0, 0.92, 0.24), 1.5)
-	draw_circle(Vector2(-r * 0.35, -r * 0.43), r * 0.12, Color(1.0, 1.0, 0.92, 0.84))
-	draw_circle(Vector2(-r * 0.12, -r * 0.51), r * 0.045, Color(1.0, 1.0, 0.97, 0.55))
-	var eye_y := -r * 0.055
-	for side in [-1.0, 1.0]:
-		var eye := Vector2(side * r * 0.25, eye_y)
-		draw_circle(eye, r * 0.082, Color("#173750"))
-		draw_circle(eye + Vector2(-r * 0.025, -r * 0.03), r * 0.027, Color(1.0, 1.0, 1.0, 0.82))
-	draw_arc(Vector2(0, r * 0.15), r * 0.19, 0.18, PI - 0.18, 20, Color("#254b5d"), 1.8)
-	var crest := PackedVector2Array([
-		Vector2(0, -r * 0.78), Vector2(r * 0.12, -r * 0.63),
-		Vector2(0, -r * 0.49), Vector2(-r * 0.12, -r * 0.63)
-	])
-	if team == "player" or is_boss:
-		draw_colored_polygon(crest, Color("#ffe19a") if is_boss else Color("#f4d184"))
-		draw_line(Vector2(0, -r * 0.72), Vector2(0, -r * 0.56), Color("#fff5cb"), 1.2)
-	if is_boss:
-		for side in [-1.0, 1.0]:
-			var horn := PackedVector2Array([
-				Vector2(side * r * 0.53, -r * 0.45),
-				Vector2(side * r * 0.84, -r * 1.08),
-				Vector2(side * r * 0.19, -r * 0.77)
-			])
-			draw_colored_polygon(horn, Color("#b85d5b"))
-			draw_polyline(PackedVector2Array([horn[0], horn[1], horn[2]]), Color("#ffd990"), 1.5, true)
-	var bar_width := r * 2.1
-	var bar_y := -r - 13.0
-	draw_rect(Rect2(-bar_width * 0.5 - 1, bar_y - 1, bar_width + 2, 7.5), Color("#081a2b"))
-	draw_rect(Rect2(-bar_width * 0.5, bar_y, bar_width, 5.5), Color("#30485a"))
-	draw_rect(Rect2(-bar_width * 0.5 + 1, bar_y + 1, (bar_width - 2) * clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0), 3.5), Color("#70e9b4") if team == "player" else Color("#ff718b"))
-	if is_boss:
-		draw_arc(Vector2.ZERO, r + 8, -PI * 0.8, PI * 0.8, 44, Color(1.0, 0.75, 0.37, 0.88), 2.2)
+	var tint := Art.CYAN if team == "player" else Color("#ff7080")
+	if not freeze:
+		for i in range(1, trail.size()):
+			var weight := float(i) / trail.size()
+			draw_line(trail[i-1] - position, trail[i] - position, Color(tint, 0.28 * weight), radius * 1.4 * weight)
+	var box := Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2)
+	draw_texture_rect(portrait, Rect2(box.position + Vector2(0, 7), box.size), false, Color(0.02, 0.03, 0.1, 0.65))
+	draw_texture_rect(portrait, box, false, Color.WHITE * (1.0 + hit_flash * 10))
+	if hit_flash > 0:
+		draw_arc(Vector2.ZERO, radius - 2, 0, TAU, 48, Color.WHITE, 4.0, true)
+	if not freeze:
+		# The small meter stays inside the collision disc even at the rail.
+		var start := Vector2(-radius * 0.54, radius * 0.67)
+		draw_line(start, start + Vector2.RIGHT * radius * 1.08, Art.INK, 11)
+		draw_line(start, start + Vector2.RIGHT * radius * 1.08 * hp / max_hp, tint, 6)
 
-func take_weapon_hit(amount: float, source: Node2D, impulse: Vector2, hit_color: Color = Color("#fff0bd")) -> void:
-	if not is_active or hp <= 0.0:
+func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color: Color = Color("#fff0bd")) -> void:
+	if not is_active or hp <= 0.0 or freeze or get_tree().paused or not arena.visible:
 		return
 	var mitigation := clampf(defense * 0.006, 0.0, 0.32)
 	var applied := maxf(amount * (1.0 - mitigation), amount * 0.50)
@@ -130,8 +118,7 @@ func take_weapon_hit(amount: float, source: Node2D, impulse: Vector2, hit_color:
 	if impulse.length() > 0.0 and not freeze:
 		apply_central_impulse(impulse)
 	queue_redraw()
-	if arena and arena.has_method("show_hit_spark"):
-		arena.call("show_hit_spark", global_position, hit_color, 1.0 if is_boss else 0.7)
+	arena.hit_feedback(self, impulse.normalized(), hit_color, applied, hp <= 0.0)
 	if hp <= 0.0:
 		is_active = false
 		if arena and arena.has_method("on_actor_defeated"):
@@ -160,9 +147,15 @@ func reset_motion(new_position: Vector2, new_velocity: Vector2) -> void:
 	sleeping = false
 	position = new_position
 	linear_velocity = new_velocity
+	last_direction = new_velocity.normalized()
+	trail.clear()
 	angular_velocity = 0.0
 	is_active = true
 
 func _on_body_entered(body: Node) -> void:
-	if body.is_in_group("orbs") and arena and arena.has_method("on_body_contact"):
-		arena.call("on_body_contact", self, body)
+	if freeze or not is_active:
+		return
+	if body is StaticBody2D:
+		arena.wall_contact(self)
+	elif body.is_in_group("orbs") and get_instance_id() < body.get_instance_id():
+		arena.on_body_contact(self, body)

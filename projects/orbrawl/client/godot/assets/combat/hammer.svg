@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="192" viewBox="0 0 154 96">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="blade" x2="0" y2="1"><stop offset="0.000" stop-color="#f6ffff"/><stop offset="0.333" stop-color="#7ef7ff"/><stop offset="0.667" stop-color="#3875dd"/><stop offset="1.000" stop-color="#273061"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(0 48)" stroke="#151329" stroke-width="3.5"><path d="M0 -7H110V7H0Z" fill="url(#gold)"/>
+<path d="M31 -9H68V9H31Z" fill="#73437f"/><path d="M96 -24L112 -38 134 -32 144 -18 144 18 134 32 112 38 96 24Z" fill="url(#iron)"/>
+<path d="M86 -39L132 -46 144 -36 128 -17 99 -19Z M86 39L132 46 144 36 128 17 99 19Z" fill="url(#gold)"/>
+<path d="M82 0L103 -25 138 -21 152 0 138 21 103 25Z" fill="#57307e"/>
+<path d="M93 0L117 -19 141 0 117 19Z" fill="url(#gold)"/><path d="M102 0L117 -11 132 0 117 11Z" fill="#fa2772"/><path d="M105 0L117 -9V0Z" fill="white" stroke="none"/></g>
+</g>
+</svg>
