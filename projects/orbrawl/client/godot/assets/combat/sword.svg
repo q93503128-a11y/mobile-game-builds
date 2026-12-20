@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="192" viewBox="0 0 154 96">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
+<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
+<linearGradient id="frost" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#faffff"/><stop offset="0.333" stop-color="#91e5ff"/><stop offset="0.667" stop-color="#429de4"/><stop offset="1.000" stop-color="#9af2ff"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M3 43L45 42 45 54 3 53Z" fill="#532341" stroke="#160f29" stroke-width="4"/><path d="M12 43L8 53M21 43L17 53M30 43L26 53" stroke="#ffb840" stroke-width="3"/>
+<path d="M35 36L55 29 65 34 121 34 152 48 121 62 65 62 55 67 35 60Z" fill="url(#frost)" stroke="#0e1028" stroke-width="4"/>
+<path d="M55 32L63 39H119L147 48 62 50 47 46Z" fill="#ffffff"/>
+<path d="M56 61L70 55 119 55 144 49 118 60 65 60Z" fill="#1354c3"/>
+<path d="M51 48L73 43 124 48 73 53Z" fill="#1a71d0"/><path d="M55 48L76 46 123 48 76 50Z" fill="#64fbff"/>
+<path d="M23 15Q45 17 57 34L45 34 66 48 45 62 57 62Q45 79 23 81L36 62 28 48 36 34Z" fill="url(#gold)" stroke="#1a0e26" stroke-width="4"/>
+<path d="M29 21L48 29 37 28 41 37Z" fill="#fffab7"/>
+<path d="M34 48L43 39 57 48 43 57Z" stroke="#402245" stroke-width="3" fill="#29e6ff"/>
+<path d="M39 47L43 42 49 47Z" fill="#fff"/>
+</g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 80 80">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="t" x2="0" y2="1"><stop offset="0.000" stop-color="#827fcc"/><stop offset="0.500" stop-color="#414787"/><stop offset="1.000" stop-color="#27245b"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M13 7H67L75 16V61L65 75H15L5 61V16Z" stroke="#0f1028" stroke-width="7" fill="url(#iron)"/>
+<path d="M15 12H65L70 18V59L63 66H17L10 59V18Z" stroke="#23264f" stroke-width="3" fill="url(#t)"/>
+<path d="M24 23H35V53H24Z M45 23H56V53H45Z" stroke="#101426" stroke-width="5" fill="white" paint-order="stroke"/>
+<path d="M24 23H35V53H24Z M45 23H56V53H45Z" fill="white"/>
+</g>
+</svg>

@@ -1,6 +1,6 @@
 # ORBRAWL (오브롤)
 
-**상태:** 프리프로덕션 / HTML 시제품 V0 구현·Chromium 기본 기능 검증 완료 (2026-12-02). 정식 Godot 프로젝트는 아직 생성되지 않았다.
+**상태:** 프리프로덕션 / HTML 시제품 V0, Godot 전투 수직 단면 및 로비 메뉴 UI 구현·CLI QA 완료 (2026-12-04). Android 내보내기·실기기 검수와 전체 정식 콘텐츠/밸런스는 미완료다.
 
 ## 게임 정체성
 
@@ -24,11 +24,15 @@ Android 우선, 세로형 9:16 화면의 2D 자동 물리 난투 + 장비 수집
 - [HTML_PROTOTYPE.md](docs/HTML_PROTOTYPE.md): 제작 예정인 브라우저 시제품 범위
 - [ROADMAP.md](docs/ROADMAP.md): 작업 순서와 완료 조건
 - [브라우저 실행형 시제품](client/prototype/index.html): 홈·장비·상점·성장·모험·물리 전투 연결
+- [Godot 클라이언트 V0](client/godot/README.md): 첫 정식 엔진 수직 단면과 반복 QA 방법
+- [Godot 수직 단면 검수 기록](docs/GODOT_VERTICAL_SLICE_V0.md): 구현 범위·임시 데이터·검증/미검증 사항
 - [시제품 QA](tests/PROTOTYPE_QA.md): 기능 검증 결과와 추가 검수 범위
 
 ## 작업과 구현 범위
 
 **HTML V0 시제품은 제작·커밋 완료.** [client/prototype/index.html](client/prototype/index.html)을 브라우저에서 열어 5탭과 전투·장비·상점·성장·던전을 직접 체험할 수 있다. CSS·JavaScript 포함 단일 파일이며 외부 라이브러리·구매 에셋 없이 동작한다. 임시 재화·장비·보상은 localStorage에 저장된다. **실제 Android 실기기 성능/저장 검증과 Godot 구현·결제 서버 연동은 아직 하지 않았다.**
+
+HTML V0 시제품과 Godot V0 수직 단면은 서로 독립 구현이다. Android 실기기·내보내기, 전체 장비 경제, 추가 챕터 유형, 실제 결제/서버는 아직 검증하지 않았다.
 
 공용 규칙은 [루트 RULES.md](../../RULES.md)와 [저장소 구조 계약](../../docs/REPOSITORY_STRUCTURE.md), [dev-playbook 최신 main](https://github.com/q93503128-a11y/dev-playbook)을 따른다. project 전용 구현·문서 이외 다른 프로젝트를 변경하지 않는다.
 
@@ -39,3 +43,12 @@ Android 우선, 세로형 9:16 화면의 2D 자동 물리 난투 + 장비 수집
 ## 2026-12-02 두 번째 HTML 시제품
 
 [동작하는 2차 전투 시제품](client/prototype/index.html): 기본 UI를 유지하면서 **3개 메인 도전 타입(방형/웨이브형/생존형)**, 방형 공 자동 문 이동, EXP 기반 레벨업 3택1, 공의 반발 물리·회전 무기 스윕 검사, 정사각형 난투 경기장을 추가했다. **10방/12웨이브/80초는 빠른 시험을 위한 축약 구성**이며 정식 챕터 길이나 스킬 경제·진짜 Android 앱을 구현한 것은 아니다. [QA 기록](tests/PROTOTYPE_QA.md).
+
+
+## 2026-12-02 Godot 첫 수직 단면
+
+[Godot 4.7.2 클라이언트](client/godot/)에 홈 화면, 단계/상품 팝업, 자동 공 난투, 3교전(일반 1명 → 일반 2명 → 보스), EXP 3택1, 자동 문 이동, 승패 결과와 보상 수령을 독립 구현했다. 320×700·450×800 실제 렌더링 화면과 전체 승리/패배 보상 경로를 CLI 기반 QA로 확인했다. 전투 및 경제 수치는 시험용이며, 장비 상세 기능·Defense/Survival·Android 설치/실기기 검수는 포함하지 않는다. 자세한 구현/제약은 [Godot 수직 단면 검수 기록](docs/GODOT_VERTICAL_SLICE_V0.md)을 본다.
+
+## 2026-12-04 로비 메뉴 UI
+
+기존 홈과 게임 시스템을 유지하면서 상점·장비·모험·성장 화면 구조, 공통 HUD/하단 메뉴, 독립 NinePatch/PNG UI 에셋을 Godot에 추가했다. 상품·장비·던전·성장 수치가 아직 정식 프로필 데이터가 아니므로 화면 검수 fixture로만 표현하고 실제 저장/경제에는 연결하지 않는다. 세 해상도에서 화면과 주요 메뉴 경로를 CLI로 확인했다. 세부 상태와 미검증 범위는 [UI_UX.md](docs/UI_UX.md), [Godot 클라이언트 README](client/godot/README.md), [에셋 출처](client/godot/assets/ui/ASSET_PROVENANCE.md)를 참고한다.

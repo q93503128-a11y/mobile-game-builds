@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="body" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#b0ff97"/><stop offset="0.333" stop-color="#00c675"/><stop offset="0.667" stop-color="#046253"/><stop offset="1.000" stop-color="#1c183c"/></radialGradient>
+<linearGradient id="leaves" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#b2ff4b"/><stop offset="0.333" stop-color="#20cd68"/><stop offset="0.667" stop-color="#12765a"/><stop offset="1.000" stop-color="#063548"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<circle cx="64" cy="64" r="59" fill="url(#body)" stroke="#0b0b21" stroke-width="6"/>
+<path d="M8 60C9 22 55 -6 94 20C61 7 34 23 26 34L41 25Q15 48 14 79Z" fill="#ffebc1" opacity=".66"/>
+<path d="M103 37C108 88 78 109 41 101C11 89 9 54 27 39Z" fill="#081b2f"/>
+<path d="M20 31C30 19 65 9 91 18L80 28 105 31C74 61 39 48 12 61Z" fill="url(#leaves)" stroke="#092135" stroke-width="4"/>
+<path d="M28 37L82 19 45 40 18 50Z" fill="#ddff87"/>
+<path d="M77 90C86 56 99 55 113 36Q136 76 78 107L95 86Z" fill="url(#leaves)" stroke="#0c2230" stroke-width="4"/>
+<path d="M19 56L40 68Q30 87 19 56Z M48 67L77 51Q62 87 48 67Z" fill="#cbff50"/>
+<path d="M19 86Q52 92 83 73Q81 107 56 116Z" fill="url(#leaves)" stroke="#0a2332" stroke-width="4"/>
+<path d="M39 89L47 111 76 82 48 98Z" fill="#d8ff59"/>
+</g>
+</svg>

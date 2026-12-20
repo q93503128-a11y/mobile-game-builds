@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="208" viewBox="0 0 104 104">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
+<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M22 6H82L99 23V79L81 99H22L5 81V23Z" fill="url(#steel)" stroke="#090d23" stroke-width="6"/>
+<path d="M25 14H78L90 26V76L77 90H26L14 77V26Z" fill="url(#night)" stroke="#1e2b4e" stroke-width="4"/>
+<path d="M20 70L20 26 39 19 82 19 33 47Z" fill="#b4f6ff" opacity=".09"/>
+<path d="M6 29L7 22 23 6H55M73 98H81L99 80" fill="none" stroke="#b3eeff" stroke-width="3"/>
+</g>
+</svg>

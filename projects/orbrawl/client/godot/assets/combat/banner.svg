@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="188" viewBox="0 0 430 94">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
+<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
+<linearGradient id="silk" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#474482"/><stop offset="0.333" stop-color="#212352"/><stop offset="0.667" stop-color="#131833"/><stop offset="1.000" stop-color="#262c5f"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M6 11H424L383 53 316 73 215 90 114 73 47 53Z" fill="url(#night)" stroke="#0a0b21" stroke-width="5"/>
+<path d="M23 15H407L374 52 215 79 56 52Z" fill="url(#silk)"/>
+<path d="M30 13H400L382 30 215 42 48 30Z" fill="#a4c6ff" opacity=".10"/>
+<path d="M4 10H216V14H51L68 55 201 75 215 86 60 63 27 39 48 40Z" fill="url(#gold)" stroke="#301935" stroke-width="2"/>
+<path d="M13 14H44L58 37 27 21Z" fill="#fffbd6"/>
+<path d="M35 43L67 50 83 61 56 55Z" fill="#ffe086"/>
+<g transform="translate(430 0) scale(-1 1)"><path d="M4 10H216V14H51L68 55 201 75 215 86 60 63 27 39 48 40Z" fill="url(#gold)" stroke="#301935" stroke-width="2"/>
+<path d="M13 14H44L58 37 27 21Z" fill="#fffbd6"/>
+<path d="M35 43L67 50 83 61 56 55Z" fill="#ffe086"/></g>
+<path d="M187 73L215 66 243 73 215 91Z" stroke="#211630" stroke-width="4" fill="url(#gold)"/>
+<path d="M200 74L215 70 230 74 215 84Z" fill="#37deff" stroke="#263b74" stroke-width="2"/>
+</g>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="248" viewBox="0 0 154 124">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
+<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M36 5L7 62 36 119" stroke="#fffcbe" stroke-width="3" fill="none"/>
+<g transform="translate(0 2)"><path d="M74 54Q89 27 66 22Q34 22 33 2Q65 12 83 8Q116 16 98 50Z" fill="url(#gold)" stroke="#140f21" stroke-width="5"/>
+<path d="M44 8Q60 19 78 15Q102 15 96 38Q91 22 79 20Z" fill="#fff9a8"/>
+<path d="M82 25Q61 24 57 8Q67 12 90 5Q103 20 99 29Z" fill="#53e98a" stroke="#0c332b" stroke-width="4"/></g><g transform="translate(0 122) scale(1 -1)"><path d="M74 54Q89 27 66 22Q34 22 33 2Q65 12 83 8Q116 16 98 50Z" fill="url(#gold)" stroke="#140f21" stroke-width="5"/>
+<path d="M44 8Q60 19 78 15Q102 15 96 38Q91 22 79 20Z" fill="#fff9a8"/>
+<path d="M82 25Q61 24 57 8Q67 12 90 5Q103 20 99 29Z" fill="#53e98a" stroke="#0c332b" stroke-width="4"/></g>
+<path d="M8 62H127" stroke="#121a24" stroke-width="12"/><path d="M8 62H127" stroke="#feffce" stroke-width="5"/>
+<path d="M75 62L90 41 108 62 90 83Z" fill="#e3ffa8" stroke="#0c162c" stroke-width="5"/>
+<path d="M111 40L152 62 111 84 120 62Z" fill="#7fff66" stroke="#112a23" stroke-width="5"/>
+<path d="M118 48L144 62 123 62Z" fill="white"/>
+</g>
+</svg>

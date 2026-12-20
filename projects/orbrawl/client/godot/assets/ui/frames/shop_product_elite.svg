@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480">
+  <defs>
+    <linearGradient id="card" x2="0" y2="1"><stop stop-color="#ff9a40"/><stop offset=".2" stop-color="#ff7138"/><stop offset="1" stop-color="#f44a45"/></linearGradient>
+    <linearGradient id="head" x2="0" y2="1"><stop stop-color="#ff775c"/><stop offset="1" stop-color="#c92d56"/></linearGradient>
+    <radialGradient id="burst" cx=".29" cy=".58" r=".75"><stop stop-color="#ffe889" stop-opacity=".85"/><stop offset=".43" stop-color="#ffd75a" stop-opacity=".34"/><stop offset="1" stop-color="#fff58a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="4" y="9" width="712" height="462" rx="33" fill="#0b0811" stroke="#050408" stroke-width="10"/>
+  <rect x="13" y="14" width="694" height="445" rx="27" fill="url(#card)" stroke="#f8ad55" stroke-width="5"/>
+  <path d="M18 39q0-20 22-20h640q22 0 22 22v62H18z" fill="url(#head)" stroke="#40101f" stroke-width="5"/>
+  <path d="M26 39h668" stroke="#ffd390" stroke-width="4" opacity=".72"/>
+  <path d="M33 135L82 111 52 63l75 36 10-75 33 77 63-61-23 84 88-25-74 56 67 40-100-13-5 79-47-68-54 59 18-83-88 9 73-46z" fill="url(#burst)" opacity=".62"/>
+  <path d="M18 346h684v99q0 18-20 18H38q-20 0-20-18z" fill="#cf334d" opacity=".75"/>
+  <path d="M25 445h670" stroke="#ffd066" stroke-width="4" opacity=".7"/>
+  <path d="M24 33q0-10 12-10h172" fill="none" stroke="#fff5c4" stroke-width="5" stroke-linecap="round" opacity=".74"/>
+</svg>

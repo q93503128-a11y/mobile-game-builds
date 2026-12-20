@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="312" height="220" viewBox="0 0 156 110">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="gate" x2="0" y2="1"><stop offset="0.000" stop-color="#272646"/><stop offset="0.500" stop-color="#5a5079"/><stop offset="1.000" stop-color="#242444"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M5 105V62Q5 5 78 5T151 62V105Z" fill="#12152e" stroke="#0e0d23" stroke-width="8"/>
+<path d="M13 96V64Q13 14 78 14T143 64V96" fill="none" stroke="url(#gold)" stroke-width="11"/>
+<path d="M27 96V65Q28 30 78 29Q128 30 129 65V96" fill="url(#gate)" stroke="#a98a6e" stroke-width="4"/>
+<path d="M78 31V100M40 51V96M116 51V96" stroke="#14142c" stroke-width="5"/>
+<path d="M0 76H30V91H0Z M126 76H156V91H126Z" fill="url(#gold)" stroke="#20152b" stroke-width="4"/>
+<path d="M56 55L78 38 100 55 78 78Z" fill="url(#gold)" stroke="#221829" stroke-width="4"/>
+<path d="M68 55L78 46 88 55 78 67Z" fill="#62efee"/>
+</g>
+</svg>

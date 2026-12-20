@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="110" viewBox="0 0 640 110">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff7be"/><stop offset=".36" stop-color="#ffcc51"/>
+      <stop offset=".73" stop-color="#d97517"/><stop offset="1" stop-color="#ffaf24"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#564080"/><stop offset=".46" stop-color="#302a63"/>
+      <stop offset=".5" stop-color="#242052"/><stop offset="1" stop-color="#151435"/>
+    </linearGradient>
+    <linearGradient id="azure" x2="0" y2="1">
+      <stop stop-color="#cdffff"/><stop offset=".38" stop-color="#41e4ff"/><stop offset="1" stop-color="#4363ef"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#130e29" stroke-linejoin="round">
+    <path d="M6 21L95 34V94L14 88L37 56Z M634 21L545 34V94L626 88L603 56Z" fill="#5c348c" stroke-width="7"/>
+    <path d="M17 29L64 39L60 74L29 80L45 55Z M623 29L576 39L580 74L611 80L595 55Z" fill="#a870df" stroke="none"/>
+    <path d="M42 55L82 10H558L598 55L558 99H82Z" stroke-width="10" fill="#0b0b22"/>
+    <path d="M42 51L82 7H558L598 51L558 95H82Z" fill="url(#gold)" stroke-width="5"/>
+    <path d="M58 51L88 16H552L582 51L552 84H88Z" fill="url(#ink)" stroke-width="4"/>
+    <path d="M84 23H556 M129 78H511" stroke="#bbafff" opacity=".42" stroke-width="3" fill="none"/>
+    <path d="M30 51L59 19L86 51L59 83Z M610 51L581 19L554 51L581 83Z" stroke-width="5" fill="url(#gold)"/>
+    <path d="M41 51L59 30L75 51L59 71Z M599 51L581 30L565 51L581 71Z" stroke-width="4" fill="url(#azure)"/>
+    <path d="M44 51L59 33V51Z M596 51L581 33V51Z" stroke="none" fill="#ecffff"/>
+    <path d="M59 52L73 51L59 70Z M581 52L567 51L581 70Z" stroke="none" fill="#715beb"/>
+  </g>
+</svg>
