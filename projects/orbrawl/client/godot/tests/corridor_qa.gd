@@ -1,0 +1,177 @@
+extends SceneTree
+## Run with isolated APPDATA. No scene skips or health overrides.
+const Armory := preload("res://scripts/combat/armory.gd")
+const Chapter := preload("res://scripts/chapter_data.gd")
+const Deck := preload("res://scripts/combat/arts_deck.gd")
+var scene
+var run
+var draws := 0
+var visits := 0
+var event_log := []
+var failures := []
+var width := 393
+var folder := ""
+var pictures := false
+var recording := false
+var steps := 0
+var choice_wait := 0
+var total_ticks := 0
+var peak := 0
+var gap := 0
+var gap_max := 0
+var last_total := 0.0
+var first := 0
+var rooms := 0
+var player_id: int
+var route := []
+var states := {}
+var first_gap := 0
+
+func _initialize() -> void:
+	call_deferred("_go")
+
+func check(ok: bool,message: String) -> void:
+	if not ok:
+		failures.append(message)
+		push_error(message)
+
+func snap(caption: String) -> void:
+	if pictures and not states.has(caption):
+		states[caption] = true
+		RenderingServer.force_draw(false)
+		check(root.get_texture().get_image().save_png(folder+caption+".png")==OK,"save "+caption)
+
+func _go() -> void:
+	if FileAccess.file_exists("user://orbrawl_profile.cfg"):
+		push_error("Use an empty isolated APPDATA directory")
+		quit(2)
+		return
+	var args := OS.get_cmdline_user_args()
+	var key := "dawn" if args.size() < 1 else args[0]
+	var value := 44 if args.size()<2 else int(args[1])
+	pictures = "png" in args
+	recording = OS.has_feature("movie") or "--write-movie" in OS.get_cmdline_args()
+	if args.size()>2: width = int(args[2])
+	folder = OS.get_environment("TEMP") + "/" + key + "-" + str(value) + "-" + str(width) + "/"
+	if pictures:
+		DirAccess.make_dir_recursive_absolute(folder)
+		root.size = Vector2i(width,{320:700,393:873,450:800}[width])
+	scene = load("res://scenes/Main.tscn").instantiate()
+	root.add_child(scene)
+	for i in 4: await process_frame
+	scene.armory.equip("weapon",key)
+	if "gear" in args:
+		for slot in ["armor","ring_1","ring_2","charm_1","charm_2"]:
+			scene.armory.equip(slot,args[args.find("gear")+1+Armory.SLOTS.find(slot)-1])
+	if pictures or recording:
+		scene._navigate("gear")
+		for i in (95 if recording else 24): await process_frame
+		snap("gear")
+		scene._return_home()
+		for i in (75 if recording else 25): await process_frame
+		snap("home")
+	run = scene.run_director
+	route = Array(args)
+	seed(value)
+	scene._start_chapter()
+	player_id = run.player.get_instance_id()
+	while steps < 82000 and run.state != run.RunState.FINISHED:
+		await process_frame
+		steps += 1
+		if run.state in [run.RunState.SKILL_PICK,run.RunState.EVENT]:
+			var event: bool = run.state == run.RunState.EVENT
+			choice_wait += 1
+			if choice_wait < (126 if recording else (42 if pictures else 1)): continue
+			check(paused and run.choices.size()==(2 if event else 3),"choice count")
+			if event:
+				snap("event"+str(rooms))
+				event_log.append(run.events.met.back())
+				visits += 1
+			else:
+				draws += 1
+				if draws in [1,4,9,12]: snap("skill"+str(draws))
+				check(run.choices[0].id!=run.choices[1].id and run.choices[1].id!=run.choices[2].id and run.choices[0].id!=run.choices[2].id,"duplicate")
+			var pick := 0
+			var best := 999
+			for i in run.choices.size():
+				var index := route.find(run.choices[i].id)
+				if index >= 0 and index < best:
+					pick = i
+					best = index
+			if pictures or recording:
+				if scene.ui.modal_root.find_children("*","Button",true,false).size() != run.choices.size():
+					push_error("Missing rows")
+					quit(1)
+					return
+				var button: Button = scene.ui.modal_root.find_children("*","Button",true,false)[pick]
+				check(not button.disabled,"disabled choice")
+				var press := InputEventMouseButton.new()
+				press.button_index = MOUSE_BUTTON_LEFT
+				press.position = button.get_global_rect().get_center()
+				for down in [true,false]:
+					press.pressed = down
+					root.push_input(press,true)
+			else:
+				run.choose_skill(pick)
+			choice_wait = 0
+			if visits > 6 or draws > 16: break
+		elif run.state == run.RunState.FIGHTING:
+			if rooms != run.current_stage:
+				if "trace" in args: print("ROOM ",run.current_stage," start ",roundi(run.elapsed_seconds)," HP ",ceili(run.player.hp))
+				rooms = run.current_stage
+				check(player_id == run.player.get_instance_id(),"replaced hero")
+				if rooms == 22 and pictures:
+					scene._pause_chapter()
+					for j in 9: await process_frame
+					snap("pause")
+					scene._resume_chapter()
+					check(not paused and run.state==run.RunState.FIGHTING,"resume with skills")
+				gap = 0
+				last_total = 0
+				for spec in run.chapter[rooms-1].enemies: last_total += spec.hp
+			total_ticks += 1
+			gap += 1
+			peak = maxi(peak,scene.arena.projectiles.size())
+			var total := 0.0
+			for orb in scene.arena.enemies:
+				total += orb.hp
+			if total < last_total-0.01:
+				if not first: first = total_ticks
+				if rooms in [1,5,7,9,12,14,16,21,24]: snap("hit"+str(rooms))
+				gap = 0
+			last_total = total
+			if rooms == 1: first_gap = maxi(gap,first_gap)
+			gap_max = maxi(gap,gap_max)
+			if rooms in [1,6,7,8,10,12,15,16,19,24] and absf(run.stage_elapsed-0.43)<0.012: snap("room"+str(rooms))
+			if scene.arena.telegraph_left>0.2: snap("aim"+str(rooms))
+			if scene.arena.arts.shield > 0: snap("shield")
+			if scene.arena.arts.bells.size()>0: snap("bell")
+			if scene.arena.arts.delivery_wall>=0: snap("delivery")
+			if scene.arena.arts.paths.streaks: snap("cut")
+			if scene.arena.volley.pulse>0.2 and rooms>=10: snap("special")
+			if scene.arena.arts.rings.size()>0 and scene.arena.arts.rings[0].age>0.15: snap("ring")
+			if run.stage_elapsed>97.0:
+				check(false,"stalled room "+str(rooms))
+				break
+		elif run.state == run.RunState.TRANSITION and scene.arena.gate_phase>0.42: snap("gate")
+	if pictures or recording:
+		for i in (148 if recording else 34): await process_frame
+		snap("result")
+	check(run.state==run.RunState.FINISHED,"did not finish")
+	check(run.player.hp <= 0 or run.best_stage == 24,"premature result")
+	check(visits == event_log.size() and visits == run.events.met.size(),"encounter duplication")
+	check(not paused and run.selected_skills.size()==scene.arena.arts.cards.size(),"stale run state")
+	check(peak<=60,"shot cap")
+	if run.best_stage == 24:
+		check(visits==6 and draws==12 and run.checkpoint==3,"schedule")
+		check(run.earned_gold==510 and run.earned_gems==15 and run.earned_parts==8,"payout")
+	print("CHECK ",key," seed=",value," reached=",run.best_stage," active=",roundi(run.elapsed_seconds)," hp=",ceili(run.player.hp)," first=",first," gap1=",first_gap," longest=",gap_max," peak=",peak," draws=",draws," events=",event_log," skills=",run.selected_skills," failures=",failures)
+	paused = false
+	scene.arena.audio.silence()
+	scene.queue_free()
+	# --fixed-fps can simulate 10 s in less than one audio mix buffer.
+	# Give the audio server real time to retire stopped playbacks.
+	for i in 14:
+		OS.delay_msec(12)
+		await process_frame
+	quit(0 if failures.is_empty() else 1)

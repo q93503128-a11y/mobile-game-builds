@@ -1,6 +1,5 @@
 extends SceneTree
 ## Run with an isolated APPDATA. Uses real viewport events, including while paused.
-const Data := preload("res://scripts/chapter_data.gd")
 const Art := preload("res://scripts/combat/duel_art.gd")
 const Audio := preload("res://scripts/combat/duel_audio.gd")
 var scene: Node
@@ -93,20 +92,26 @@ func _run() -> void:
 	seed(44)
 	scene._start_chapter()
 	var picks := 0
-	for frame in 5200:
+	var visits := 0
+	for frame in 80000:
 		await process_frame
-		if run.state == run.RunState.SKILL_PICK:
+		if run.state in [run.RunState.SKILL_PICK,run.RunState.EVENT]:
 			for settle in 22:
 				await process_frame
-			var skill: Dictionary = Data.TWIN if picks == 0 else Data.ECHO
-			await _tap(skill.name)
-			_check(run.selected_skills.has(skill.id), "Select " + skill.id)
-			picks += 1
+			var event: bool = run.state == run.RunState.EVENT
+			var option: Dictionary = run.choices[0]
+			await _tap(option.name)
+			if event:
+				visits += 1
+				_check(run.state != run.RunState.EVENT, "Resolve " + option.name)
+			else:
+				_check(run.selected_skills.has(option.id), "Select " + option.id)
+				picks += 1
 			if not failures.is_empty():
 				break
 		if run.state == run.RunState.FINISHED:
 			break
-	_check(picks == 2 and scene.last_result.victory, "Win with both selected skills")
+	_check(picks == 12 and visits == 6 and scene.last_result.victory and "twin" in run.selected_skills and "echo" in run.selected_skills, "Win with a complete set of choices")
 	if failures.is_empty():
 		await _tap("구간 보상 확인")
 		await create_timer(0.35).timeout

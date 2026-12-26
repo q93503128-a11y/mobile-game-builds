@@ -41,7 +41,7 @@ func _horizon(b: Control, key: String, art: String) -> void:
 func _story_header(panel: Control) -> void:
 	var done := clampi(profile.highest_stage_reached, 0, chapter.size())
 	_text(panel, "제1장    초록의 회랑", 24, 12, 356, 57, 36, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	refs.status_message = _text(panel, "교전   %d / %d" % [done, chapter.size()], 27, 73, 351, 45, 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	refs.status_message = _text(panel, "관문   %d / %d" % [done, chapter.size()], 27, 73, 351, 45, 29, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 	_track(panel, 26, 125, 214 if panel.size.y < 540 else 301, float(done) / maxi(1, chapter.size()))
 
 func _actions(panel: Control, y: float, full := false) -> void:
@@ -79,7 +79,7 @@ func _story() -> void:
 		else:
 			_plate(row, "panel", 0, 0, 684, row_height)
 		_icon(row, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(2, i)], 20, (row_height - 111) * 0.5, 123, 111)
-		_text(row, "1-%d    %s" % [i + 1, stage.title], 158, 12, 351, 54, 35, GOLD if current else WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(row, "1-%d    %s" % [stage.room, stage.title], 158, 12, 351, 54, 35, GOLD if current else WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 		var label := "다음 목표" if current else ("보스" if stage.kind == "boss" else "일반")
 		if profile.has_claimed_stage_reward(i + 1):
 			label = "수령 완료"

@@ -19,6 +19,7 @@ const WHITE := Color("#eef8f5")
 var screen_root: Control
 var modal_root: Control
 var toast_label: Label
+var armory: RefCounted
 var field: CombatView
 
 func _ready() -> void:
@@ -111,6 +112,8 @@ func update_battle(data: Dictionary) -> void:
 func _combat_dialog(mode: String, choices: Array = []) -> void:
 	_clear(modal_root)
 	var dialog := CombatView.new()
+	if is_instance_valid(field):
+		dialog.snapshot = field.snapshot
 	dialog.options = choices.duplicate(true)
 	modal_root.add_child(dialog)
 	dialog.mount(self, mode)
@@ -163,6 +166,8 @@ func show_section(section: String, profile: Node, chapter: Array, review_fixture
 	}
 	const MenuView := preload("res://scripts/ui/menu_screen.gd")
 	var menu: MenuView = menus[section].new()
+	if section == "gear" and review_fixture.is_empty():
+		menu.set("rack", armory)
 	_mount_lobby(menu)
 	menu.setup(section, profile, chapter, review_fixture)
 
@@ -173,7 +178,7 @@ func show_result(result: Dictionary, profile: Node, chapter: Array) -> void:
 	var summary := CombatView.new()
 	summary.snapshot = result
 	summary.account = profile
-	summary.room_count = chapter.size()
+	summary.room_count = result.get("stage_count",chapter.size())
 	screen_root.add_child(summary)
 	summary.mount(self, "result")
 

@@ -18,8 +18,14 @@ static func typeface() -> FontVariation:
 	face.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 900}
 	return face
 
+# CanvasItem draw commands keep only a RID. Keep each shared sprite alive until
+# the renderer has consumed the draw list, including room-only effects.
+static var sprites := {}
+
 static func sprite(id: String) -> Texture2D:
-	return load(ROOT + id + ".svg")
+	if not sprites.has(id):
+		sprites[id] = load(ROOT + id + ".svg")
+	return sprites[id]
 
 static func face_id(weapon: String) -> String:
 	match weapon:

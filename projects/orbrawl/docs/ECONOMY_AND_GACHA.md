@@ -1,5 +1,7 @@
 # ORBRAWL — Economy, Gacha & Monetization
 
+> Godot의 현재 동작은 [초록의 회랑 통합 검수](CORRIDOR_V3.md)를 따른다. 보상 ID와 수량은 종전과 같다. UI에서 세 구간을 각각 1-3, 1-12, 1-24로 표시한다. 장비 대여는 무료이며 저장하지 않는다.
+
 ## 1. 목표 [확정 방향]
 
 Archero 2, Survivor.io, Capybara Go! 등 모바일 RPG의 **익숙한 상품/재화/이벤트 화면 구조**를 연구하고 ORBRAWL의 자동 난투 RPG 성장 루프에 맞게 설계한다. 수익화는 제품 기획의 일부지만 아직 실제 상용 결제 연동/가격표는 없다.

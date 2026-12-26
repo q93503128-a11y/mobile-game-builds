@@ -125,3 +125,16 @@ Capybara Go!의 [장비 상세](https://www.reddit.com/r/CapybaraGoGame/comments
 [회랑 전투 검수](DUEL_REVIEW.md)에 Ball of Ages 스토어 영상 구간, Weapon Ball Fight와 Earclacks의 타임라인 미리보기, 관찰 범위와 적용 내역을 구분해 기록했다.
 
 이어서 같은 전투의 Godot 실행 전후를 비교했다. Ball of Ages 미리보기의 접점과 피해 표시 분리, Earclacks의 무기별 실루엣과 잔상, Weapon Ball Fight의 투사체와 가장자리 설치물 구분을 검수 기준으로 삼았다. 회전검 끝의 잔상과 발사 지점이 고정된 보스 예고, 벽 쇠뇌의 위치를 실제 경기에서 확인했다. 타사 영상에서 피해량, 충돌 반경이나 공격 주기를 추정해 적용하지 않았다. [검수 기록](DUEL_REVIEW.md#전투-아트-비교)에 ORBRAWL 녹화 시점과 확인 범위를 남겼다.
+
+## 2026-12-26 무기별 접점 재검토
+
+[Ball of Ages 스토어](https://apps.apple.com/us/app/ball-of-ages/id6759306715) 공개 영상 1.20~2.20초 구간을 재검토했다. 아래 네 영상은 약 1초 간격의 공개 타임라인 미리보기다. 연속 재생으로 관찰한 프레임 단위 판정이나 속도 자료로 사용하지 않았다.
+
+| 공개 타임라인 | 화면에서 구별되는 것 | 회랑에 적용한 기준 |
+|---|---|---|
+| [사슬과 횃불](https://www.youtube.com/shorts/hOPLm9WGWoI) 약 9~17초 | 몸체와 길게 떨어진 머리, 작은 불씨들 | 자루와 망치 머리 접촉을 구분하고 외벽에 남은 표식을 따로 읽게 한다. |
+| [시미터와 몽둥이](https://www.youtube.com/shorts/F8NzlA36sv4) 약 18~26초 | 휜 날과 뭉툭한 타격면의 차이 | 적의 붉은 휜 칼과 주인공의 은청색 단검을 분리했다. |
+| [삼지창과 수리검](https://www.youtube.com/shorts/eT-UjNvGr_Q) 약 9~17초 | 긴 축을 따라 난 무기와 흩어진 회전체 | 분리되는 창촉, 모서리의 바늘, 굴렁쇠의 크기와 궤적을 다르게 했다. |
+| [지팡이와 낫](https://www.youtube.com/shorts/398ilRErApU) 약 9~17초 | 원형 흔적과 날의 위치가 구분된다. | 종의 발동 지점과 남은 테두리를 분리하고 투사체와 다른 시각 언어를 썼다. |
+
+제작한 벡터와 음향은 [출처 문서](../client/godot/assets/ui/ASSET_PROVENANCE.md)에 기록한다. 참고 파일은 프로젝트에 포함하지 않는다.

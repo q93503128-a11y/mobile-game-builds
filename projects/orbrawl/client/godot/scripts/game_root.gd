@@ -1,5 +1,6 @@
 extends Node2D
 
+var armory := preload("res://scripts/combat/armory.gd").new()
 var arena: Node2D
 var run_director: Node
 var ui: Control
@@ -26,6 +27,7 @@ func _ready() -> void:
 	run_director.set_script(load("res://scripts/run_director.gd"))
 	add_child(run_director)
 	run_director.call("configure", arena)
+	run_director.equipped = armory.equipped
 	run_director.set("retained_rewards_on_defeat", true)
 
 	var canvas := CanvasLayer.new()
@@ -33,6 +35,7 @@ func _ready() -> void:
 	add_child(canvas)
 	ui = Control.new()
 	ui.set_script(load("res://scripts/ui/game_ui.gd"))
+	ui.set("armory", armory)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	canvas.add_child(ui)
@@ -122,7 +125,7 @@ func _on_skill_choices(choices: Array) -> void:
 	if qa_auto_pick:
 		var timer := get_tree().create_timer(0.4, true)
 		timer.timeout.connect(func() -> void:
-			if int(run_director.get("state")) == 2:
+			if run_director.state in [run_director.RunState.SKILL_PICK,run_director.RunState.EVENT]:
 				run_director.call("choose_skill", 0)
 		)
 

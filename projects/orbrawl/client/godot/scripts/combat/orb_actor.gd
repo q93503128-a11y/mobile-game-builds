@@ -22,15 +22,26 @@ var xp_reward: int = 0
 var is_boss: bool = false
 var spawn_velocity: Vector2 = Vector2.RIGHT * 180.0
 var weapon_rig: Node2D
+var guard := false
+var reverse := false
+var heavy := false
+var rush := false
+var windup := 0.0
+var line := Vector2.ZERO
+var rush_clock := 2.2
 var hit_flash: float = 0.0
 var is_active: bool = true
 
 func configure(data: Dictionary, arena_node: Node2D, starting_velocity: Vector2) -> void:
 	arena = arena_node
+	guard = data.get("guard", false)
+	reverse = data.get("reverse", false)
+	rush = data.get("rush",false)
+	heavy = data.get("elite", false)
 	orb_name = str(data.get("name", "공"))
 	team = str(data.get("team", "enemy"))
 	weapon_id = str(data.get("weapon", "sword"))
-	portrait = Art.sprite("knight" if team == "player" else Art.face_id(weapon_id))
+	portrait = Art.sprite("knight" if team == "player" else ("sentinel" if guard else Art.face_id(weapon_id)))
 	radius = float(data.get("radius", 27.0))
 	max_hp = float(data.get("hp", 120.0))
 	hp = max_hp
@@ -84,11 +95,24 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var speed := state.linear_velocity.length()
 	if speed > 0.01:
 		last_direction = state.linear_velocity / speed
+	# Acceleration is restricted to a rail contact after a lull. No homing forces.
 	var limited := clampf(speed, base_speed * 0.95, base_speed * 1.40)
+	if arena.last_contact > 2.4 and state.get_contact_count() > 0:
+		limited = maxf(limited, base_speed * 1.25)
 	if limited != speed:
 		state.linear_velocity = last_direction * limited
 
 func _physics_process(delta: float) -> void:
+	if rush and is_active and not freeze and not arena.transitioning:
+		rush_clock -= delta
+		if rush_clock <= 0:
+			line = position.direction_to(arena.player.position)
+			windup = 0.47
+			rush_clock = 3.2
+		if windup > 0:
+			windup -= delta
+			if windup <= 0:
+				linear_velocity = line * base_speed * 1.4
 	hit_flash = maxf(hit_flash - delta, 0.0)
 	if not freeze and is_active:
 		flutter += delta * 12
@@ -96,6 +120,10 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if windup > 0:
+		draw_set_transform(Vector2.ZERO,line.angle())
+		draw_texture_rect(Art.sprite("aim"),Rect2(0,-20,280,40),false)
+		draw_set_transform(Vector2.ZERO)
 	var hero := team == "player"
 	var tint := Art.CYAN if hero else Color("#ff7580")
 	var box := Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2)
@@ -111,6 +139,10 @@ func _draw() -> void:
 	draw_texture_rect(portrait, Rect2(box.position + Vector2(0, 5), box.size), false, Color("#080a1fad"))
 	var light := hit_flash * 6
 	draw_texture_rect(portrait, box, false, Color(1 + light, 1 + light, 1 + light))
+	if guard and not freeze:
+		draw_set_transform(Vector2.ZERO, weapon_rig.angle)
+		draw_texture_rect(Art.sprite("guard"), Rect2(radius * 0.6, -radius, radius, radius * 2), false)
+		draw_set_transform(Vector2.ZERO)
 	if not freeze and hp < max_hp and hp > 0:
 		var y := -radius - 14 if position.y + radius + 14 > arena.bounds.end.y else radius + 2
 		var frame := Rect2(-radius, y, radius * 2, 12)
@@ -123,10 +155,20 @@ func _draw() -> void:
 func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color: Color = Color("#fff0bd")) -> void:
 	if not is_active or hp <= 0.0 or freeze or get_tree().paused or not arena.visible:
 		return
+	if team == "player" and not arena.arts.active_room:
+		return
 	var mitigation := clampf(defense * 0.006, 0.0, 0.32)
+	if guard and impulse.dot(Vector2.from_angle(weapon_rig.angle)) < -impulse.length() * 0.54:
+		amount *= 0.42
+		arena.fx.burst(position - impulse.normalized() * radius, Art.GOLD, 0.9)
 	var applied := maxf(amount * (1.0 - mitigation), amount * 0.50)
 	var display_hp := ceili(hp)
+	if team == "player":
+		applied = arena.arts.defend(applied, impulse)
 	hp = maxf(hp - applied, 0.0)
+	if hp <= 0 and team == "player" and arena.arts.revive():
+		hp = max_hp * 0.32
+		display_hp = ceili(hp)
 	hit_flash = 0.12
 	if impulse.length() > 0.0 and not freeze:
 		apply_central_impulse(impulse)
@@ -152,7 +194,10 @@ func apply_run_skill(skill: Dictionary) -> void:
 func restore_health_fraction(fraction: float) -> void:
 	if not is_active or fraction <= 0.0:
 		return
-	hp = minf(hp + max_hp * fraction, max_hp)
+	var healing := max_hp * fraction
+	if team == "player":
+		healing = arena.arts.heal(healing)
+	hp = minf(hp + healing, max_hp)
 	queue_redraw()
 
 func reset_motion(new_position: Vector2, new_velocity: Vector2) -> void:
@@ -168,7 +213,9 @@ func reset_motion(new_position: Vector2, new_velocity: Vector2) -> void:
 func _on_body_entered(body: Node) -> void:
 	if freeze or not is_active:
 		return
-	if body is StaticBody2D:
+	if body is StaticBody2D and body in arena.pillars:
+		arena.fx.burst(position + position.direction_to(body.position) * radius, Art.GOLD, 0.72)
+	elif body is StaticBody2D:
 		arena.wall_contact(self)
 	elif body.is_in_group("orbs") and get_instance_id() < body.get_instance_id():
 		arena.on_body_contact(self, body)

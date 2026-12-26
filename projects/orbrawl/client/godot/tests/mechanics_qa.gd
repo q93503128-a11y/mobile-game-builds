@@ -1,0 +1,200 @@
+extends SceneTree
+## Deterministic contact cases. No RunDirector and no profile transactions.
+const Field := preload("res://scripts/combat/arena.gd")
+const Rack := preload("res://scripts/combat/armory.gd")
+const Deck := preload("res://scripts/combat/arts_deck.gd")
+const Events := preload("res://scripts/combat/encounters.gd")
+const Chapter := preload("res://scripts/chapter_data.gd")
+const Art := preload("res://scripts/combat/duel_art.gd")
+const Sound := preload("res://scripts/combat/duel_audio.gd")
+var field := Field.new()
+var failures := {}
+var checks := 0
+var seen := {}
+var offered := {}
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok and not failures.has(what):
+		failures[what] = true
+		push_error(what)
+
+func _run() -> void:
+	Sound.enabled = false
+	root.add_child(field)
+	field.configure_for_viewport(root.get_visible_rect().size)
+	_catalog()
+	_chapter_data()
+	_cards_and_visits()
+	_contacts()
+	_rooms()
+	field.queue_free()
+	await process_frame
+	await process_frame
+	print("MECHANICS checks=",checks," cards=",offered.size()," encounters=",seen.keys()," failures=",failures)
+	quit(int(not failures.is_empty()))
+
+func _catalog() -> void:
+	var rack := Rack.new()
+	check(rack.catalog().inventory.size()==34,"loan count")
+	for id in Rack.ITEMS:
+		var item := Rack.item(id)
+		check(ResourceLoader.exists(item.icon),"missing icon " + id)
+		if item.kind=="weapon":
+			check(Art.sprite(Rack.weapon_art(id))!=null,"missing weapon " + id)
+	rack.equip("ring_1","seal")
+	rack.equip("ring_2","seal")
+	check(not rack.equipped.has("ring_1") and rack.equipped.ring_2=="seal","duplicate loan")
+	rack.equip("ring_1","fault")
+	rack.equip("weapon","dawn")
+	check(rack.equipped.weapon=="dawn" and not rack.equipped.has("ring_1"),"slot type")
+	rack.equip("ring_2","seal")
+	check(rack.equipped.size()==1,"unequip")
+
+func _start(items: Array, index := 2) -> void:
+	var slots := {}
+	for j in items.size(): slots[Rack.SLOTS[j]] = items[j]
+	field.begin_run(root.get_node("ProfileStore"),slots)
+	field.reset_encounter(Chapter.rooms()[index-1].enemies,index)
+
+func _chapter_data() -> void:
+	var rooms := Chapter.rooms()
+	var unique := {}
+	var total_xp := 0
+	for row in rooms:
+		check(row.shape in ["","lane","stones","post","crossfire"],"unknown court")
+		check(row.enemies.size() in [1,2,3],"spawn layout capacity")
+		for actor in row.enemies:
+			check(actor.hp>0 and actor.speed>0 and actor.defense>=0 and actor.attack>0,"invalid combat range")
+			check(actor.weapon in Rack.WEAPONS and actor.xp>=0,"invalid unit")
+			total_xp += actor.xp
+	check(rooms.size()==24 and total_xp>0,"chapter length")
+	var totals := {"gold":0,"gems":0,"parts":0}
+	for row in Chapter.MILESTONES:
+		check(not unique.has(row.room) and row.room in range(1,rooms.size()+1),"duplicate or invalid milestone")
+		unique[row.room] = true
+		for key in totals:
+			var count: int = row.reward.get(key,-1)
+			check(count>=0 and count<=2147483647-totals[key],"reward bounds")
+			totals[key] += count
+	check(totals=={"gold":510,"gems":15,"parts":8},"prior wallet totals")
+	check(rooms[11].enemies[1].boss and rooms[23].enemies[0].boss,"guardians")
+	for key in Deck.CARDS:
+		check(Deck.card(key).rank in range(4),"rank range")
+	var chance: float = Deck.card("demon_recovery").kill_heal_chance
+	check(chance>=0 and chance<=1,"heal probability")
+
+func _cards_and_visits() -> void:
+	seed(1208)
+	for card in Deck.CARDS:
+		check(Art.sprite(Deck.card(card).icon)!=null,"missing illustration " + card)
+	for weapon in Rack.WEAPONS:
+		for trial in 80:
+			var owned := []
+			var passed := []
+			for level in 12:
+				var chosen := Deck.deal(Deck.pools(weapon,owned,[],false),level==6,passed)
+				passed = chosen.map(func(o): return o.id)
+				check(chosen.size()==3 and passed.count(passed[0])==1 and passed[1]!=passed[2],"three distinct cards")
+				for id in passed: offered[id] = true
+				owned.append(chosen.pick_random().id)
+				passed.erase(owned.back())
+				check(owned.filter(func(id): return id in Deck.AUX).size()<=2,"auxiliary cap")
+	check(offered.size()==Deck.CARDS.size() and offered.size()==44,"deck coverage")
+	var links: Array = Deck.pools("sword",["glaze","mend","glass","shuttle","turret","seed"],[],true)[1]
+	check("meet" in links and not ("kiln" in links or "gather" in links or "burr_pass" in links),"exclusive branches")
+	var letter := Deck.deal([["echo"],["salvo","meet"],["seed"]],true,[])
+	check(letter.size()==3 and letter[2].id!="seed","letter priority")
+	_start(["shears","china"])
+	var arts = field.arts
+	for trial in 80:
+		var events := Events.new()
+		arts.weapon = "dagger" if trial%2 else "bow"
+		for room in range(1,25):
+			var present := events.prepare(room,arts,Deck.pools(arts.weapon,[],[],false))
+			check(present == Events.TABLE.has(room),"visit outside route")
+			if not present: continue
+			var current: String = events.met.back()
+			seen[current] = true
+			check(events.met.count(current)==1 and events.options.size()==2,"visit duplicated")
+			check(current in Events.TABLE[room],"invalid visit")
+			if room==12: check(current=="letter","missing rest")
+	var available := {}
+	for group in Events.TABLE.values():
+		for id in group: available[id] = true
+	check(seen == available and seen.size()==11,"visit coverage")
+
+func _contacts() -> void:
+	_start(["shears","keeper"])
+	var arts = field.arts
+	var target: Node2D = field.enemies.front()
+	arts.cards.append("seam")
+	arts.direct(target,1,Vector2.RIGHT)
+	check(not arts.stitch.is_empty(),"thread setup")
+	target.hp = 1
+	arts.direct(target,2,Vector2.LEFT,1)
+	check(not target.is_active and arts.stitch.is_empty(),"seam after lethal slash")
+	_start(["fault","china","reverb"])
+	target = field.enemies.front()
+	arts.direct(target,1,Vector2.RIGHT)
+	arts.collide(target,field.player)
+	arts.rail(target,Vector2(312,50))
+	check(arts.bells.is_empty(),"body must cancel fissure")
+	arts.direct(target,1,Vector2.RIGHT)
+	arts.rail(target,Vector2(312,60))
+	check(arts.bells.size()==1,"hammer on first rail")
+	arts.defend(100,Vector2.RIGHT)
+	var edge := Vector2.UP.rotated(arts.shard*PI/2)*312
+	arts.rail(field.player,edge)
+	var repair: float = arts.repair_left
+	arts.rail(field.player,edge)
+	check(arts.shield>0 and arts.repair_left==repair and arts.crosses<0,"single shard reclaim")
+	_start(["balsam","shell","burr"])
+	target = field.enemies.front()
+	arts.direct(target,1,Vector2.RIGHT)
+	check(arts.seeds.size()==1,"seed duplication")
+	arts.direct(target,1,Vector2.RIGHT)
+	check(arts.seeds.is_empty() and arts.rings.size()==1,"seed recursion")
+	for petal in field.projectiles:
+		check(petal.pierced.has(target.get_instance_id()),"self-splash multiplier")
+	arts.fan(Vector2.ZERO,Vector2.UP,5,0.17,0,true)
+	var petals: Array = field.projectiles.slice(-5)
+	petals.front().pierced[42] = true
+	check(petals.back().pierced.has(42),"wall petals share the impacted enemy")
+	check(arts.revive() and not arts.revive(),"one revival")
+	arts.use_decoy()
+	check(not arts.decoy.is_finite(),"decoy consumed")
+	_start(["dawn","mail"])
+	var rig: Node2D = field.player.weapon_rig
+	rig.reach = 147
+	rig.angle = 0
+	var origin: Vector2 = field.player.global_position
+	check(rig.can_parry(origin+Vector2(115,0),7) and not rig.can_parry(origin+Vector2(10,0),7),"parry before body only")
+	arts.cards.append_array(["print","four"])
+	for wall in [0,0,1,2]:
+		arts.rail(field.player,Vector2.UP.rotated(wall*PI/2)*312)
+	check(arts.paths.stamps.size()==3,"same rail refresh")
+	var shots: int = field.projectiles.size()
+	arts.rail(field.player,Vector2.LEFT*312)
+	check(arts.paths.stamps.is_empty() and field.projectiles.size()==shots+4,"four stamps replace normal cast")
+
+func _rooms() -> void:
+	var arts = field.arts
+	field.player.hp = 220
+	field.volley.charge = 2
+	arts.grant("pot",8)
+	arts.flags.pot = false
+	field.reset_encounter(Chapter.rooms()[6].enemies,7)
+	check(arts.cards.has("four") and field.player.hp==220 and field.volley.charge==2,"run state across door")
+	check(field.projectiles.is_empty() and arts.paths.stamps.is_empty() and arts.bells.is_empty(),"clear room entities")
+	arts.rail(field.player,Vector2(0,-312))
+	arts.rail(field.enemies[0],Vector2(150,-312))
+	field.reset_encounter(Chapter.rooms()[8].enemies,9)
+	check(arts.live("cracked") and not arts.live("moon") and arts.shield>0,"cracked jar at room nine")
+	field.reset_encounter(Chapter.rooms()[12].enemies,13)
+	check(not arts.live("cracked"),"jar duration")
+	_start(["dawn"])
+	check(arts.cards.is_empty() and not arts.shell_used and arts.conditions.is_empty() and field.volley.charge==0,"new run clean")

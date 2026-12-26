@@ -3,12 +3,19 @@ extends Node2D
 var orb: Node2D
 var arena: Node2D
 var weapon_id: String = "sword"
+const SPIN := {"hammer":2.55,"sword":4.6,"dagger":8.0}
 var elapsed: float = 0.0
 var angle: float = 0.0
 const Art := preload("res://scripts/combat/duel_art.gd")
 const SWING := preload("res://assets/combat/swing.svg")
 var texture: Texture2D
 var reach := 0.0
+var cycle := 0.0
+var back := false
+var loaded := false
+var boost := false
+var shot_count := 0
+var tip_in_flight := false
 var dual := false
 var echo := false
 var thrust: float = 0.0
@@ -26,10 +33,29 @@ func configure(source_orb: Node2D, arena_node: Node2D, weapon: String) -> void:
 	var hero: bool = orb.team == "player"
 	angle = -3.78 if hero else 1.1
 	var key := weapon
-	if weapon == "dagger" or (not hero and weapon == "sword"):
+	if hero:
+		key = arena.arts.Armory.weapon_art(arena.arts.weapon_item)
+	elif weapon == "sword":
 		key = "fang"
 	texture = Art.sprite(key)
 	dual = weapon == "dagger"
+
+func begin_room() -> void:
+	hit_cooldowns.clear()
+	shot_cooldown = 0.35
+	cycle = 0
+	shot_count = 0
+	tip_in_flight = false
+	back = false
+	boost = false
+	loaded = false
+	angle = -3.78 + randf_range(-0.18, 0.18)
+
+func face_crossing(offset: Vector2, closing: Vector2) -> void:
+	if not SPIN.has(weapon_id): return
+	var distance := 105.0 if weapon_id=="dagger" else 137.0
+	var time := (offset.length()-distance)/closing.length()
+	angle = (offset+closing*time).angle()-time*float(SPIN[weapon_id])
 
 func apply_run_skill(skill: Dictionary) -> void:
 	dual = dual or skill.id == "twin"
@@ -48,32 +74,91 @@ func _physics_process(delta: float) -> void:
 		hit_cooldowns[id] = maxf(float(hit_cooldowns[id]) - delta, 0.0)
 		if float(hit_cooldowns[id]) <= 0.0:
 			hit_cooldowns.erase(id)
+	var hero: bool = orb.team == "player"
 	var previous := angle
+	var arts = arena.arts
+	var speed := speed_scale * (float(arts.tempo) if hero else 1.0)
+	var dir := -1 if orb.reverse else 1
 	match weapon_id:
-		"sword", "dagger":
+		"sword","dagger","hammer":
 			var dagger := weapon_id == "dagger"
-			angle += (8.0 if dagger else 4.6) * speed_scale * delta
-			reach = (91.0 if dagger else (147.0 if orb.team == "player" else 127.0)) * reach_scale
-			_swing(previous, 0.25 if dagger else 0.48, 52.0 if dagger else 78.0, 0.62 if dagger else 1.0)
-		"hammer":
-			angle += 2.55 * speed_scale * delta
-			reach = 159.0 * reach_scale
-			_swing(previous, 0.78, 175.0, 1.62)
-		"spear", "bow":
+			var hammer := weapon_id == "hammer"
+			var step := float(SPIN[weapon_id]) * speed * delta
+			if orb.is_boss and orb.hp < orb.max_hp * 0.5:
+				step *= 0.82
+			angle += step * dir
+			cycle += step
+			if cycle >= TAU:
+				cycle -= TAU
+				if hero: arts.next_cycle()
+			reach = (159.0 if hammer else (108.0 if dagger else (147.0 if hero else 127.0))) * reach_scale
+			if hero and dagger and arts.sharp > 0: reach += 22.0
+			# Extend the actual swing after a dry spell. The sprite and sweep
+			# share the same reach, including the hammer head.
+			if hero and (dagger or hammer):
+				reach += smoothstep(1.5,3.1,arena.last_contact) * (60 if dagger else 38)
+			if hero and arts.wide(): reach += 17.0
+			if hammer:
+				_swing(previous, 0.78, 175, 1.62)
+			elif dagger:
+				_swing(previous, 0.20, 42, 0.74)
+			else:
+				_swing(previous, 0.48, 78, 1)
+		"spear":
 			var target := _nearest_opponent()
 			if target:
-				angle = (target.global_position - orb.global_position).angle()
-				if weapon_id == "spear":
-					thrust = maxf(sin(elapsed * TAU * 0.95), 0.0)
-					reach = (91.0 + thrust * 75.0) * reach_scale
-					if thrust > 0.62:
-						_swing(angle, 0.62, 94.0, 1.12)
-				else:
-					reach = 97.0
-					if shot_cooldown <= 0.0:
-						var damage := float(orb.attack_power) * 0.22 * damage_scale * 0.95
-						arena.spawn_projectile(orb, Vector2.from_angle(angle), 488.0, damage, weapon_tint(), 48.0)
-						shot_cooldown = 1.32 / speed_scale
+				if cycle <= 0.14:
+					angle = (target.position - orb.position).angle() if hero else orb.position.direction_to(arts.aim_point(target)).angle()
+				var old := cycle
+				cycle += delta * speed * (1.21 if hero else 0.95)
+				thrust = maxf(sin((cycle - 0.11) * TAU), 0)
+				var long_hit := shot_count % 2 == 1 or boost
+				reach = 82 + thrust * ((182 if long_hit else 93) + (42 if loaded and long_hit else 0) if hero else 83)
+				if hero and arts.wide(): reach += 18
+				if hero and long_hit and not arts.special_used: reach += (arts.special_width()-1)*thrust*68
+				tip_in_flight = hero and long_hit and arts.has("marlin") and cycle >= 0.33
+				if hero and long_hit and old < 0.33 and cycle >= 0.33:
+					if arts.has("marlin"):
+						arts.fire(orb.position + Vector2.from_angle(angle) * 83, Vector2.from_angle(angle), "tip", 0.51 * damage_scale, 655, 14 * arts.special_width())
+					arts.special()
+				if hero and long_hit and arts.has("marlin"):
+					reach = 92 if tip_in_flight else minf(reach,123)
+				elif thrust > 0.62:
+					_swing(angle, 0.52, 94.0, 1.12)
+				back = hero and long_hit and arts.has("rear") and cycle > 0.48 and cycle < 0.68
+				if back:
+					var old_angle := angle
+					angle += PI
+					reach = 145
+					_swing(angle, 0.52, 82.0, 0.87)
+					angle = old_angle
+				if cycle >= 1.0:
+					cycle -= 1.0
+					if hero:
+						loaded = arts.has("heron") and arts.hit_cycle and not long_hit
+						boost = arts.has("cross") and arts.rear_hit and not boost
+						arts.next_cycle()
+					shot_count += 1
+		"bow","staff":
+			var target := _nearest_opponent()
+			if target:
+				var projectile_speed: float = 535 * arts.arrow_speed() if hero and weapon_id == "bow" else 488.0
+				# Once the bowstring flashes, the shot direction is committed.
+				# A deflection in the last few frames can cost the archer a hit.
+				if not hero:
+					angle = orb.position.direction_to(arts.aim_point(target)).angle()
+				elif weapon_id != "bow" or shot_cooldown > 0.095:
+					angle = arena.volley.intercept(orb.position, projectile_speed).angle()
+				reach = 97.0
+				if shot_cooldown <= 0.0:
+					if hero:
+						if shot_count > 0: arts.next_cycle()
+						shot_count += 1
+						arts.shoot(Vector2.from_angle(angle), projectile_speed, shot_count)
+					else:
+						arena.spawn_projectile(orb, Vector2.from_angle(angle), projectile_speed, float(orb.attack_power) * 0.16, weapon_tint(), 48.0)
+						arts.use_decoy()
+					shot_cooldown = (1.29 if hero else 1.32) / speed
 	rotation = angle
 	queue_redraw()
 
@@ -85,10 +170,17 @@ func _swing(previous: float, cooldown: float, force: float, strength: float) -> 
 		var point := orb.to_local(target.global_position)
 		for i in range(samples + 1):
 			var heading := lerpf(previous, angle, float(i) / samples)
-			if _touches(point, heading, target.radius) or (dual and _touches(point, heading + PI, target.radius)):
+			var front := _touches(point, heading, target.radius)
+			if front or (dual and _touches(point, heading + PI, target.radius)):
 				hit_cooldowns[target.get_instance_id()] = cooldown
-				var damage := float(orb.attack_power) * 0.35 * damage_scale * strength
-				target.take_weapon_hit(damage, orb, point.normalized() * force, weapon_tint())
+				var damage := float(orb.attack_power) * (0.35 if orb == arena.player else 0.275) * damage_scale * strength
+				if orb == arena.player:
+					var head := point.length() + float(target.radius) >= _grip() + (reach - _grip()) * 0.60
+					arena.arts.direct(target, damage, point.normalized() * force, 0 if front else 1, head, back)
+				else:
+					if orb.heavy:
+						arena.arts.enemy_bell(target.position)
+					target.take_weapon_hit(damage, orb, point.normalized() * force, weapon_tint())
 				if echo:
 					arena.charge_blade()
 				break
@@ -101,6 +193,9 @@ func _touches(point: Vector2, heading: float, radius: float) -> bool:
 	var p := point.rotated(-heading)
 	var grip := _grip()
 	var width := 6.0 if weapon_id == "spear" else (5.0 if weapon_id == "hammer" else 9.0)
+	if orb == arena.player and arena.arts.wide(): width += 4
+	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"):
+		width += 4
 	if weapon_id == "hammer":
 		var length := reach - grip
 		var head := Rect2(grip + length * 0.6, -length * 0.24, length * 0.34, length * 0.48)
@@ -109,8 +204,12 @@ func _touches(point: Vector2, heading: float, radius: float) -> bool:
 	var nearest := Vector2(clampf(p.x, grip, reach - width), 0)
 	return p.distance_to(nearest) <= radius + width
 
+func touches(at: Vector2, size: float) -> bool:
+	var p := at - orb.position
+	return reach > 0 and (_touches(p, angle, size) or (dual and _touches(p, angle + PI, size)))
+
 func can_parry(at: Vector2, arrow_radius: float) -> bool:
-	if weapon_id != "sword" or orb.freeze or not orb.is_active:
+	if not arena.arts.has("dawn") or orb.freeze or not orb.is_active:
 		return false
 	var local := orb.to_local(at)
 	# A catch outside the disc is a parry. Never undo a body hit.
@@ -137,7 +236,7 @@ func _nearest_opponent() -> Node2D:
 
 func weapon_tint() -> Color:
 	if orb.team == "player":
-		return Art.CYAN
+		return {"staff":Color("#ff85af"),"hammer":Art.GOLD,"dagger":Color("#9bffcb"),"bow":Color("#ccff88"),"spear":Color("#c4b3ff")}.get(weapon_id, Art.CYAN)
 	match weapon_id:
 		"hammer": return Color("#f5a4ff")
 		"spear": return Color("#ffb34e")
@@ -149,12 +248,14 @@ func _draw() -> void:
 		return
 	var start := _grip()
 	var length := reach - start
-	var height := length * texture.get_height() / texture.get_width()
+	var sprite := Art.sprite("shaft") if tip_in_flight else texture
+	var height := length * sprite.get_height() / sprite.get_width()
+	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"): height *= 1.20
 	var box := Rect2(start, -height * 0.5, length, height)
 	var tint := weapon_tint()
 	var rotating := weapon_id == "sword" or weapon_id == "hammer" or weapon_id == "dagger"
 	for side in (2 if dual else 1):
-		draw_set_transform(Vector2.ZERO, PI * side)
+		draw_set_transform(Vector2.ZERO, PI * side, Vector2(1,-1 if orb.reverse else 1))
 		if rotating:
 			# Draw a curved brush mark ending at the blade tip. Brightness
 			# reflects the real number of wall charges, never extra reach.
@@ -168,10 +269,13 @@ func _draw() -> void:
 			draw_texture_rect(Art.GLOW, Rect2(reach - halo - 7, -halo, halo * 2, halo * 2), false, Color(tint, 0.54 + power * 0.5))
 		elif weapon_id == "spear" and thrust > 0.3:
 			draw_texture_rect(Art.WAKE, Rect2(start, -24, length, 48), false, Color(tint, thrust * 0.75))
-		elif weapon_id == "bow" and shot_cooldown < 0.32:
+		elif weapon_id in ["bow","staff"] and shot_cooldown < 0.32:
 			var windup := 1.0 - shot_cooldown / 0.32
 			draw_texture_rect(Art.WAKE, Rect2(reach + 130, 13, -162, -26), false, Color(tint, windup * 0.75))
 			draw_texture_rect(Art.GLOW, Rect2(reach - 36, -36, 72, 72), false, Color(tint, windup))
-		draw_texture_rect(texture, box, false)
+		draw_texture_rect(sprite, box, false)
+		if back:
+			draw_set_transform(Vector2.ZERO, PI)
+			draw_texture_rect(sprite, box, false, Color(0.7,0.92,1,0.85))
 		if echo:
 			draw_texture_rect(Art.GLOW, Rect2(reach - 46, -18, 36, 36), false, Color("#ffffc7cc"))

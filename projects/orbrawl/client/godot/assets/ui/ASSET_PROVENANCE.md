@@ -162,3 +162,19 @@ AI 생성 PNG는 사용자가 제공한 ORBRAWL UI 아트 방향을 참고해 �
 | 체력계 틀과 채움 |  | hp, blood |
 | 구간명, 교전 상태, 충전과 스킬 장착 영역, 빈 자리, 선택 카드와 강조 | banner, plaque | rack, socket, dormant, choice, skill_aura |
 | 검기, 쌍검, 일제 사격, 연환검 | echo, twin, salvo | chain |
+
+## 회랑 통합 3차 · 2026-12-27
+
+`res://assets/combat/`에 전용 SVG 63개를 추가했다. 이 프로젝트에서 경로와 그라디언트를 직접 작성하거나 프로젝트 자체 SVG를 변형했다. 새 외부 소재, 유료 팩, 타사 캡처·아이콘이나 외부 라이선스 의존성을 추가하지 않았다. 기존 프로젝트 자산의 이용 조건을 유지한다.
+
+| 파일명 (.svg) | 사용 위치 |
+|---|---|
+| gear/ 아래 34개 | [대여 장비 목록](../../scripts/combat/armory.gd)의 각 아이템 ID 하나에 같은 이름의 장비 상세·슬롯·아이콘 한 개가 대응한다. |
+| relic_mirror, relic_marlin, relic_vesper, relic_tailor, relic_goose, relic_magpie | 일반군과 구별되는 S군 실물 무기, HUD 및 장비 화면 |
+| dagger, staff, fin, shaft | 쌍단검, 지팡이, 발사된 촉과 남은 자루 |
+| sentinel, guard, pillar, rail | 방패병 얼굴·방패, 기둥과 복도의 레일 |
+| bell, cut, hoop, ink, moon, petal, seed, shuttle, wave, courier | 종, 절단, 굴렁쇠, 도장, 조각, 꽃잎, 씨, 제기, 파동, 씨를 나르는 새 |
+| lantern, letter, paper_kite, parcel, top | 등불, 우편소, 연, 달항아리, 팽이 조우 |
+| knight, sword, swing (기존 3개 수정) | 기사 투구·스카프, 검날, 휘두른 자리의 짧은 잔상 |
+
+효과음은 `scripts/combat/duel_audio.gd`에서 자체 파형·감쇠와 독립 난수의 잡음으로 합성한다. 녹음 샘플과 음악 파일은 추가하지 않는다. 글꼴은 기존 Noto Sans KR과 OFL을 유지한다.

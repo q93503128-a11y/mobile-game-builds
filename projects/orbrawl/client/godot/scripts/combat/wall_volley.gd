@@ -9,6 +9,8 @@ const WAVE_SPEED := 550.0
 var arena: Node2D
 var charge := 0
 var shots := 0
+var bonus := 0
+var planted := false
 var cooldown := 0.0
 var turret := false
 var salvo := false
@@ -22,16 +24,28 @@ func start() -> void:
 
 func disarm() -> void:
 	shots = 0
+	bonus = 0
+	planted = false
 	pulse = 0
 	visible = false
 
 func install(point: Vector2) -> void:
 	if not turret:
 		return
+	var old := position
 	position = point.clamp(arena.bounds.position + Vector2.ONE * 20, arena.bounds.end - Vector2.ONE * 20)
-	shots += 2
+	if planted and arena.arts.has("fort") and old.distance_to(position) > 70:
+		arena.arts.fire(old, old.direction_to(position), "ghost", 0.18)
+	planted = true
+	shots = mini(shots + 2, 6)
 	cooldown = minf(cooldown, 0.17) if visible else 0.17
 	visible = true
+
+func special() -> void:
+	pulse = 0.42
+	if salvo:
+		bonus = mini(bonus + 3, 9)
+		visible = planted
 
 func add_charge() -> void:
 	charge = mini(charge + 1, CHARGES)
@@ -40,40 +54,48 @@ func _physics_process(delta: float) -> void:
 	if not arena.visible or arena.transitioning or not is_instance_valid(arena.player) or arena.enemy_count() == 0:
 		return
 	var hero: Node2D = arena.player
-	var power := float(hero.attack_power) * float(hero.weapon_rig.damage_scale)
+	var power := float(hero.attack_power)
 	if charge == CHARGES:
 		charge = 0
-		var aim := _intercept(hero.position, WAVE_SPEED)
-		arena.spawn_projectile(hero, aim, WAVE_SPEED, power * 0.26, Art.CYAN, 68.0, hero.position, 17.0)
+		var aim := intercept(hero.position, WAVE_SPEED)
+		arena.spawn_projectile(hero, aim, WAVE_SPEED, power * 0.26, Art.CYAN, 68.0, hero.position, 17.0 * arena.arts.special_width(), "wave")
 		arena.fx.burst(hero.position + aim * float(hero.radius), Art.CYAN, 0.70, aim.angle())
-		pulse = 0.42
-		if salvo:
-			shots += 3
+		arena.arts.special()
 	pulse = maxf(pulse - delta, 0)
-	if shots <= 0:
+	if not planted or shots + bonus <= 0:
 		return
 	cooldown -= delta
-	var bolt := _intercept(position, 485)
+	var speed: float = 485 * arena.arts.arrow_speed()
+	var bolt := intercept(position, speed)
+	var marker: Vector2 = arena.arts.bell_target() if shots > 0 else Vector2.INF
+	if marker.is_finite() and position.distance_to(marker) > 1:
+		bolt = position.direction_to(marker)
 	rotation = bolt.angle()
 	queue_redraw()
 	if cooldown <= 0:
-		arena.spawn_projectile(hero, bolt, 485, power * 0.105, Art.GOLD, 28.0, position)
-		shots -= 1
+		var kite: bool = shots > 0 and arena.arts.live("tail") and not arena.arts.live("kite") and not arena.arts.flags.get("wide_bolt",false)
+		if kite: arena.arts.flags.wide_bolt = true
+		arena.spawn_projectile(hero, bolt, speed, power * 0.105, Art.GOLD, 28.0, position, 12 if kite else 7, "bolt" if shots > 0 else "salvo")
+		if shots > 0:
+			shots -= 1
+		else:
+			bonus -= 1
 		cooldown = 0.27
 		arena.fx.burst(position + bolt * 36, Art.GOLD, 0.52, bolt.angle())
-		visible = shots > 0
+		visible = shots + bonus > 0
 
-func _intercept(origin: Vector2, speed: float) -> Vector2:
+func intercept(origin: Vector2, speed: float) -> Vector2:
 	var target: RigidBody2D
 	for enemy: RigidBody2D in arena.enemies:
 		if enemy.is_active and (target == null or origin.distance_squared_to(enemy.position) < origin.distance_squared_to(target.position)):
 			target = enemy
+	if not target: return Vector2.RIGHT
 	var at := target.position
-	var extent := Art.EDGE * 0.5 - float(target.radius)
+	var extent: Vector2 = arena.bounds.end - Vector2.ONE * float(target.radius)
 	for i in 6:
 		var lead := target.position + target.linear_velocity * origin.distance_to(at) / speed
 		# Fold the predicted point across each rail without steering either body.
-		at = Vector2.ONE * extent - ((lead + Vector2.ONE * extent).posmod(extent * 4) - Vector2.ONE * extent * 2).abs()
+		at = extent - ((lead + extent).posmodv(extent * 4) - extent * 2).abs()
 	return (at - origin).normalized()
 
 func _draw() -> void:

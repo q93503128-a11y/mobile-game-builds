@@ -7,19 +7,25 @@ signal arena_changed
 signal vitality_changed
 
 const Art := preload("res://scripts/combat/duel_art.gd")
+const RAIL := preload("res://assets/combat/rail.svg")
 const COURT := preload("res://assets/combat/court.svg")
 const DOOR := preload("res://assets/combat/door.svg")
 const GATE := preload("res://assets/combat/rift.svg")
+var walls: Array[StaticBody2D] = []
+var pillars: Array[StaticBody2D] = []
 var bounds := Rect2(-Vector2.ONE * Art.EDGE * 0.5, Vector2.ONE * Art.EDGE)
 var layer := CanvasLayer.new()
 var field := Node2D.new()
 var world := Node2D.new()
 var fx := preload("res://scripts/combat/impact_layer.gd").new()
+var arts := preload("res://scripts/combat/field_arts.gd").new()
 var volley := preload("res://scripts/combat/wall_volley.gd").new()
 var backdrop := Art.Backdrop.new()
 var audio := preload("res://scripts/combat/duel_audio.gd").new()
 var gate_phase := 0.0
 var wall_guard := 0.0
+var last_contact := 0.0
+var bank_ready := 0.0
 var recoil := Vector2.ZERO
 var framing := Vector2.ZERO
 var player: Node2D
@@ -58,6 +64,8 @@ func _ready() -> void:
 	world.add_child(fx)
 	volley.arena = self
 	world.add_child(volley)
+	arts.arena = self
+	world.add_child(arts)
 	var edge := Art.EDGE
 	for sign_value in [-1.0, 1.0]:
 		var center: float = sign_value * (edge / 2 + 14)
@@ -83,6 +91,7 @@ func configure_for_viewport(view_size: Vector2) -> void:
 
 func _add_wall(center: Vector2, size: Vector2) -> void:
 	var wall := StaticBody2D.new()
+	walls.append(wall)
 	wall.collision_layer = 1
 	wall.collision_mask = 0
 	var shape_node := CollisionShape2D.new()
@@ -93,14 +102,15 @@ func _add_wall(center: Vector2, size: Vector2) -> void:
 	world.add_child(wall)
 	wall.position = center
 
-func begin_run(profile: Node) -> Node2D:
+func begin_run(profile: Node, equipment: Dictionary) -> Node2D:
 	clear_combatants()
 	audio.prepare()
 	volley.start()
+	arts.start(equipment.values())
 	player = _new_orb({
 		"name": "초록의 기사",
 		"team": "player",
-		"weapon": "sword",
+		"weapon": arts.weapon,
 		"hp": profile.max_hp,
 		"attack": profile.attack,
 		"defense": profile.defense,
@@ -111,33 +121,67 @@ func begin_run(profile: Node) -> Node2D:
 	arena_changed.emit()
 	return player
 
-func reset_encounter(specs: Array, next_stage: int) -> void:
+func reset_encounter(specs: Array, next_stage: int, shape := "") -> void:
 	clear_enemies_and_projectiles()
 	wall_guard = 0
 	stage_index = next_stage
 	door_open = false
 	transitioning = false
 	telegraph_left = 0.0
-	var player_start := Vector2(-bounds.size.x * 0.25, bounds.size.y * 0.20)
-	if is_instance_valid(player):
-		var player_dir := Vector2(0.84, -0.54).normalized()
-		player.call("reset_motion", player_start, player_dir * float(player.get("base_speed") if player.get("base_speed") != null else 210.0))
-	for i in range(specs.size()):
-		var spec: Dictionary = specs[i].duplicate(true)
-		var is_boss := bool(spec.get("boss", false))
-		var x_side := 1.0 if i % 2 == 0 else 0.86
-		var y_side := -0.22 if i % 2 == 0 else 0.28
-		var start := Vector2(bounds.size.x * 0.25 * x_side, bounds.size.y * y_side)
-		if is_boss:
-			start = Vector2(bounds.size.x * 0.25, -bounds.size.y * 0.20)
-		var direction := (player_start - start).normalized()
-		if specs.size() > 1:
-			direction = direction.rotated(-0.12 if i == 0 else 0.12)
+	_set_court(shape)
+	last_contact = 0
+	bank_ready = 0
+	var spread := randf_range(-0.16, 0.16)
+	var side := -1.0 if randf() < 0.5 else 1.0
+	var player_start := bounds.size * Vector2(-0.25, side * (0.2 + spread * 0.35))
+	var player_dir := (-player_start).normalized().rotated(randf_range(-0.16, 0.16))
+	player.reset_motion(player_start, player_dir * player.base_speed)
+	arts.enter(next_stage)
+	player.weapon_rig.begin_room()
+	for i in specs.size():
+		var spec: Dictionary = specs[i].duplicate()
+		var start := -player_start
+		if i == 1:
+			start = bounds.size * Vector2(0.28, 0.29 * side)
+		elif i == 2:
+			start = bounds.size * Vector2(-0.29, -0.33 * side)
+		elif shape == "crossfire":
+			start = bounds.size * Vector2(-0.29, -0.35 * side)
+		var direction := (player_start - start).normalized().rotated(randf_range(-0.20, 0.20))
 		var speed := float(spec.get("speed", 190.0))
+		# A face-to-face opener with the weapon already moving toward the
+		# first crossing. The angles stay free in every later room.
+		if next_stage==1:
+			player.weapon_rig.face_crossing(start-player_start, direction*speed - player_dir*float(player.base_speed))
 		var enemy := _new_orb(spec, start, direction * speed)
 		enemies.append(enemy)
 	arena_changed.emit()
 	field.queue_redraw()
+
+func _set_court(shape: String) -> void:
+	for body in pillars:
+		body.queue_free()
+	pillars.clear()
+	var half := Vector2(Art.EDGE / 2, 202 if shape == "lane" else Art.EDGE / 2)
+	bounds = Rect2(-half, half * 2)
+	walls[1].position.y = -half.y - 14
+	walls[3].position.y = half.y + 14
+	if shape not in ["stones", "post"]:
+		return
+	for at in ([Vector2(-75, -18), Vector2(75, 18)] if shape == "stones" else [Vector2.ZERO]):
+		var pillar := StaticBody2D.new()
+		var hit := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = 29.0
+		hit.shape = circle
+		pillar.add_child(hit)
+		pillar.position = at
+		world.add_child(pillar)
+		pillars.append(pillar)
+		var art := Sprite2D.new()
+		art.texture = Art.sprite("pillar")
+		art.scale = Vector2.ONE * 64 / art.texture.get_width()
+		pillar.add_child(art)
 
 func _new_orb(data: Dictionary, local_position: Vector2, velocity: Vector2) -> Node2D:
 	var actor := RigidBody2D.new()
@@ -163,6 +207,7 @@ func clear_enemies_and_projectiles() -> void:
 			projectile.queue_free()
 	projectiles.clear()
 	volley.disarm()
+	arts.clear_field()
 	fx.clear()
 	recoil = Vector2.ZERO
 	layer.offset = framing
@@ -196,17 +241,24 @@ func enemy_count() -> int:
 			count += 1
 	return count
 
-func spawn_projectile(source: Node2D, direction: Vector2, speed: float, damage: float, tint: Color, force: float, origin := Vector2.INF, hit_radius := 7.0) -> void:
-	if not visible or transitioning or get_tree().paused:
-		return
+func spawn_projectile(source: Node2D, direction: Vector2, speed: float, damage: float, tint: Color, force: float, origin := Vector2.INF, hit_radius := 7.0, kind := "") -> Node2D:
+	if not visible or transitioning or get_tree().paused or projectiles.size() >= 60:
+		return null
 	var projectile := preload("res://scripts/combat/projectile.gd").new()
 	projectile.position = origin if origin != Vector2.INF else source.position + direction.normalized() * (float(source.radius) + 9)
 	projectile.radius = hit_radius
+	projectile.kind = kind
 	projectile.configure(self, source, direction, speed, damage, tint, force)
 	world.add_child(projectile)
-	audio.play("bolt", 1.22 if hit_radius < 10 else 0.72)
+	if kind in ["wave","tip","bank","ink"]:
+		audio.play("swish",1.14 if kind=="ink" else 0.90)
+	elif kind=="arrow" or (not kind and source.weapon_id=="bow"):
+		audio.play("bow")
+	elif kind not in ["bird","petal"]:
+		audio.play("bolt", 1.1 if hit_radius < 10 else 0.78)
 	projectiles.append(projectile)
 	projectile.tree_exiting.connect(_forget.bind(projectile), CONNECT_ONE_SHOT)
+	return projectile
 
 func _forget(projectile: Node2D) -> void:
 	projectiles.erase(projectile)
@@ -215,7 +267,8 @@ func wall_contact(actor: Node2D) -> void:
 	if transitioning or not visible or enemy_count() == 0:
 		return
 	var at := actor.position
-	if absf(at.x) > absf(at.y):
+	var remain := bounds.end - at.abs()
+	if remain.x < remain.y or (is_equal_approx(remain.x, remain.y) and absf(actor.linear_velocity.x) >= absf(actor.linear_velocity.y)):
 		at.x = signf(at.x) * bounds.end.x
 	else:
 		at.y = signf(at.y) * bounds.end.y
@@ -224,16 +277,35 @@ func wall_contact(actor: Node2D) -> void:
 	fx.burst(at, Art.CYAN if hero else Color("#ffbd79"), 0.52)
 	if hero and wall_guard <= 0:
 		wall_guard = 0.10
+		arts.rail(actor, at)
 		volley.install(at)
-		charge_blade()
+		if arts.weapon == "sword":
+			charge_blade()
+		if arts.weapon in ["sword","hammer","spear","dagger"] and last_contact > 2.5 and bank_ready <= 0:
+			# A committed throw from the rail. No steering or automatic damage.
+			bank_ready = 1.05
+			var aim := volley.intercept(at, 620.0)
+			var strike: Node2D = arts.fire(at, aim, "bank", 0.32, 620, 16)
+			if strike:
+				strike.tint = player.weapon_rig.weapon_tint()
+				fx.burst(at, strike.tint, 1.22, aim.angle())
+	elif not hero:
+		arts.rail(actor, at)
 
 func charge_blade() -> void:
 	volley.add_charge()
 
 func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeated: bool) -> void:
 	fx.hit(actor, dir, tint, amount, actor == player, defeated)
+	if actor != player:
+		last_contact = 0
 	recoil = dir * (6.0 if defeated else 3.2)
-	audio.play("burst" if defeated else "strike", 0.77 if actor == player else 1.0)
+	if defeated:
+		audio.play("burst")
+	elif amount <= 0:
+		audio.play("guard")
+	else:
+		audio.play("strike", 0.77 if actor == player else 1.0)
 	if not defeated:
 		vitality_changed.emit()
 
@@ -249,6 +321,7 @@ func on_actor_defeated(actor: Node2D) -> void:
 func on_body_contact(a: Node2D, b: Node2D) -> void:
 	var point := (a.global_position + b.global_position) * 0.5
 	fx.burst(point, Color("#f7ebc4"), 0.5)
+	arts.collide(a,b)
 	body_collision.emit()
 
 func set_boss_telegraph(origin_world: Vector2, direction: Vector2, duration: float) -> void:
@@ -263,10 +336,6 @@ func set_boss_telegraph(origin_world: Vector2, direction: Vector2, duration: flo
 	var y := (rail.y - telegraph_origin.y) / d.y if absf(d.y) > 0.0001 else INF
 	telegraph_length = minf(x, y)
 	field.queue_redraw()
-
-func outside_playfield(world_position: Vector2) -> bool:
-	var point := to_local(world_position)
-	return not bounds.grow(14.0).has_point(point)
 
 func transition_player(done: Callable) -> void:
 	if transitioning or not is_instance_valid(player):
@@ -299,7 +368,10 @@ func transition_player(done: Callable) -> void:
 	field.queue_redraw()
 
 func _physics_process(delta: float) -> void:
+	bank_ready = maxf(0.0,bank_ready - delta)
 	wall_guard = maxf(0.0, wall_guard - delta)
+	if visible and not transitioning and not enemies.is_empty():
+		last_contact += delta
 
 func _process(delta: float) -> void:
 	if not recoil.is_zero_approx():
@@ -317,13 +389,16 @@ func _process(delta: float) -> void:
 
 func _draw_field() -> void:
 	field.draw_texture_rect(COURT, Rect2(-352, -352, 704, 704), false)
-	field.draw_texture_rect(DOOR, Rect2(-68, -398, 136, 96), false)
+	if bounds.end.y < Art.EDGE / 2:
+		for y in [-1, 1]:
+			field.draw_texture_rect(RAIL, Rect2(-312, y * (bounds.end.y + 55) - 55, 624, 110), false)
+	field.draw_texture_rect(DOOR, Rect2(-68, -bounds.end.y - 86, 136, 96), false)
 	if door_open:
 		var pulse := 1.0 + 0.12 * sin(gate_phase * TAU)
-		field.draw_set_transform(Vector2(0, -314), gate_phase * 2.1, Vector2.ONE * pulse)
+		field.draw_set_transform(Vector2(0, -bounds.end.y - 2), gate_phase * 2.1, Vector2.ONE * pulse)
 		field.draw_texture_rect(Art.GLOW, Rect2(-120, -120, 240, 240), false, Art.CYAN)
 		field.draw_texture_rect(Art.SHATTER, Rect2(-98, -98, 196, 196), false, Art.CYAN)
-		field.draw_set_transform(Vector2(0, -314), -gate_phase * 5)
+		field.draw_set_transform(Vector2(0, -bounds.end.y - 2), -gate_phase * 5)
 		field.draw_texture_rect(GATE, Rect2(-73, -73, 146, 146), false)
 		field.draw_set_transform(Vector2.ZERO)
 	if telegraph_left > 0:

@@ -77,11 +77,22 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 		_check(ui.modal_root.get_child_count() > 0, "campaign rewards open existing route")
 		await _click_control(_find_button(ui.modal_root, "닫기"))
 	elif section == "gear":
-		_check(live.refs.inventory_item_buttons.is_empty(), "sample inventory absent in normal gear")
+		_check(live.rack != null and live.refs.inventory_item_buttons.size() == 34, "loan rack without fixture")
+		_check(live.rack.equipped == {"weapon":"dawn"}, "default loan")
 		await _click_control(live.refs.gear_slots.weapon)
 		_check_popup_geometry(live, "live slot")
 		await _capture("live-gear-detail", viewport_size)
 		await _click_control(live.refs.popup_close)
+		var weapon: Control = live.refs.inventory_item_buttons[5]
+		live.refs.scroll.ensure_control_visible(weapon)
+		await _settle()
+		await _click_control(weapon)
+		var equip := _find_button(live, "장착")
+		_check(equip != null and not equip.disabled, "weapon loan action")
+		if equip:
+			await _click_control(equip)
+			_check(main_scene.armory.equipped.weapon == "vesper", "switch loan from the inventory")
+			await _capture("loan-equipped",viewport_size)
 	elif section == "growth":
 		_check(live.refs.growth_card_upgrade_buttons.is_empty(), "no live upgrade transactions")
 		await _click_control(live.refs.growth_cards[1])
@@ -362,7 +373,7 @@ func _review_reward_states() -> void:
 	data.chapter_cleared = true
 	data.chapter_reward_pending = true
 	data.offer_purchased = true
-	for caption in ["1-3 보상", "첫 완주 보상", "여정 보상 완료"]:
+	for caption in ["1-24 보상", "첫 완주 보상", "여정 보상 완료"]:
 		ui.show_home(data, main.chapter)
 		await _settle()
 		var home: Control = ui.screen_root.get_child(0)
@@ -407,6 +418,12 @@ func _review_short_layout() -> void:
 			if section == "shop":
 				var last: Control = refs.product_buttons.back() if preview else refs.live_offer_button
 				_check(last.get_global_rect().end.y <= refs.shop_subnav.get_global_rect().position.y + 1, name + " last product clears the fixed rail")
+			elif section == "gear" and not preview:
+				var gear_scroll: ScrollContainer = refs.scroll
+				_check(gear_scroll.clip_contents and gear_scroll.get_global_rect().end.y <= nav_y + 1, "loan rack clips above navigation")
+				gear_scroll.scroll_vertical = ceili(gear_scroll.get_v_scroll_bar().max_value)
+				await _settle()
+				_check(refs.inventory_item_buttons.back().get_global_rect().end.y <= nav_y + 1, "last loan scrolls fully above navigation")
 			elif section != "home":
 				_check(view.canvas.get_global_rect().end.y <= nav_y + 1, name + " content clears navigation")
 			else:

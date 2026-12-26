@@ -65,7 +65,7 @@ func _rewards() -> void:
 		var stage: Dictionary = chapter[i]
 		_plate(row, "paper", 0, 0, 608, 173)
 		_icon(row, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(i, 2)], 18, 29, 112, 105)
-		_text(row, "1-%d   %s" % [i + 1, stage.title], 136, 22, 286, 53, 29, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		_text(row, "1-%d   %s" % [stage.room, stage.title], 136, 22, 286, 53, 29, INK, HORIZONTAL_ALIGNMENT_LEFT, 0)
 		_loot_row(row, stage.reward, 132, 112, true)
 		var allowed: bool = profile.can_claim_stage_reward(i + 1)
 		var claimed_stage: bool = profile.has_claimed_stage_reward(i + 1)

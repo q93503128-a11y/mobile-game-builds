@@ -7,20 +7,9 @@ const KIT := "res://assets/ui/atlas_rpg/"
 const CURRENCY := "res://assets/home/capybara_review/icons/currency_"
 const SOFT := Color("#d2d8ff")
 const WARM := Color("#ff9985")
-const SKILL_ART := {
-	"twin": "twin", "echo": "chain", "turret": "shooter", "salvo": "salvo",
-	"atk_increase": "fury", "fairys_breath": "wind",
-	"fountain_of_life": "vital", "demon_recovery": "siphon"
-}
-const TYPE := {
-	"twin": "근접", "echo": "쌍검 연계", "turret": "설치", "salvo": "쇠뇌 연계",
-	"atk_increase": "공격", "fairys_breath": "속도", "fountain_of_life": "회복", "demon_recovery": "흡수"
-}
-const ACCENT := {
-	"twin": Art.CYAN, "echo": Art.CYAN, "turret": Art.GOLD, "salvo": Art.GOLD,
-	"atk_increase": WARM, "fairys_breath": Color("#9effcf"),
-	"fountain_of_life": Color("#ffabc0"), "demon_recovery": Color("#ffabc0")
-}
+const Deck := preload("res://scripts/combat/arts_deck.gd")
+const ACCENT := [Color("#87ffbc"),Art.CYAN,Color("#e3a8ff"),Art.GOLD]
+
 var page := Control.new()
 var host: Control
 var ui_font := Art.typeface()
@@ -127,6 +116,8 @@ func _action(caption: String, box: Rect2, handler: Callable, style: String) -> B
 	button.pivot_offset = box.size * 0.5
 	if style == "pause":
 		_icon("pause", Rect2(6, 6, 80, 80), button)
+	elif style == "socket":
+		_icon("socket",Rect2(Vector2.ONE*2,box.size-Vector2.ONE*4), button)
 	elif style == "choice":
 		_icon("choice", Rect2(Vector2.ZERO, box.size), button)
 	else:
@@ -162,7 +153,7 @@ func _hud() -> void:
 	var extra := half - 620.0
 	var top := -half + 8 + extra * 0.17
 	_icon("banner", Rect2(145, top, 430, 94))
-	_label("1-%s   %s" % [stage, snapshot.stage_title], Rect2(172, top + 6, 376, 62), 30 if snapshot.boss else 33, Art.GOLD)
+	_label("1-%s   %s" % [stage, snapshot.stage_title], Rect2(172, top + 6, 376, 62), 28 if stage >= 10 or snapshot.boss else 32, Art.GOLD)
 	refs.timer = _label("", Rect2(10, top + 15, 134, 58), 32)
 	refs.pause = _action("일시정지", Rect2(609, top, 92, 92), host.pause_requested.emit, "pause")
 	var y := top + 100 + extra * 0.22
@@ -180,15 +171,15 @@ func _hud() -> void:
 	refs.enemy_hp = _label("", Rect2(392, y + 44, 211, 50), 26)
 	if expanded:
 		var line := (y + 116 - 405) * 0.5
-		_surface("@track", Rect2(211, line - 8, 298, 16), 7)
+		_surface("@track", Rect2(47, line - 8, 626, 16), 7)
 		for i in snapshot.stage_count:
-			var x: float = 206 + 256.0 * i / maxf(1, snapshot.stage_count - 1)
-			var key := "warden" if i == snapshot.stage_count - 1 else "charge"
-			var gem := _icon(key, Rect2(x, line - 26, 52, 52))
-			if i + 1 > stage:
-				gem.modulate = Color(0.52, 0.52, 0.76)
-			if i + 1 < stage:
-				_icon("@tick", Rect2(x, line - 23, 46, 46))
+			var x: float = 57 + 607.0 * i / maxf(1, snapshot.stage_count - 1)
+			var boss_room: bool = i + 1 in [12,24]
+			var size_px := 42 if boss_room else (31 if i+1 == stage else 20)
+			var key := ("sentinel" if i==11 else "warden") if boss_room else ("@tick" if i+1 < stage else "charge")
+			var gem := _icon(key, Rect2(x-size_px*0.5,line-size_px*0.5,size_px,size_px))
+			if i + 1 > stage: gem.modulate = Color(0.49,0.48,0.73)
+			if i + 1 == stage: gem.modulate = Art.GOLD
 	y = 362 + extra * 0.19
 	refs.level = _label("", Rect2(15, y, 112, 55), 32, Art.GOLD)
 	refs.exp = _meter(Rect2(130, y + 7, 558, 42), "jade")
@@ -198,20 +189,23 @@ func _hud() -> void:
 	y += pad
 	_icon("rack", Rect2(22, y, 676, 164))
 	refs.flare = _icon("glow", Rect2(40, y + 8, 144, 144))
-	_icon("echo", Rect2(58, y + 24, 111, 111))
+	_icon(snapshot.weapon_art, Rect2(58, y + 24, 111, 111))
 	refs.blade = _label("검기", Rect2(167, y + 15, 207, 55), 32, Art.CYAN)
 	refs.charges = []
-	for i in snapshot.charge_max:
+	if snapshot.weapon != "sword":
+		refs.armor = _label("", Rect2(154,y+74,244,52),26,SOFT)
+	for i in (snapshot.charge_max if snapshot.weapon == "sword" else 0):
 		refs.charges.append(_icon("charge", Rect2(178 + i * 64, y + 74, 57, 57)))
 	refs.skills = []
 	for i in 2:
 		var x := 429 + i * 133
 		var socket := _icon("socket", Rect2(x, y + 10, 100, 100))
 		var img := _icon("dormant", Rect2(x + 10, y + 20, 80, 80))
-		var caption := _label("", Rect2(x - 16, y + 105, 132, 40), 24, SOFT)
+		var caption := _label("", Rect2(x - 16, y + 105, 132, 40), 27, SOFT)
 		refs.skills.append({"frame": socket, "image": img, "caption": caption})
 	if expanded:
-		refs.hint = _label("", Rect2(10, (y + 165 + half) / 2 - 34, 700, 52), 27, SOFT)
+		refs.hint = _label("", Rect2(22, (y + 165 + half) / 2 - 44, 676, 80), 27, SOFT)
+		refs.hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	refresh(snapshot)
 
 func refresh(data: Dictionary) -> void:
@@ -224,13 +218,13 @@ func refresh(data: Dictionary) -> void:
 	refs.timer.text = _clock(data.elapsed_seconds)
 	refs.pause.disabled = data.state != Run.RunState.FIGHTING
 	refs.life.value = data.player_hp / data.player_max_hp
-	refs.hp.text = "%d / %d" % [ceili(data.player_hp), data.player_max_hp]
+	refs.hp.text = "%d / %d" % [ceili(data.player_hp), ceili(data.player_max_hp)]
 	var pair: bool = data.rivals.size() > 1
 	refs.partner.visible = pair
 	refs.enemy_icon.position = refs.enemy_origin + (Vector2(-4, -5) if pair else Vector2.ZERO)
 	refs.enemy_icon.size = Vector2.ONE * (67 if pair else 90)
 	if pair:
-		refs.partner.texture = Art.sprite(Art.face_id(data.rivals[1].weapon))
+		refs.partner.texture = Art.sprite(data.rivals[1].face)
 	var total := 0.0
 	var capacity := 0.0
 	for rival in data.rivals:
@@ -239,79 +233,111 @@ func refresh(data: Dictionary) -> void:
 	if data.rivals.is_empty():
 		refs.enemy.text = "구간 돌파"
 	elif pair:
-		refs.enemy.text = "창병과 궁수"
+		refs.enemy.text = "%s  ·  %d" % [data.stage_title,data.rivals.size()]
 	else:
-		refs.enemy.text = "수호자" if data.boss else data.rivals[0].name
+		refs.enemy.text = data.rivals[0].name
 	if data.rivals.is_empty():
 		refs.enemy_icon.texture = _tex("@tick")
 	else:
-		refs.enemy_icon.texture = Art.sprite(Art.face_id(data.rivals[0].weapon))
+		refs.enemy_icon.texture = Art.sprite(data.rivals[0].face)
 	refs.enemy_life.value = total / maxf(capacity, 1)
-	refs.enemy_hp.text = "%d / %d" % [ceili(total), capacity] if not pair else "%d  +  %d" % [ceili(data.rivals[0].hp), ceili(data.rivals[1].hp)]
+	refs.enemy_hp.text = "%d / %d" % [ceili(total), ceili(capacity)]
 	if data.rivals.is_empty():
 		refs.enemy_hp.text = "완주" if stage == data.stage_count else "다음 방으로"
 	refs.level.text = "Lv. %d" % data.level
 	refs.exp.value = float(data.xp) / data.xp_next
 	refs.xp.text = "EXP   %d / %d" % [data.xp, data.xp_next]
-	refs.blade.text = "검기 발동" if data.pulse > 0 else "검기 충전"
+	refs.blade.text = "특수 발동" if data.pulse > 0 else data.weapon_name
+	if refs.has("armor"):
+		refs.armor.text = "보호막  %d" % ceili(data.shield) if data.shield>0 else "스킬  %d" % data.skills.size()
 	refs.flare.modulate = Color(Art.CYAN, 0.14 + 0.14 * data.charge + data.pulse)
 	for i in refs.charges.size():
 		refs.charges[i].modulate = Color.WHITE if data.pulse > 0 or i < data.charge else Color("#6b7290")
 	for i in refs.skills.size():
 		var cell: Dictionary = refs.skills[i]
 		if i < data.icons.size():
-			var id: String = data.icons[i]
-			cell.frame.modulate = ACCENT[id]
-			cell.image.texture = _tex(SKILL_ART[id])
-			cell.caption.text = data.skills[i]
-			cell.caption.add_theme_color_override("font_color", ACCENT[id])
+			var entry := Deck.card(data.icons[data.icons.size()-mini(2,data.icons.size())+i])
+			cell.frame.modulate = ACCENT[entry.rank]
+			cell.image.texture = _tex(entry.icon)
+			cell.caption.text = entry.name
+			cell.caption.add_theme_color_override("font_color", ACCENT[entry.rank])
 		else:
 			cell.caption.text = "Lv. %d" % (i + 2)
 	if refs.has("hint"):
-		refs.hint.text = "벽에 세 번 튕기면 검기가 나갑니다"
-		if data.icons.has("salvo"):
-			refs.hint.text = "검기가 나갈 때 쇠뇌가 세 발 더 쏩니다"
-		elif data.icons.has("echo"):
-			refs.hint.text = "쌍검으로 적을 베면 검기가 한 칸 찹니다"
-		elif data.icons.has("turret"):
-			refs.hint.text = "벽에 튕긴 자리에서 쇠뇌가 두 발을 쏩니다"
-		elif data.icons.has("twin"):
-			refs.hint.text = "양쪽 검으로 화살을 튕겨낼 수 있습니다"
+		refs.hint.text = data.hint
 
 func _pick() -> void:
+	var event: bool = options[0].has("event")
 	_icon("wing", Rect2(42, -494, 636, 150))
-	_label("스킬 선택", Rect2(160, -478, 400, 94), 53, Art.GOLD)
-	_label("이번 챕터에 적용할 스킬을 선택하세요", Rect2(0, -346, 720, 56), 28, SOFT)
+	_label(options[0].event if event else "스킬 선택", Rect2(120,-478,480,94),42 if event else 53,Art.GOLD)
+	if event: _icon(options[0].art,Rect2(278,-350,164,164))
+	_label(options[0].quote if event else "이번 챕터에 적용할 스킬을 선택하세요", Rect2(8,-177 if event else -346,704,60),27,SOFT)
 	for i in options.size():
 		var skill: Dictionary = options[i]
-		var row := _action(skill.name, Rect2(35, -268 + i * 228, 650, 205), host.skill_selected.emit.bind(i), "choice")
-		var tint: Color = ACCENT[skill.id]
-		_icon("skill_aura", Rect2(16, 20, 166, 166), row).modulate = tint
-		_icon(SKILL_ART[skill.id], Rect2(37, 40, 124, 124), row)
-		_label(skill.name, Rect2(198, 13, 275, 63), 38, Color.WHITE, row, HORIZONTAL_ALIGNMENT_LEFT)
-		_label(TYPE[skill.id], Rect2(457, 18, 150, 57), 26, tint, row, HORIZONTAL_ALIGNMENT_RIGHT)
-		var detail := _label(skill.description, Rect2(198, 87, 427, 97), 27, Color("#edf1ff"), row, HORIZONTAL_ALIGNMENT_LEFT)
+		var top := (-75 if event else -268) + i * 228
+		var row := _action(skill.name, Rect2(35,top,650,205),host.skill_selected.emit.bind(i),"choice")
+		var tint: Color = ACCENT[skill.rank]
+		_icon("skill_aura", Rect2(16,20,166,166),row).modulate = tint
+		_icon(skill.icon,Rect2(37,40,124,124),row)
+		_label(skill.name,Rect2(198,13,351,63),37,Color.WHITE,row,HORIZONTAL_ALIGNMENT_LEFT)
+		_label(skill.tag,Rect2(502,18,105,57),26,tint,row,HORIZONTAL_ALIGNMENT_RIGHT)
+		var detail := _label(skill.description,Rect2(198,76,427,109),27,Color("#edf1ff"),row,HORIZONTAL_ALIGNMENT_LEFT)
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.modulate.a = 0
 		row.position.x -= 27
+		row.disabled = true
 		var tween := row.create_tween().set_parallel(true)
-		tween.tween_property(row, "position:x", 35.0, 0.18).set_delay(0.04 * i).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween.tween_property(row, "modulate:a", 1.0, 0.12).set_delay(0.04 * i)
+		tween.tween_property(row, "position:x",35.0,0.18).set_delay(0.04*i).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_property(row,"modulate:a",1,0.12).set_delay(0.04*i)
+		tween.chain().tween_callback(row.set.bind("disabled",false))
 
 func _pause() -> void:
-	var confirm := mode == "abandon"
-	_surface("@panel", Rect2(45, -315, 630, 620))
-	_icon("banner", Rect2(145, -357, 430, 94))
-	_label("도전 종료" if confirm else "일시정지", Rect2(145, -350, 430, 69), 39, Art.GOLD)
-	if confirm:
-		_icon("knight", Rect2(292, -240, 136, 136))
-	else:
-		_action("전투 효과음   " + ("켬" if Sound.enabled else "끔"),
-			Rect2(169, -229, 382, 103), _toggle_sound, "key_sky")
-	_label("현재 전투를 끝내고 결과를 볼까요?" if confirm else "클리어한 구간의 보상은 유지됩니다.", Rect2(62, -94, 596, 70), 29)
-	_action("계속하기", Rect2(106, -3, 508, 111), host.resume_requested.emit, "key_sun")
-	_action("포기하고 결과 보기" if confirm else "챕터 포기", Rect2(106, 135, 508, 111),
-		host.abandon_requested.emit if confirm else host.show_abandon_confirm, "key_coral" if confirm else "key_slate")
+	if mode == "abandon":
+		_surface("@panel", Rect2(45,-315,630,620))
+		_icon("banner", Rect2(145,-357,430,94))
+		_label("도전 종료", Rect2(145,-350,430,69),39,Art.GOLD)
+		_icon("knight", Rect2(292,-240,136,136))
+		_label("현재 전투를 끝내고 결과를 볼까요?",Rect2(62,-94,596,70),29)
+		_action("계속하기",Rect2(106,-3,508,111),host.resume_requested.emit,"key_sun")
+		_action("포기하고 결과 보기",Rect2(106,135,508,111),host.abandon_requested.emit,"key_coral")
+		return
+	_surface("@panel",Rect2(24,-492,672,974))
+	_icon("banner",Rect2(145,-533,430,94))
+	_label("일시정지",Rect2(145,-527,430,69),39,Art.GOLD)
+	_action("전투 효과음   " + ("켬" if Sound.enabled else "끔"),Rect2(164,-416,392,96),_toggle_sound,"key_sky")
+	var ids: Array = snapshot.get("icons",[])
+	_label("이번 도전의 스킬  %d" % ids.size(),Rect2(58,-311,604,55),31)
+	refs.inspect = []
+	for j in ids.size():
+		var item := Deck.card(ids[j])
+		var count := mini(7,ids.size()-floori(j/7.0)*7)
+		var x := 360 - count*44 + (j%7)*88
+		var tile := _action(item.name,Rect2(x,-244+90*floori(j/7.0),88,88),_describe.bind(j),"socket")
+		tile.get_child(0).modulate = ACCENT[item.rank]
+		_icon(item.icon,Rect2(11,11,66,66),tile)
+		refs.inspect.append(tile)
+	if ids.is_empty():
+		_icon(snapshot.get("weapon_art","sword"),Rect2(258,-255,204,180))
+	_surface("@pill",Rect2(54,-43,612,189),24)
+	refs.title = _label("",Rect2(70,-35,580,54),32,Art.GOLD)
+	refs.detail = _label("",Rect2(76,19,568,115),27,SOFT)
+	refs.detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_describe(ids.size()-1)
+	_label("돌파한 구간의 보상은 유지됩니다",Rect2(62,158,596,55),27,SOFT)
+	_action("계속하기",Rect2(106,221,508,105),host.resume_requested.emit,"key_sun")
+	_action("챕터 포기",Rect2(106,343,508,96),host.show_abandon_confirm,"key_slate")
+
+func _describe(index: int) -> void:
+	if index < 0:
+		refs.title.text = snapshot.get("weapon_name","")
+		refs.detail.text = snapshot.get("weapon_detail","")
+		return
+	var entry := Deck.card(snapshot.icons[index])
+	refs.title.text = entry.name + "   ·   " + entry.tag
+	refs.title.add_theme_color_override("font_color",ACCENT[entry.rank])
+	refs.detail.text = entry.description
+	for i in refs.inspect.size():
+		refs.inspect[i].modulate = Color.WHITE if i == index else Color("#a1adc6")
 
 func _toggle_sound() -> void:
 	Sound.enabled = not Sound.enabled
@@ -329,10 +355,14 @@ func _result() -> void:
 	_surface("@panel", Rect2(42, -118, 636, 400))
 	_label("초록의 회랑", Rect2(66, -102, 588, 68), 40, color)
 	_label("구간 돌파   %d / %d       전투 시간   %s" % [best, room_count, _clock(snapshot.elapsed_seconds)], Rect2(54, -34, 612, 55), 27)
-	var caption := "   ·   ".join(snapshot.get("skills", []))
+	var picked: Array = snapshot.get("skills",[])
+	var caption := "  ·  ".join(picked.slice(-3))
+	if picked.size() > 3: caption += "  외 %d개" % (picked.size()-3)
+	if ui_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,27).x > 596:
+		caption = "  ·  ".join(picked.slice(-2)) + "  외 %d개" % (picked.size()-2)
 	if caption:
 		_label(caption, Rect2(54, 17, 612, 48), 27, Art.CYAN)
-	_label("통과 구간 보상" if best else "첫 구간 돌파 후 보상을 받을 수 있어요", Rect2(54, 82, 612, 47), 27, SOFT)
+	_label("통과 구간 보상" if snapshot.get("checkpoints",0) else "첫 관문을 돌파하면 보상을 받을 수 있어요", Rect2(54, 82, 612, 47), 27, SOFT)
 	for i in 3:
 		var x := 79 + i * 191
 		var amount: int = snapshot.get(["gold", "gems", "parts"][i], 0)

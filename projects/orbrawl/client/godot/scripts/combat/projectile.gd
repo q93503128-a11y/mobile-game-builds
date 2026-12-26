@@ -18,6 +18,12 @@ var active: bool = true
 var parryable := false
 var previous_position: Vector2
 var head: Texture2D
+var kind := ""
+var bounces := 0
+var pierced := {}
+var volley_id := 0
+var grown := false
+var origin: Vector2
 
 func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: float, hit_damage: float, color: Color, force: float = 60.0) -> void:
 	arena = arena_node
@@ -26,6 +32,15 @@ func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: fl
 	target_team = "enemy" if friendly else "player"
 	head = (BOLT if friendly else BLAST) if radius > 10 else (QUARREL if friendly else ARROW)
 	parryable = source.weapon_id == "bow" and not friendly
+	origin = position
+	match kind:
+		"seed": head = Art.sprite("seed")
+		"bird": head = Art.sprite("courier")
+		"petal": head = Art.sprite("petal")
+		"tip": head = Art.sprite("fin")
+		"ink": head = Art.sprite("echo")
+		"bank": head = source.weapon_rig.texture
+		"arrow","feather","side": head = ARROW
 	velocity = direction.normalized() * speed
 	damage = hit_damage
 	tint = color
@@ -41,7 +56,10 @@ func _physics_process(delta: float) -> void:
 	previous_position = global_position
 	global_position += velocity * delta
 	ttl -= delta
-	if ttl <= 0.0 or (arena and arena.has_method("outside_playfield") and arena.call("outside_playfield", global_position)):
+	if target_team == "enemy" and arena.arts.interact(self):
+		queue_free()
+		return
+	if ttl <= 0.0:
 		queue_free()
 		return
 	if not arena or not arena.has_method("get_active_orbs"):
@@ -49,6 +67,7 @@ func _physics_process(delta: float) -> void:
 	if parryable and arena.player.weapon_rig.can_parry(global_position, radius):
 		parryable = false
 		target_team = "enemy"
+		kind = "parry"
 		owner_orb = arena.player
 		velocity = -velocity
 		ttl = 2.2
@@ -57,12 +76,21 @@ func _physics_process(delta: float) -> void:
 		arena.audio.play("parry")
 		queue_redraw()
 		return
-	for orb: Node2D in arena.call("get_active_orbs"):
-		if not is_instance_valid(orb) or not orb.get("is_active") or str(orb.get("team")) != target_team:
+	for orb: Node2D in arena.get_active_orbs():
+		if kind == "bird" or orb.team != target_team or pierced.has(orb.get_instance_id()):
 			continue
-		if _segment_distance(orb.global_position, previous_position, global_position) <= float(orb.get("radius")) + radius:
+		if _segment_distance(orb.position, previous_position, position) <= float(orb.radius) + radius:
+			pierced[orb.get_instance_id()] = true
+			if target_team == "enemy":
+				if arena.arts.projectile_hit(self, orb):
+					continue
+			else:
+				orb.take_weapon_hit(damage, owner_orb if is_instance_valid(owner_orb) else null, velocity.normalized() * knockback, tint)
 			active = false
-			orb.take_weapon_hit(damage, owner_orb if is_instance_valid(owner_orb) else null, velocity.normalized() * knockback, tint)
+			queue_free()
+			return
+	if not arena.bounds.has_point(position):
+		if target_team != "enemy" or not arena.arts.projectile_wall(self):
 			queue_free()
 			return
 	queue_redraw()
@@ -74,7 +102,7 @@ func _draw() -> void:
 	var tip := radius - length
 	draw_texture_rect(Art.WAKE, Rect2(tip - length, -height * 0.45, length * 1.6, height * 0.9), false, Color(tint, 0.82))
 	draw_texture_rect(Art.GLOW, Rect2(-height, -height, height * 2, height * 2), false, Color(tint, 0.66))
-	draw_texture_rect(head, Rect2(tip, -height * 0.5, length, height), false, tint if head == ARROW else Color.WHITE)
+	draw_texture_rect(head, Rect2(tip, -height * 0.5, length, height), false, tint if head == ARROW or kind == "bank" else Color.WHITE)
 
 func _segment_distance(point: Vector2, start: Vector2, finish: Vector2) -> float:
 	var segment := finish - start

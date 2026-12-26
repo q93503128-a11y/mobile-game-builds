@@ -11,7 +11,8 @@ var boss_flags: Array[bool] = []
 var skill_choice_sizes: Array[int] = []
 var skill_stages: Array[int] = []
 var skill_order: Array[String] = ["twin", "echo"]
-var combat_pick := true
+var combat_pick := false
+var visits: Array[int] = []
 var battle_capture_started: bool = false
 var finished: bool = false
 var probe_count: int = 0
@@ -22,7 +23,10 @@ func _initialize() -> void:
 func _run() -> void:
 	if OS.get_cmdline_user_args().has("--turret"):
 		skill_order = ["turret", "salvo"]
-	Engine.time_scale = 2.0
+	if FileAccess.file_exists("user://orbrawl_profile.cfg"):
+		push_error("Use an empty isolated APPDATA directory")
+		quit(2)
+		return
 	root.size = Vector2i(450, 800)
 	main_scene = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(main_scene)
@@ -34,14 +38,14 @@ func _run() -> void:
 	run.skill_choices_available.connect(_on_skill_choices)
 	run.run_finished.connect(_on_run_finished)
 	var timeout := Timer.new()
-	timeout.wait_time = 300.0
+	timeout.wait_time = 1200.0
 	timeout.one_shot = true
 	timeout.process_mode = Node.PROCESS_MODE_ALWAYS
 	root.add_child(timeout)
 	timeout.timeout.connect(_on_timeout)
 	timeout.start()
 	var probe := Timer.new()
-	probe.wait_time = 2.0
+	probe.wait_time = 15.0
 	probe.one_shot = false
 	probe.process_mode = Node.PROCESS_MODE_ALWAYS
 	root.add_child(probe)
@@ -67,27 +71,25 @@ func _on_hud_updated(snapshot: Dictionary) -> void:
 		call_deferred("_capture_battle")
 
 func _on_skill_choices(options: Array) -> void:
-	skill_choice_sizes.append(options.size())
-	skill_stages.append(run.current_stage)
-	combat_pick = combat_pick and arena.enemy_count() > 0
-	print("QA_SKILL_PICK index=%d choices=%d" % [skill_choice_sizes.size(), options.size()])
+	if run.state == run.RunState.EVENT:
+		visits.append(run.current_stage)
+		assert(options.size()==2 and paused)
+	else:
+		skill_choice_sizes.append(options.size())
+		skill_stages.append(run.current_stage)
+		combat_pick = combat_pick or arena.enemy_count() > 0
 	call_deferred("_capture_skill_and_choose")
 
 func _capture_skill_and_choose() -> void:
 	await create_timer(0.35, true).timeout
-	_save_capture("skill-choice-450x800.png")
-	_choose_path()
-
-func _choose_path() -> void:
-	if is_instance_valid(run) and int(run.get("state")) == 2:
-		var index := skill_stages.size() - 1
-		if index < skill_order.size():
+	if run.state == run.RunState.SKILL_PICK:
+		_save_capture("skill-choice-450x800.png")
+		for id in skill_order:
 			for i in run.choices.size():
-				if run.choices[i].id == skill_order[index]:
-					run.call("choose_skill", i)
+				if run.choices[i].id == id:
+					run.choose_skill(i)
 					return
-		push_error("Unexpected combat skill choices")
-		quit(2)
+	run.choose_skill(0)
 
 func _capture_battle() -> void:
 	await create_timer(0.35, true).timeout
@@ -104,11 +106,14 @@ func _on_run_finished(result: Dictionary) -> void:
 func _capture_result(result: Dictionary) -> void:
 	await create_timer(0.35, true).timeout
 	var error := _save_capture("result-450x800.png")
-	var stages_ok := seen_stages == [1, 2, 3]
-	var same_player := player_ids.size() == 3 and player_ids[0] == player_ids[1] and player_ids[1] == player_ids[2]
-	var encounters_ok := enemy_counts == [1, 2, 1] and boss_flags == [false, false, true]
-	var skills_ok := combat_pick and skill_stages == [2, 3] and skill_choice_sizes == [3, 3]
-	skills_ok = skills_ok and run.get("selected_skills") == skill_order and run.get("run_xp") == 16
+	var stages_ok := seen_stages == range(1,25)
+	var same_player := player_ids.size()==24 and player_ids.count(player_ids[0])==24
+	var encounters_ok := enemy_counts == [1,2,1,1,2,1,1,2,2,2,2,2,2,2,1,3,2,1,2,2,2,3,2,1]
+	encounters_ok = encounters_ok and boss_flags.count(true)==2 and boss_flags[11] and boss_flags[23]
+	var skills_ok := combat_pick and skill_choice_sizes.size()==12 and skill_choice_sizes.count(3)==12
+	skills_ok = skills_ok and visits==[3,6,10,12,15,21] and run.run_level==13
+	for id in skill_order:
+		skills_ok = skills_ok and id in run.selected_skills
 	print("QA_PATH skills=%s stages=%s live=%s xp=%s" % [run.get("selected_skills"), skill_stages, combat_pick, run.get("run_xp")])
 	var passed := bool(result.get("victory", false)) and stages_ok and same_player and encounters_ok and skills_ok and error == OK
 	print("QA_SUMMARY pass=%s stages=%s same_player=%s encounters=%s skill_choices=%s capture=%s" % [passed, seen_stages, same_player, encounters_ok, skill_choice_sizes, _qa_path("result-450x800.png")])
@@ -122,13 +127,14 @@ func _on_probe() -> void:
 	var player: Node2D = arena.get("player") as Node2D
 	var enemy: Node2D = arena.enemies[0] as Node2D if not arena.enemies.is_empty() else null
 	var rig: Node = player.get_node_or_null("WeaponRig") if is_instance_valid(player) else null
-	print("QA_HEARTBEAT tick=%d game=%.1f state=%s stage=%d hp=%.1f enemies=%d enemy_hp=%.1f xp=%d p=%s pv=%s rig_active=%s rig_time=%.1f e=%s ev=%s" % [probe_count * 2, float(snapshot.get("elapsed_seconds", 0.0)), str(run.get("state")), int(snapshot.get("stage_index", 0)), float(snapshot.get("player_hp", 0.0)), int(snapshot.get("enemy_count", 0)), float(snapshot.get("enemy_hp", 0.0)), int(snapshot.get("xp", 0)), player.global_position if is_instance_valid(player) else Vector2.ZERO, player.linear_velocity if is_instance_valid(player) else Vector2.ZERO, rig.is_physics_processing() if is_instance_valid(rig) else false, float(rig.get("elapsed")) if is_instance_valid(rig) else -1.0, enemy.global_position if is_instance_valid(enemy) else Vector2.ZERO, enemy.linear_velocity if is_instance_valid(enemy) else Vector2.ZERO])
+	print("QA_HEARTBEAT tick=%d game=%.1f state=%s stage=%d hp=%.1f enemies=%d enemy_hp=%.1f xp=%d p=%s pv=%s rig_active=%s rig_time=%.1f e=%s ev=%s" % [probe_count * 15, float(snapshot.get("elapsed_seconds", 0.0)), str(run.get("state")), int(snapshot.get("stage_index", 0)), float(snapshot.get("player_hp", 0.0)), int(snapshot.get("enemy_count", 0)), float(snapshot.get("enemy_hp", 0.0)), int(snapshot.get("xp", 0)), player.global_position if is_instance_valid(player) else Vector2.ZERO, player.linear_velocity if is_instance_valid(player) else Vector2.ZERO, rig.is_physics_processing() if is_instance_valid(rig) else false, float(rig.get("elapsed")) if is_instance_valid(rig) else -1.0, enemy.global_position if is_instance_valid(enemy) else Vector2.ZERO, enemy.linear_velocity if is_instance_valid(enemy) else Vector2.ZERO])
 	if probe_count % 5 == 0:
 		_save_capture("progress-450x800.png")
 
 func _save_capture(file_name: String) -> int:
 	if DisplayServer.get_name() == "headless":
 		return ERR_UNAVAILABLE
+	RenderingServer.force_draw(false)
 	var texture: ViewportTexture = root.get_texture()
 	if texture == null:
 		return ERR_UNAVAILABLE

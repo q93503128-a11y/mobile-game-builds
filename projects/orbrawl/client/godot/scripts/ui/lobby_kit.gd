@@ -130,7 +130,8 @@ func _rebuild() -> void:
 	var factor := minf(safe.size.x / 720.0, safe.size.y / 1180.0)
 	height = floorf(safe.size.y / factor)
 	# Overlap decoding with layout and the other images on this page.
-	_collect_art = true
+	# The headless renderer has no thread-safe GPU texture upload queue.
+	_collect_art = DisplayServer.get_name() != "headless"
 	if section_id != "dialog":
 		_art(self, "sky", 0, 0, size.x, size.y).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	page = _area(self, safe.get_center().x - 360 * factor, safe.position.y, 720, height)

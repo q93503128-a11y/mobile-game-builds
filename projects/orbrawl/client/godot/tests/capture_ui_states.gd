@@ -7,6 +7,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	if FileAccess.file_exists("user://orbrawl_profile.cfg"):
+		push_error("Use an empty isolated APPDATA directory")
+		quit(2)
+		return
 	root.size = Vector2i(320, 700)
 	main_node = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(main_node)
@@ -70,12 +74,13 @@ func _run() -> void:
 	var toast: Label = ui.get("toast_label") as Label
 	if toast:
 		toast.visible = false
-	var choices: Array = load("res://scripts/chapter_data.gd").skill_choices()
+	var deck := preload("res://scripts/combat/arts_deck.gd")
+	var choices: Array = deck.deal(deck.pools("sword",[],["dawn"],false),false,[])
 	ui.call("show_skill_choices", choices)
 	await process_frame
 	await process_frame
 	var skill_capture := _save_capture("skill-choice-320x700.png")
-	var demo_victory := {"victory": true, "stage_index": 3, "best_stage": 3, "elapsed_seconds": 181, "gold": 510, "gems": 15, "parts": 8, "reward_text": "구간 보상 금화 510 · 완주 보상 금화 400 · 수정 20", "skills": ["공격력 강화", "바람의 숨결"]}
+	var demo_victory := {"victory": true, "stage_index": 24, "best_stage": 24, "stage_count": 24, "checkpoints": 3, "elapsed_seconds": 181, "gold": 510, "gems": 15, "parts": 8, "reward_text": "구간 보상 금화 510 · 완주 보상 금화 400 · 수정 20", "skills": ["공격력 강화", "바람의 숨결"]}
 	ui.call("show_result", demo_victory, profile, chapter)
 	await process_frame
 	await process_frame

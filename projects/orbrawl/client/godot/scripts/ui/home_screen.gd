@@ -19,7 +19,7 @@ func _build_content() -> void:
 	_text(selector, "초록의 회랑", 36, 44, 432, 74, 57, WHITE, HORIZONTAL_ALIGNMENT_CENTER, 10)
 	var stage := _next_stage()
 	var title := str(chapter[stage - 1].title) if not chapter.is_empty() else ""
-	var progress := "1-%d   %s" % [stage, title]
+	var progress := "1-%d   %s" % [chapter[stage - 1].room, title]
 	_plate(selector, "pill", 77, 120, 350, 50, 24)
 	_text(selector, progress, 83, 121, 303, 45, 29, GOLD)
 	_art(selector, "arrow", 381, 126, 29, 36).flip_h = true
@@ -51,7 +51,7 @@ func _build_content() -> void:
 	if profile.chapter_cleared:
 		guide = "첫 완주 보상을 수령하세요" if profile.chapter_reward_pending else "제1장 완주   ·   다시 도전하기"
 	if pending_stage > 0:
-		guide = "1-%d 보상을 수령하세요" % pending_stage
+		guide = "1-%d 보상을 수령하세요" % chapter[pending_stage - 1].room
 	refs.status_message = _text(refs.status_strip, guide, 218, 6, 455, 50, 28, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 
 func _journey() -> void:
@@ -73,10 +73,10 @@ func _journey() -> void:
 		# adjacent targets, including the former gaps between chests.
 		var left := roundf(panel.size.x * i / total)
 		var right := roundf(panel.size.x * (i + 1) / total)
-		var b := _hit(panel, left, 0, right - left, 168, reward_requested.emit, "여정 보상 1-%d" % (i + 1))
+		var b := _hit(panel, left, 0, right - left, 168, reward_requested.emit, "여정 보상 1-%d" % chapter[i].room)
 		var chest := _area(b, center - left - 62, 55, 124, 102)
 		var icon := _icon(chest, ["reward_chest_blue", "reward_chest_purple", "reward_chest_gold"][mini(i, 2)], 25, 0, 74, 61)
-		var label := _text(chest, "1-%d" % (i + 1), 0, 61, 124, 38, 27)
+		var label := _text(chest, "1-%d" % chapter[i].room, 0, 61, 124, 38, 27)
 		refs.reward_icons.append(icon)
 		refs.reward_buttons.append(b)
 		refs.reward_labels.append(label)
@@ -104,7 +104,7 @@ func _stage_loot(stage: int, pending: int, top: float) -> void:
 	var target := pending if pending > 0 else stage
 	var claimed: bool = not first_clear and profile.has_claimed_stage_reward(target)
 	var rewards: Dictionary = chapter[target - 1].reward
-	var caption := "1-%d 보상" % target
+	var caption := "1-%d 보상" % chapter[target-1].room
 	if first_clear:
 		caption = "첫 완주 보상"
 		rewards = {"gold": ProfileStore.CHAPTER_REWARD_GOLD, "gems": ProfileStore.CHAPTER_REWARD_GEMS}

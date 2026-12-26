@@ -1,6 +1,7 @@
 extends Node2D
 
 const Art := preload("res://scripts/combat/duel_art.gd")
+const CUT := preload("res://assets/combat/cut.svg")
 const IMPACT := preload("res://assets/combat/impact.svg")
 const SPARK := preload("res://assets/combat/spark.svg")
 const LIMIT := Art.EDGE / 2
@@ -20,8 +21,13 @@ func clear() -> void:
 	queue_redraw()
 
 func burst(at: Vector2, tint: Color, power: float, angle := 0.0) -> void:
+	if effects.size() >= 52:
+		return
 	effects.append({"at": at, "time": 0.0, "life": 0.19 + power * 0.055,
 		"power": power, "tint": tint, "angle": angle})
+
+func word(label: String, at: Vector2, color := Art.CYAN) -> void:
+	_caption(label, at, -1, 0, color, false)
 
 func parry(at: Vector2) -> void:
 	burst(at, Art.CYAN, 1.25, -0.67)
@@ -108,6 +114,9 @@ func _particles(fx: Dictionary) -> void:
 	var color: Color = fx.tint
 	var angle: float = fx.angle
 	draw_set_transform(fx.at, angle)
+	if power >= 0.85:
+		var cut := (68 + 88 * sqrt(t)) * power
+		draw_texture_rect(CUT, Rect2(-cut * 0.55, -cut * 0.30, cut, cut * 0.60), false, Color(color.lerp(Color.WHITE, 0.36), pow(1 - t, 2)))
 	var r := 65 * power * (1 - t)
 	draw_texture_rect(Art.GLOW, Rect2(-r, -r, 2 * r, 2 * r), false, Color(color, 0.83))
 	if power > 1.5:
