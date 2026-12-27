@@ -20,11 +20,17 @@ static func typeface() -> FontVariation:
 
 # CanvasItem draw commands keep only a RID. Keep each shared sprite alive until
 # the renderer has consumed the draw list, including room-only effects.
+const FACES := ["knight","duelist","ranger","lancer","sentinel","warden"]
 static var sprites := {}
 
 static func sprite(id: String) -> Texture2D:
 	if not sprites.has(id):
-		sprites[id] = load(ROOT + id + ".svg")
+		if id in FACES:
+			sprites[id] = load(ROOT + "portraits/" + id + ".png")
+		elif id.get_slice("/",0) in ["abilities","burst","events","weapons"]:
+			sprites[id] = load(ROOT + id + ".png")
+		else:
+			sprites[id] = load(ROOT + id + ".svg")
 	return sprites[id]
 
 static func face_id(weapon: String) -> String:

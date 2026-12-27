@@ -1,5 +1,7 @@
 # ORBRAWL — Combat & Stages
 
+> [타격과 도전 기록](COMBAT_POLISH.md)에 현재의 첫 방 반격 조건, 깃 조준, 일제 사격 발사 순서와 보상에 영향을 주지 않는 연타 표시를 정리했다.
+
 > Godot의 현재 동작은 [초록의 회랑 통합 검수](CORRIDOR_V3.md)를 따른다. 아래 V0·HTML 수치와 제안은 과거 실험에 한정한다.
 
 > Design Bible의 전투 세부 문서. 미검증 숫자는 최종 게임 규칙이 아니다.

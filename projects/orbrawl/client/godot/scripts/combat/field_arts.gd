@@ -192,6 +192,7 @@ func defend(amount: float, impulse: Vector2) -> float:
 	if shield <= 0:
 		gild = has("gilt")
 		arena.audio.play("guard",1.25)
+		arena.fx.flash("guard",hero.position,165)
 		if has("glass") or (not broken and (has("frost") or live("cracked"))):
 			fan(hero.position,direction,7 if has("glass") else 4,0.18)
 		if not has("glass") and (has("china") or has("mend") or has("gather")) and crosses == -1:
@@ -201,7 +202,7 @@ func defend(amount: float, impulse: Vector2) -> float:
 			flags.thread_used = true
 			fan(hero.position,direction.orthogonal(),3,0.18)
 		broken = true
-		arena.fx.word("파쇄",hero.position,Art.CYAN)
+		arena.fx.word("방패 파괴",hero.position,Art.CYAN)
 	return amount - absorbed
 
 func revive() -> bool:
@@ -293,7 +294,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 				special_healed = true
 				connected()
 	if is_instance_valid(target) and target.is_active:
-		target.take_weapon_hit(damage,hero,impulse,hero.weapon_rig.weapon_tint())
+		target.take_weapon_hit(damage,hero,impulse,hero.weapon_rig.weapon_tint(), weapon if head or weapon != "hammer" else "grip")
 
 func sew(side: int,id: int,at: Vector2,repeat: bool) -> void:
 	var laps := 1 + int(has("stitch")) + int(live("repair"))
@@ -325,7 +326,7 @@ func rail(actor: Node2D,at: Vector2) -> void:
 		var id := actor.get_instance_id()
 		if delivery_wall == wall and not flags.pot:
 			flags.pot = true
-			arena.fx.word("금이 갔다!",at,Art.GOLD)
+			arena.fx.word("금이 갔다",at,Art.GOLD)
 			arena.audio.play("chime",0.66)
 		if float(fissures.get(id,0)) > clock: bell(at,"hammer")
 		fissures.erase(id)
@@ -383,8 +384,11 @@ func shoot(dir: Vector2,speed: float, sequence: int) -> void:
 	if weapon != "bow": return
 	var second: Node2D
 	if feather.is_finite():
-		var aim: Vector2 = hero.position + dir * hero.position.distance_to(hero.weapon_rig._nearest_opponent().position)
-		second = fire(feather,feather.direction_to(aim),"feather",0.145,speed * (1.19 if has("hall") else 1.0),10.0*special_width())
+		# A wall feather has a different launch point and flight time. Predict
+		# from that point, once. The arrow stays ballistic after launch.
+		var feather_speed := speed * (1.19 if has("hall") else 1.0)
+		var bearing: Vector2 = arena.volley.intercept(feather,feather_speed)
+		second = fire(feather,bearing,"feather",0.145,feather_speed,10.0*special_width())
 		feather = Vector2.INF
 		special()
 	elif has("branch"):
@@ -421,7 +425,7 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 		"ink":
 			if marked.erase(id): shot.damage *= 1.5
 			if seeds.has(id) and has("inkflower"): blossom(target,false)
-	if target.is_active: target.take_weapon_hit(shot.damage,hero,impulse,shot.tint)
+	if target.is_active: target.take_weapon_hit(shot.damage,hero,impulse,shot.tint,shot.kind)
 	return through
 
 func projectile_wall(shot: Node2D) -> bool:
@@ -515,12 +519,16 @@ func explode(at: Vector2, radius: float, factor: float, kind := "") -> void:
 	var hits := []
 	var danger := kind == "danger"
 	var tint := Color("#ff4755") if danger else (Art.GOLD if not kind.is_empty() else Color("#ff99cb"))
-	if kind.is_empty(): arena.audio.play("bloom")
+	if kind.is_empty():
+		arena.audio.play("bloom")
+		arena.fx.flash("bloom",at,radius*1.72)
+	elif not danger:
+		arena.fx.flash("crush",at,radius*1.55)
 	rings.append({"at":at,"radius":radius,"color":tint,"age":0.0})
 	for actor: Node2D in arena.get_opponents("enemy" if danger else "player"):
 		if actor.position.distance_to(at) <= radius + actor.radius and actor.is_active:
 			hits.append(actor.get_instance_id())
-			actor.take_weapon_hit(power()*factor if not danger else 12.0,hero,at.direction_to(actor.position)*50,tint)
+			actor.take_weapon_hit(power()*factor if not danger else 12.0,hero,at.direction_to(actor.position)*50,tint,"seed_burst" if kind.is_empty() else "bell")
 	if kind in ["hammer","vesper"]:
 		special()
 		if hits: connected()
@@ -576,7 +584,7 @@ func _physics_process(delta: float) -> void:
 			for enemy: Node2D in arena.get_opponents("player"):
 				if not enemy.get_instance_id() in wave.edge and absf(enemy.position.distance_to(wave.at)-r) < enemy.radius:
 					wave.edge.append(enemy.get_instance_id())
-					enemy.take_weapon_hit(power()*0.32,hero,Vector2.ZERO,Art.GOLD)
+					enemy.take_weapon_hit(power()*0.32,hero,Vector2.ZERO,Art.GOLD,"edge")
 		elif wave.age > 0.35: rings.erase(wave)
 	queue_redraw()
 
@@ -591,14 +599,14 @@ func _draw() -> void:
 	if shield > 0: paint("wave",hero.position,hero.radius*2.75,Art.CYAN)
 	if decoy.is_finite(): paint("knight",decoy,66,Color(0.6,0.8,1,0.57))
 	if feather.is_finite(): paint("gear/wind",feather,46)
-	if kite.is_finite(): paint("paper_kite",kite,65)
+	if kite.is_finite(): paint("events/kite",kite,65)
 	if live("lights"):
-		for at in flags.lights: paint("lantern",at,63)
+		for at in flags.lights: paint("events/lights",at,63)
 	if calyx.is_finite(): paint("petal",calyx,48)
 	if shard >= 0: paint("moon",Vector2.UP.rotated(shard*PI/2)*(arena.bounds.end-Vector2.ONE*23),46)
 	if delivery_wall >= 0 and not flags.pot:
-		paint("parcel",Vector2.UP.rotated(delivery_wall*PI/2)*(arena.bounds.end-Vector2.ONE*26),57)
-	if stitch: paint("gear/spool",stitch.at,40)
+		paint("events/pot",Vector2.UP.rotated(delivery_wall*PI/2)*(arena.bounds.end-Vector2.ONE*26),57)
+	if stitch: paint("events/repair",stitch.at,40)
 	for actor: Node2D in arena.enemies:
 		var id := actor.get_instance_id()
 		if seeds.has(id): paint("seed",actor.position+Vector2.UP*actor.radius,41)
@@ -614,7 +622,7 @@ func _draw() -> void:
 		paint("wave",wave.at,r*2,Color(wave.color,clampf(1.2-wave.age*2,0,1)))
 
 func hint() -> String:
-	if live("pot"): return "금이 갔어요  ·  조각달" if flags.pot else "달항아리  ·  적이 표시한 벽에 닿으면 금이 갑니다"
+	if live("pot"): return "9번 방부터 파편 보호막을 얻습니다" if flags.pot else "적이 항아리 벽에 닿으면 금이 갑니다"
 	if live("moon"): return "온달  ·  첫 타격 자리에 종이 남습니다"
 	if live("cracked"): return "조각달  ·  첫 보호막이 깨지면 파편이 튑니다"
 	if active_room and live("lights"): return "꺼져 가는 등불  ·  %d / 2" % (2-flags.lights.size())
@@ -624,6 +632,6 @@ func hint() -> String:
 	if flags.has("report") and room == 22: return "도깨비 팽이  ·  " + str(flags.report)
 	if has("four"): return "사방인  ·  네 벽의 도장 %d / 4" % paths.stamps.size()
 	if forge_extra: return "두 번째 수  ·  다음 공격이 넓어집니다"
-	if arena.last_contact > 2.5 and weapon not in ["staff","bow"]: return "벽 반격  ·  다음 벽에서 무기 잔상을 쏩니다"
+	if arena.bank_primed(): return "다음 벽에서 무기의 잔상이 날아갑니다"
 	if has("shuttle"): return "제기  ·  돌아오는 제기를 날로 다시 칩니다"
 	return Armory.ITEMS[weapon_item][3]

@@ -7,6 +7,7 @@ const KIT := "res://assets/ui/atlas_rpg/"
 const CURRENCY := "res://assets/home/capybara_review/icons/currency_"
 const SOFT := Color("#d2d8ff")
 const WARM := Color("#ff9985")
+const Armory := preload("res://scripts/combat/armory.gd")
 const Deck := preload("res://scripts/combat/arts_deck.gd")
 const ACCENT := [Color("#87ffbc"),Art.CYAN,Color("#e3a8ff"),Art.GOLD]
 
@@ -22,6 +23,11 @@ var snapshot := {}
 var options: Array
 var account: Node
 var room_count := 0
+var reading := false
+var category := -1
+var inspected := -1
+var entries: Array[Dictionary] = []
+var chain_pop: Tween
 
 func mount(parent_ui: Control, view_mode: String) -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -56,11 +62,14 @@ func _layout() -> void:
 	for child in page.get_children():
 		page.remove_child(child)
 		child.queue_free()
+	if reading or mode == "pause":
+		_book()
+		return
 	match mode:
 		"field": _hud()
 		"pick": _pick()
 		"result": _result()
-		_: _pause()
+		"abandon": _abandon()
 
 func _place(node: Control, box: Rect2, parent: Control) -> void:
 	node.position = box.position
@@ -116,11 +125,9 @@ func _action(caption: String, box: Rect2, handler: Callable, style: String) -> B
 	button.pivot_offset = box.size * 0.5
 	if style == "pause":
 		_icon("pause", Rect2(6, 6, 80, 80), button)
-	elif style == "socket":
-		_icon("socket",Rect2(Vector2.ONE*2,box.size-Vector2.ONE*4), button)
 	elif style == "choice":
 		_icon("choice", Rect2(Vector2.ZERO, box.size), button)
-	else:
+	elif style != "tile":
 		_surface("@" + style, Rect2(Vector2.ZERO, box.size), 27, button)
 		if style.begins_with("key_"):
 			_label(caption, Rect2(Vector2(0,-6), box.size), 30 if box.size.x < 300 else 34, Color.WHITE, button)
@@ -196,10 +203,12 @@ func _hud() -> void:
 		refs.armor = _label("", Rect2(154,y+74,244,52),26,SOFT)
 	for i in (snapshot.charge_max if snapshot.weapon == "sword" else 0):
 		refs.charges.append(_icon("charge", Rect2(178 + i * 64, y + 74, 57, 57)))
+	refs.chain = _label("",Rect2(404,y+12,264,72),42,Art.GOLD)
+	refs.damage = _label("",Rect2(402,y+83,272,54),27,Color.WHITE)
 	refs.skills = []
 	for i in 2:
 		var x := 429 + i * 133
-		var socket := _icon("socket", Rect2(x, y + 10, 100, 100))
+		var socket := _icon("skill_rim", Rect2(x, y + 10, 100, 100))
 		var img := _icon("dormant", Rect2(x + 10, y + 20, 80, 80))
 		var caption := _label("", Rect2(x - 16, y + 105, 132, 40), 27, SOFT)
 		refs.skills.append({"frame": socket, "image": img, "caption": caption})
@@ -247,14 +256,32 @@ func refresh(data: Dictionary) -> void:
 	refs.level.text = "Lv. %d" % data.level
 	refs.exp.value = float(data.xp) / data.xp_next
 	refs.xp.text = "EXP   %d / %d" % [data.xp, data.xp_next]
-	refs.blade.text = "특수 발동" if data.pulse > 0 else data.weapon_name
+	refs.blade.text = _signature(data.weapon) if data.pulse > 0 else data.weapon_name
 	if refs.has("armor"):
 		refs.armor.text = "보호막  %d" % ceili(data.shield) if data.shield>0 else "스킬  %d" % data.skills.size()
 	refs.flare.modulate = Color(Art.CYAN, 0.14 + 0.14 * data.charge + data.pulse)
 	for i in refs.charges.size():
 		refs.charges[i].modulate = Color.WHITE if data.pulse > 0 or i < data.charge else Color("#6b7290")
+	var streak: bool = data.get("chain",0) >= 3
+	refs.chain.visible = streak
+	refs.damage.visible = streak
+	if streak:
+		var label := "%d 연타" % data.chain
+		if label != refs.chain.text:
+			refs.chain.text = label
+			if chain_pop and chain_pop.is_valid(): chain_pop.kill()
+			refs.chain.pivot_offset = refs.chain.size/2
+			refs.chain.scale = Vector2.ONE * 1.16
+			chain_pop = refs.chain.create_tween()
+			chain_pop.tween_property(refs.chain,"scale",Vector2.ONE,0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			refs.chain.add_theme_color_override("font_color",Art.GOLD if data.chain < 10 else WARM)
+		refs.damage.text = "누적 피해  %d" % data.damage
 	for i in refs.skills.size():
 		var cell: Dictionary = refs.skills[i]
+		cell.frame.visible = not streak
+		cell.image.visible = not streak
+		cell.caption.visible = not streak
+		if streak: continue
 		if i < data.icons.size():
 			var entry := Deck.card(data.icons[data.icons.size()-mini(2,data.icons.size())+i])
 			cell.frame.modulate = ACCENT[entry.rank]
@@ -264,84 +291,181 @@ func refresh(data: Dictionary) -> void:
 		else:
 			cell.caption.text = "Lv. %d" % (i + 2)
 	if refs.has("hint"):
-		refs.hint.text = data.hint
+		if streak and not data.last_skill.is_empty():
+			refs.hint.text = Deck.CARDS[data.last_skill][0] + "  ·  연계 적중"
+		else:
+			refs.hint.text = data.hint
+
+# Keep particles and verb endings together in Korean. Among equally short
+# wraps prefer balanced lines, so a trailing syllable never gets its own line.
+func _prose(label: Label, caption: String) -> void:
+	var words := caption.split(" ",false)
+	var n := words.size()
+	var px := label.get_theme_font_size("font_size")
+	var width := label.size.x-4.0
+	var costs := PackedFloat64Array()
+	var lines := PackedStringArray()
+	costs.resize(n+1)
+	lines.resize(n+1)
+	for i in range(n-1,-1,-1):
+		var line := ""
+		costs[i] = INF
+		for j in range(i,n):
+			line += (" " if j>i else "") + words[j]
+			var used := ui_font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+			if used > width and j>i: break
+			var cost := costs[j+1] + pow(width-used,2) + width*width
+			if cost < costs[i]:
+				costs[i] = cost
+				lines[i] = line + ("\n"+lines[j+1] if j+1<n else "")
+	label.text = lines[0]
+
+func _signature(weapon: String) -> String:
+	return {"sword":"검기","spear":"장창","hammer":"파동","dagger":"실 끊기","bow":"깃화살","staff":"개화"}[weapon]
+
+func _plate(parent: Control, key: String, box: Rect2, shade: Color) -> void:
+	_icon("skill_rim",box,parent).modulate = shade
+	_icon(key,box.grow(-box.size.x*0.09375),parent)
 
 func _pick() -> void:
 	var event: bool = options[0].has("event")
-	_icon("wing", Rect2(42, -494, 636, 150))
-	_label(options[0].event if event else "스킬 선택", Rect2(120,-478,480,94),42 if event else 53,Art.GOLD)
-	if event: _icon(options[0].art,Rect2(278,-350,164,164))
-	_label(options[0].quote if event else "이번 챕터에 적용할 스킬을 선택하세요", Rect2(8,-177 if event else -346,704,60),27,SOFT)
+	_icon("wing", Rect2(42, -570, 636, 150))
+	_label(options[0].event if event else "스킬 선택", Rect2(99,-557,522,96),42 if event else 50,Art.GOLD)
+	if event:
+		_icon(options[0].art,Rect2(273,-427,174,174))
+		var quote := _label("",Rect2(36,-255,648,96),29,Color.WHITE)
+		_prose(quote,options[0].quote)
+	else:
+		_label("Lv. %d     ·     하나를 골라 강화하세요" % snapshot.level, Rect2(16,-424,688,63),30,SOFT)
+	refs.rows = []
 	for i in options.size():
 		var skill: Dictionary = options[i]
-		var top := (-75 if event else -268) + i * 228
-		var row := _action(skill.name, Rect2(35,top,650,205),host.skill_selected.emit.bind(i),"choice")
+		var top := (-129 if event else -329) + i * 240
+		var row := _action(skill.name, Rect2(24,top,672,220),host.skill_selected.emit.bind(i),"choice")
+		refs.rows.append(row)
 		var tint: Color = ACCENT[skill.rank]
-		_icon("skill_aura", Rect2(16,20,166,166),row).modulate = tint
-		_icon(skill.icon,Rect2(37,40,124,124),row)
-		_label(skill.name,Rect2(198,13,351,63),37,Color.WHITE,row,HORIZONTAL_ALIGNMENT_LEFT)
-		_label(skill.tag,Rect2(502,18,105,57),26,tint,row,HORIZONTAL_ALIGNMENT_RIGHT)
-		var detail := _label(skill.description,Rect2(198,76,427,109),27,Color("#edf1ff"),row,HORIZONTAL_ALIGNMENT_LEFT)
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if skill.icon.begins_with("abilities/"):
+			_plate(row,skill.icon,Rect2(16,34,144,144),tint)
+		else:
+			_icon("skill_aura",Rect2(12,26,157,157),row).modulate = tint
+			_icon(skill.icon,Rect2(26,38,128,128),row)
+		var size_px := 35 if skill.name.length() < 8 else 31
+		_label(skill.name,Rect2(191,4,295,67),size_px,Color.WHITE,row,HORIZONTAL_ALIGNMENT_LEFT)
+		if not event or skill.id == "learn":
+			var path := Deck.path_label(skill.card if event else skill.id)
+			_label(path,Rect2(391,10,160,53),24,SOFT,row,HORIZONTAL_ALIGNMENT_RIGHT)
+			_label(skill.tag,Rect2(554,6,82,60),29,tint,row,HORIZONTAL_ALIGNMENT_RIGHT)
+		var detail := _label("",Rect2(183,77,458,122),27 if skill.description.length()>40 else 29,Color("#f2f4ff"),row,HORIZONTAL_ALIGNMENT_LEFT)
+		_prose(detail,skill.description)
 		row.modulate.a = 0
 		row.position.x -= 27
 		row.disabled = true
 		var tween := row.create_tween().set_parallel(true)
-		tween.tween_property(row, "position:x",35.0,0.18).set_delay(0.04*i).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_property(row, "position:x",24.0,0.18).set_delay(0.04*i).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tween.tween_property(row,"modulate:a",1,0.12).set_delay(0.04*i)
 		tween.chain().tween_callback(row.set.bind("disabled",false))
+	_action("내 능력 보기",Rect2(142,422,436,104),_inspect.bind(true),"key_sky")
 
-func _pause() -> void:
-	if mode == "abandon":
-		_surface("@panel", Rect2(45,-315,630,620))
-		_icon("banner", Rect2(145,-357,430,94))
-		_label("도전 종료", Rect2(145,-350,430,69),39,Art.GOLD)
-		_icon("knight", Rect2(292,-240,136,136))
-		_label("현재 전투를 끝내고 결과를 볼까요?",Rect2(62,-94,596,70),29)
-		_action("계속하기",Rect2(106,-3,508,111),host.resume_requested.emit,"key_sun")
-		_action("포기하고 결과 보기",Rect2(106,135,508,111),host.abandon_requested.emit,"key_coral")
-		return
-	_surface("@panel",Rect2(24,-492,672,974))
-	_icon("banner",Rect2(145,-533,430,94))
-	_label("일시정지",Rect2(145,-527,430,69),39,Art.GOLD)
-	_action("전투 효과음   " + ("켬" if Sound.enabled else "끔"),Rect2(164,-416,392,96),_toggle_sound,"key_sky")
+func _inspect(value: bool) -> void:
+	host.combat_audio.play("snap")
+	reading = value
+	_layout()
+
+func _switch_tab(index: int) -> void:
+	host.combat_audio.play("snap")
+	category = index
+	inspected = -1
+	_layout()
+
+func _book() -> void:
 	var ids: Array = snapshot.get("icons",[])
-	_label("이번 도전의 스킬  %d" % ids.size(),Rect2(58,-311,604,55),31)
+	var gear: Array = snapshot.get("gear",[])
+	var logbook: Array = snapshot.get("journal",[])
+	if category == -1: category = 1 if ids.is_empty() else 0
+	_surface("@panel",Rect2(17,-523,686,1070))
+	_icon("banner",Rect2(126,-579,468,104))
+	_label("일시정지" if mode=="pause" else "이번 도전",Rect2(147,-574,426,80),40,Art.GOLD)
+	var status := "%d번 방   ·   최고 %d연타" % [snapshot.stage_index,snapshot.get("best_chain",0)]
+	if mode == "pause":
+		_label(status,Rect2(34,-458,329,80),27,Color.WHITE)
+		_action("전투 효과음   " + ("켬" if Sound.enabled else "끔"),Rect2(365,-463,293,91),_toggle_sound,"key_sky")
+	else:
+		_label(status,Rect2(50,-460,620,69),30,SOFT)
+	var labels := ["스킬  %d" % ids.size(),"장비  %d" % gear.size(),"조우  %d" % logbook.size()]
+	for i in 3:
+		_action(labels[i],Rect2(45+212*i,-363,206,96),_switch_tab.bind(i),"key_sun" if i == category else "key_slate")
+	entries.clear()
+	match category:
+		0:
+			for id in ids:
+				var entry := Deck.card(id)
+				entry.tag += " · " + Deck.path_label(id)
+				if id in ["mend","gather"] and "glass" in ids:
+					entry.tag = "유리비로 대체됨"
+					entry.description = "보호막이 깨지면 조각을 회수하는 대신 파편을 발사합니다."
+				entries.append(entry)
+		1:
+			for id in gear:
+				var item := Armory.item(id)
+				var part: String = {"weapon":"무기","armor":"갑옷","ring":"반지","charm":"장신구"}[item.kind]
+				entries.append({"name":item.name,"icon":Armory.weapon_art(id) if item.kind == "weapon" else "gear/"+id,"description":item.effect,
+					"rank":3 if item.rare else 1,"tag":("S계열 · " if item.rare else "") + part})
+		2: entries.assign(logbook)
+	var rows := ceili(entries.size() / 6.0)
 	refs.inspect = []
-	for j in ids.size():
-		var item := Deck.card(ids[j])
-		var count := mini(7,ids.size()-floori(j/7.0)*7)
-		var x := 360 - count*44 + (j%7)*88
-		var tile := _action(item.name,Rect2(x,-244+90*floori(j/7.0),88,88),_describe.bind(j),"socket")
-		tile.get_child(0).modulate = ACCENT[item.rank]
-		_icon(item.icon,Rect2(11,11,66,66),tile)
+	for j in entries.size():
+		var item := entries[j]
+		var line := floori(j/6.0)
+		var count := mini(6,entries.size() - line*6)
+		var x := 360 - count*52 + (j%6)*104
+		var y := -255 + (3-rows)*51 + line*102
+		var tile := _action(item.name,Rect2(x,y,104,102),_describe.bind(j,true),"tile")
+		_plate(tile,item.icon,Rect2(5,4,94,94),ACCENT[item.rank])
 		refs.inspect.append(tile)
-	if ids.is_empty():
-		_icon(snapshot.get("weapon_art","sword"),Rect2(258,-255,204,180))
-	_surface("@pill",Rect2(54,-43,612,189),24)
-	refs.title = _label("",Rect2(70,-35,580,54),32,Art.GOLD)
-	refs.detail = _label("",Rect2(76,19,568,115),27,SOFT)
-	refs.detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_describe(ids.size()-1)
-	_label("돌파한 구간의 보상은 유지됩니다",Rect2(62,158,596,55),27,SOFT)
-	_action("계속하기",Rect2(106,221,508,105),host.resume_requested.emit,"key_sun")
-	_action("챕터 포기",Rect2(106,343,508,96),host.show_abandon_confirm,"key_slate")
+	refs.focus = _icon("focus",Rect2(0,0,102,102))
+	refs.focus.visible = not entries.is_empty()
+	_surface("@pill",Rect2(48,65,624,214),24)
+	refs.title = _label("",Rect2(61,72,598,60),29,Art.GOLD)
+	refs.detail = _label("",Rect2(69,130,582,130),28,SOFT)
+	if entries.is_empty():
+		_icon("letter" if category==2 else "dormant",Rect2(280,-178,160,160))
+		refs.title.text = ["아직 습득한 스킬이 없어요","장착한 장비가 없어요","아직 만난 이가 없어요"][category]
+		refs.detail.text = ["레벨이 오르면 스킬을 고를 수 있어요.","장비 화면에서 무기를 고르세요.","세 번째 방을 지나면 첫 조우가 열립니다."][category]
+	else:
+		_describe(inspected if inspected >= 0 else (0 if category==1 else entries.size()-1))
+	if mode == "pause":
+		_action("계속하기",Rect2(77,299,566,111),host.resume_requested.emit,"key_sun")
+		_action("챕터 포기",Rect2(151,426,418,92),host.show_abandon_confirm,"key_slate")
+	else:
+		_label("아이콘을 누르면 효과를 볼 수 있습니다",Rect2(44,290,632,68),26,SOFT)
+		_action("선택으로 돌아가기" if mode=="pick" else "결과로 돌아가기",Rect2(83,381,554,112),_inspect.bind(false),"key_sun")
 
-func _describe(index: int) -> void:
-	if index < 0:
-		refs.title.text = snapshot.get("weapon_name","")
-		refs.detail.text = snapshot.get("weapon_detail","")
-		return
-	var entry := Deck.card(snapshot.icons[index])
-	refs.title.text = entry.name + "   ·   " + entry.tag
+func _describe(index: int, tapped := false) -> void:
+	inspected = index
+	var entry := entries[index]
+	refs.title.text = entry.name + "  ·  " + entry.tag
 	refs.title.add_theme_color_override("font_color",ACCENT[entry.rank])
-	refs.detail.text = entry.description
+	_prose(refs.detail,entry.description)
 	for i in refs.inspect.size():
-		refs.inspect[i].modulate = Color.WHITE if i == index else Color("#a1adc6")
+		var selected: bool = i == index
+		refs.inspect[i].modulate = Color.WHITE if selected else Color("#a2aac5")
+	refs.focus.position = refs.inspect[index].position + Vector2.RIGHT
+	if tapped: host.combat_audio.play("snap")
 
 func _toggle_sound() -> void:
 	Sound.enabled = not Sound.enabled
+	if Sound.enabled: host.combat_audio.play("snap")
+	else: host.combat_audio.silence()
 	_layout()
+
+func _abandon() -> void:
+	_surface("@panel", Rect2(45,-315,630,620))
+	_icon("banner", Rect2(145,-357,430,94))
+	_label("도전 종료", Rect2(145,-350,430,69),39,Art.GOLD)
+	_icon("knight", Rect2(292,-240,136,136))
+	_label("현재 전투를 끝내고 결과를 볼까요?",Rect2(62,-94,596,70),29)
+	_action("계속하기",Rect2(106,-3,508,111),host.resume_requested.emit,"key_sun")
+	_action("포기하고 결과 보기",Rect2(106,135,508,111),host.abandon_requested.emit,"key_coral")
 
 func _result() -> void:
 	var win: bool = snapshot.victory
@@ -354,15 +478,10 @@ func _result() -> void:
 	_icon("knight", Rect2(246, -389, 228, 228))
 	_surface("@panel", Rect2(42, -118, 636, 400))
 	_label("초록의 회랑", Rect2(66, -102, 588, 68), 40, color)
-	_label("구간 돌파   %d / %d       전투 시간   %s" % [best, room_count, _clock(snapshot.elapsed_seconds)], Rect2(54, -34, 612, 55), 27)
-	var picked: Array = snapshot.get("skills",[])
-	var caption := "  ·  ".join(picked.slice(-3))
-	if picked.size() > 3: caption += "  외 %d개" % (picked.size()-3)
-	if ui_font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,27).x > 596:
-		caption = "  ·  ".join(picked.slice(-2)) + "  외 %d개" % (picked.size()-2)
-	if caption:
-		_label(caption, Rect2(54, 17, 612, 48), 27, Art.CYAN)
-	_label("통과 구간 보상" if snapshot.get("checkpoints",0) else "첫 관문을 돌파하면 보상을 받을 수 있어요", Rect2(54, 82, 612, 47), 27, SOFT)
+	_label("구간 돌파   %d / %d       전투 시간   %s" % [best, room_count, _clock(snapshot.elapsed_seconds)], Rect2(54, -43, 612, 45), 27)
+	_action("내 능력 보기",Rect2(375,6,249,86),_inspect.bind(true),"key_sky")
+	_label("최고 %d연타" % snapshot.get("best_chain",0), Rect2(69,11,284,66),30,Art.CYAN)
+	_label("통과 구간 보상" if snapshot.get("checkpoints",0) else "첫 관문을 돌파하면 보상을 받을 수 있어요", Rect2(54, 91, 612, 47), 27, SOFT)
 	for i in 3:
 		var x := 79 + i * 191
 		var amount: int = snapshot.get(["gold", "gems", "parts"][i], 0)

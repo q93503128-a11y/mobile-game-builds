@@ -250,6 +250,7 @@ func _draw() -> void:
 	var length := reach - start
 	var sprite := Art.sprite("shaft") if tip_in_flight else texture
 	var height := length * sprite.get_height() / sprite.get_width()
+	if orb == arena.player and weapon_id in ["sword","dagger","staff"]: height *= 1.19
 	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"): height *= 1.20
 	var box := Rect2(start, -height * 0.5, length, height)
 	var tint := weapon_tint()

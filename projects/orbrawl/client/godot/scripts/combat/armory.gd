@@ -4,14 +4,14 @@ const SLOTS := ["weapon", "armor", "ring_1", "ring_2", "charm_1", "charm_2"]
 const STATS := {"weapon":"ATK", "armor":"HP", "ring":"ATK + DEF", "charm":"HP + DEF"}
 # All loans have their first intrinsic effect. S denotes a family, not a rank.
 const ITEMS := {
-	"dawn":["새벽의 검","sword",false,"일반 화살을 쳐내고 적중하면 검기를 충전합니다."],
+	"dawn":["새벽의 검","sword",false,"벽에 튕기거나 화살을 쳐서 맞히면 검기가 찹니다."],
 	"mirror":["물그림자","sword",true,"빗나간 검기가 첫 벽에서 발사 지점으로 돌아옵니다."],
-	"heron":["백로","spear",false,"짧은 찌르기가 맞으면 다음 긴 창이 더 뻗습니다."],
+	"heron":["백로","spear",false,"짧게 찔러 맞히면 다음 긴 찌르기가 더 멀리 닿습니다."],
 	"marlin":["돛새치","spear",true,"긴 찌르기 때 창촉을 날립니다. 첫 적을 맞히면 멈춥니다."],
-	"fault":["여진","hammer",false,"망치에 밀린 적이 외벽을 치면 금이 터집니다."],
+	"fault":["여진","hammer",false,"망치 머리로 밀친 적이 벽에 부딪히면 파동이 퍼집니다."],
 	"vesper":["저녁종","hammer",true,"망치가 닿은 자리에 종을 남겨 파동을 일으킵니다."],
-	"shears":["쪽가위","dagger",false,"반대쪽 날이 같은 적의 실을 끊고 날 끝을 넓힙니다."],
-	"tailor":["재단사","dagger",true,"다른 적도 이어 베어 두 접점 사이를 자릅니다."],
+	"shears":["쪽가위","dagger",false,"같은 적을 반대 날로 베면 실이 끊어지며 큰 피해를 줍니다."],
+	"tailor":["재단사","dagger",true,"반대 날로 다른 적을 베어도 두 지점 사이를 가릅니다."],
 	"hall":["회랑의 활","bow",false,"맞힌 자리에 깃을 남겨 다음 사격과 함께 쏩니다."],
 	"goose":["기러기","bow",true,"빗나간 화살이 벽에 깃을 남겨 다음에 함께 쏩니다."],
 	"balsam":["봉선화","staff",false,"적에게 씨를 심고 벽에 맞은 씨탄은 싹을 남깁니다."],
@@ -47,7 +47,7 @@ static func kind(id: String) -> String:
 	return "weapon" if group in WEAPONS else group
 
 static func weapon_art(id: String) -> String:
-	return "relic_" + id if ITEMS[id][2] else ITEMS[id][1]
+	return "weapons/" + id
 
 static func item(id: String) -> Dictionary:
 	var row: Array = ITEMS[id]

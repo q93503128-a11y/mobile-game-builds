@@ -54,9 +54,9 @@ func _show_loadout(center: Control, ground: float, span: float) -> void:
 	refs.character_shadow = shadow
 	var unit := _area(center,0,ground - span,358,span)
 	_art(unit,ROOT+"streamer.svg",1,span * 0.55,span * 0.76,span * 0.34)
-	refs.gear_hero = _icon(unit,ROOT+"knight.svg",151-span/2,0,span,span)
+	refs.gear_hero = _icon(unit,ROOT+"portraits/knight.png",151-span/2,0,span,span)
 	var id: String = rack.equipped.weapon
-	var blade := _icon(unit,ROOT+rack.weapon_art(id)+".svg",230,span * 0.30,span*0.86,span*0.92)
+	var blade := _icon(unit,ROOT+rack.weapon_art(id)+".png",230,span * 0.30,span*0.86,span*0.92)
 	blade.pivot_offset = Vector2(0,span * 0.46)
 	blade.rotation = -1.09
 	var idle := unit.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

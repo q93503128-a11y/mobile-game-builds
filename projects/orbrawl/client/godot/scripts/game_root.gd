@@ -48,6 +48,7 @@ func _ready() -> void:
 	ui.claim_chapter_requested.connect(_claim_chapter_reward)
 	ui.skill_selected.connect(_choose_skill)
 	ui.pause_requested.connect(_pause_chapter)
+	ui.combat_audio = arena.audio
 	ui.resume_requested.connect(_resume_chapter)
 	ui.abandon_requested.connect(_abandon_chapter)
 	ui.return_home_requested.connect(_return_home)
@@ -156,6 +157,7 @@ func _on_run_finished(result: Dictionary) -> void:
 			break
 
 func _return_home() -> void:
+	arena.audio.silence()
 	if get_tree().paused:
 		get_tree().paused = false
 	arena.call("clear_combatants")

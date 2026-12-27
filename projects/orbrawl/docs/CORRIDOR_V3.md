@@ -1,5 +1,7 @@
 # 초록의 회랑 · 통합 기획 3차 플레이 검토본
 
+> 2026-12-27 후속 검수에서 스킬·장비·조우 열람, 연타, 타격 아트와 소리를 변경했다. 첫 방 벽 반격과 쇠뇌·깃 수정 후의 결과는 [타격과 도전 기록](COMBAT_POLISH.md)에 있다. 아래 플레이 수치와 영상은 수정 전 기준이다.
+
 2026-12-27 KST · Windows Godot 4.7.2 · [Design Bible](DESIGN_BIBLE.md) · [전투 참고 자료](BENCHMARKS.md) · [그림과 효과음](../client/godot/assets/ui/ASSET_PROVENANCE.md)
 
 ## 플레이 방법과 경계

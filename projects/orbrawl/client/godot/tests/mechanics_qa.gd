@@ -31,6 +31,7 @@ func _run() -> void:
 	_cards_and_visits()
 	_contacts()
 	_rooms()
+	_combat_feedback()
 	field.queue_free()
 	await process_frame
 	await process_frame
@@ -89,8 +90,11 @@ func _chapter_data() -> void:
 
 func _cards_and_visits() -> void:
 	seed(1208)
+	var distinct := {}
 	for card in Deck.CARDS:
+		distinct[Deck.card(card).icon] = true
 		check(Art.sprite(Deck.card(card).icon)!=null,"missing illustration " + card)
+	check(distinct.size()==Deck.CARDS.size(),"duplicate card art")
 	for weapon in Rack.WEAPONS:
 		for trial in 80:
 			var owned := []
@@ -119,6 +123,14 @@ func _cards_and_visits() -> void:
 			if not present: continue
 			var current: String = events.met.back()
 			seen[current] = true
+			check(Art.sprite(events.icon) != null,"event art")
+			for pick in events.options:
+				check(Art.sprite(pick.icon)!=null, "option art")
+				if pick.id == "learn":
+					var offered := Deck.card(pick.card)
+					check(pick.rank == offered.rank and pick.tag == offered.tag, "armory skill rarity")
+				else:
+					check(pick.tag.is_empty() and pick.rank == 1, "no implied choice rarity")
 			check(events.met.count(current)==1 and events.options.size()==2,"visit duplicated")
 			check(current in Events.TABLE[room],"invalid visit")
 			if room==12: check(current=="letter","missing rest")
@@ -198,3 +210,39 @@ func _rooms() -> void:
 	check(not arts.live("cracked"),"jar duration")
 	_start(["dawn"])
 	check(arts.cards.is_empty() and not arts.shell_used and arts.conditions.is_empty() and field.volley.charge==0,"new run clean")
+
+func _combat_feedback() -> void:
+	_start(["dawn"])
+	var target: Node2D = field.enemies.front()
+	field.arts.cards.append("turret")
+	for kind in ["sword","bolt","sword"]:
+		field.hit_feedback(target,Vector2.RIGHT,Art.CYAN,7,false,kind)
+	check(field.chain_hits==3 and field.chain_damage==21 and field.last_skill=="turret","real sequence")
+	field.hit_feedback(field.player,Vector2.RIGHT,Art.GOLD,6,false)
+	field.hit_feedback(target,Vector2.RIGHT,Art.GOLD,0,false)
+	check(field.chain_hits==3 and field.chain_damage==21,"incoming and absorbed hits")
+	field.last_contact = field.LINK_WINDOW + 0.01
+	field.hit_feedback(target,Vector2.RIGHT,Art.CYAN,9,false)
+	check(field.chain_hits==1 and field.chain_damage==9 and field.best_chain==3 and field.last_skill=="","new chain")
+	field.reset_encounter(Chapter.rooms()[2].enemies,3)
+	check(field.chain_hits==0 and field.best_chain==3,"chain across door")
+	var volley := field.volley
+	volley.turret = true
+	volley.salvo = true
+	volley.install(Vector2(-220,-280))
+	volley.special()
+	for i in 3:
+		volley.install(Vector2(220,-280))
+		volley._physics_process(0.11)
+		check(field.projectiles.back().kind=="salvo" and volley.bonus==2-i,"rapid fire priority")
+	check(volley.shots==6,"normal ammo retained")
+	volley._physics_process(0.28)
+	check(field.projectiles.back().kind=="bolt" and volley.shots==5,"normal fire resumes")
+	_start(["goose"])
+	check(field.best_chain==0 and field.chain_hits==0,"reset run")
+	var origin := Vector2(-300,-160)
+	field.arts.feather = origin
+	var predicted := volley.intercept(origin,500.0)
+	field.arts.shoot(Vector2.RIGHT,500.0,1)
+	var bolt: Node2D = field.projectiles.back()
+	check(bolt.kind=="feather" and bolt.position==origin and bolt.velocity.is_equal_approx(predicted*500.0),"feather intercept")

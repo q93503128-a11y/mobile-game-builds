@@ -8,6 +8,7 @@ signal vitality_changed
 
 const Art := preload("res://scripts/combat/duel_art.gd")
 const RAIL := preload("res://assets/combat/rail.svg")
+const FLOOR_TILE := preload("res://assets/combat/courtyard.png")
 const COURT := preload("res://assets/combat/court.svg")
 const DOOR := preload("res://assets/combat/door.svg")
 const GATE := preload("res://assets/combat/rift.svg")
@@ -25,6 +26,13 @@ var audio := preload("res://scripts/combat/duel_audio.gd").new()
 var gate_phase := 0.0
 var wall_guard := 0.0
 var last_contact := 0.0
+var chain_hits := 0
+var chain_damage := 0
+var best_chain := 0
+var last_skill := ""
+const LINK_WINDOW := 1.25
+const HIT_SKILL := {"bolt":"turret","salvo":"salvo","needle":"hoop","ink":"print","shuttle":"shuttle",
+	"edge":"wedge","side":"branch","kick":"kick","wheel":"teeth","seed_burst":"seed","fort":"fort"}
 var bank_ready := 0.0
 var recoil := Vector2.ZERO
 var framing := Vector2.ZERO
@@ -105,6 +113,7 @@ func _add_wall(center: Vector2, size: Vector2) -> void:
 func begin_run(profile: Node, equipment: Dictionary) -> Node2D:
 	clear_combatants()
 	audio.prepare()
+	best_chain = 0
 	volley.start()
 	arts.start(equipment.values())
 	player = _new_orb({
@@ -130,6 +139,9 @@ func reset_encounter(specs: Array, next_stage: int, shape := "") -> void:
 	telegraph_left = 0.0
 	_set_court(shape)
 	last_contact = 0
+	chain_hits = 0
+	chain_damage = 0
+	last_skill = ""
 	bank_ready = 0
 	var spread := randf_range(-0.16, 0.16)
 	var side := -1.0 if randf() < 0.5 else 1.0
@@ -281,23 +293,42 @@ func wall_contact(actor: Node2D) -> void:
 		volley.install(at)
 		if arts.weapon == "sword":
 			charge_blade()
-		if arts.weapon in ["sword","hammer","spear","dagger"] and last_contact > 2.5 and bank_ready <= 0:
+		if bank_primed():
 			# A committed throw from the rail. No steering or automatic damage.
 			bank_ready = 1.05
 			var aim := volley.intercept(at, 620.0)
 			var strike: Node2D = arts.fire(at, aim, "bank", 0.32, 620, 16)
 			if strike:
 				strike.tint = player.weapon_rig.weapon_tint()
-				fx.burst(at, strike.tint, 1.22, aim.angle())
+				fx.flash("lance", at + aim * 28, 138, aim.angle())
+				fx.word("벽 반격",at,strike.tint)
 	elif not hero:
 		arts.rail(actor, at)
+
+func bank_primed() -> bool:
+	# Introduce the bank shot at the end of the first broken chain.
+	var threshold := LINK_WINDOW if stage_index == 1 else 2.5
+	return arts.weapon in ["sword","hammer","spear","dagger"] and last_contact > threshold and bank_ready <= 0
 
 func charge_blade() -> void:
 	volley.add_charge()
 
-func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeated: bool) -> void:
-	fx.hit(actor, dir, tint, amount, actor == player, defeated)
-	if actor != player:
+func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeated: bool, origin := "") -> void:
+	var hurt := actor == player
+	fx.hit(actor, dir, tint, amount, hurt, defeated, origin)
+	if not hurt and amount > 0:
+		if last_contact > LINK_WINDOW:
+			chain_hits = 0
+			chain_damage = 0
+			last_skill = ""
+		chain_hits += 1
+		chain_damage += amount
+		best_chain = maxi(chain_hits,best_chain)
+		var skill: String = HIT_SKILL.get(origin,"")
+		if skill in arts.cards: last_skill = skill
+		if chain_hits in [5,10,20]:
+			audio.play("chain",1.0 if chain_hits == 5 else 1.18)
+			fx.flash("link",actor.position,162)
 		last_contact = 0
 	recoil = dir * (6.0 if defeated else 3.2)
 	if defeated:
@@ -305,7 +336,10 @@ func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeate
 	elif amount <= 0:
 		audio.play("guard")
 	else:
-		audio.play("strike", 0.77 if actor == player else 1.0)
+		if hurt: audio.play("hurt")
+		elif origin == "sword": audio.play("blade")
+		elif origin in ["spear","tip"]: audio.play("pierce")
+		elif origin not in ["hammer","dagger","seam","seed_burst","bell"]: audio.play("strike", 1.14 if origin in ["bolt","salvo","needle"] else 1.0)
 	if not defeated:
 		vitality_changed.emit()
 
@@ -347,6 +381,7 @@ func transition_player(done: Callable) -> void:
 		projectile.queue_free()
 	audio.play("gate")
 	gate_phase = 0.0
+	fx.flash("portal", Vector2(0,bounds.position.y + 14),205,0,0.55)
 	door_open = true
 	telegraph_left = 0.0
 	player.freeze = true
@@ -389,6 +424,7 @@ func _process(delta: float) -> void:
 
 func _draw_field() -> void:
 	field.draw_texture_rect(COURT, Rect2(-352, -352, 704, 704), false)
+	field.draw_texture_rect(FLOOR_TILE,Rect2(-312,-312,624,624),false)
 	if bounds.end.y < Art.EDGE / 2:
 		for y in [-1, 1]:
 			field.draw_texture_rect(RAIL, Rect2(-312, y * (bounds.end.y + 55) - 55, 624, 110), false)

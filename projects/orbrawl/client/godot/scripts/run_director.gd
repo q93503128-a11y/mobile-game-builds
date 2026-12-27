@@ -196,12 +196,16 @@ func _open_levelup_if_ready() -> void:
 		events.recommendation = false
 		state = RunState.SKILL_PICK
 		get_tree().paused = true
+		hud_updated.emit(_snapshot())
+		arena.audio.play("open")
 		skill_choices_available.emit(choices)
 	elif pending_stage_clear and state == RunState.FIGHTING:
 		if events.prepare(current_stage,arena.arts,_pools()):
 			choices = events.options.duplicate()
 			state = RunState.EVENT
 			get_tree().paused = true
+			hud_updated.emit(_snapshot())
+			arena.audio.play("open",0.87)
 			skill_choices_available.emit(choices)
 		else:
 			_complete_stage()
@@ -210,6 +214,7 @@ func choose_skill(index: int) -> void:
 	if state not in [RunState.SKILL_PICK,RunState.EVENT] or index < 0 or index >= choices.size():
 		return
 	var chosen: Dictionary = choices[index]
+	arena.audio.play("learn")
 	var event := state == RunState.EVENT
 	get_tree().paused = false
 	state = RunState.FIGHTING
@@ -268,6 +273,7 @@ func pause_run() -> void:
 		return
 	state = RunState.PAUSED
 	get_tree().paused = true
+	hud_updated.emit(_snapshot())
 
 func resume_run() -> void:
 	if state != RunState.PAUSED:
@@ -300,6 +306,10 @@ func _finish_run(victory: bool) -> void:
 		ProfileStore.chapter_reward_pending = true
 	var summary := {
 		"victory": victory,
+		"icons": selected_skills.duplicate(),
+		"gear": arena.arts.gear.duplicate(),
+		"journal": events.journal.duplicate(true),
+		"best_chain":arena.best_chain,
 		"stage_index": current_stage,
 		"stage_count": chapter.size(),
 		"checkpoints": checkpoint,
@@ -330,6 +340,12 @@ func _snapshot() -> Dictionary:
 	return {
 		"stage_index": current_stage,
 		"stage_count": chapter.size(),
+		"gear": arena.arts.gear,
+		"journal": events.journal,
+		"chain": arena.chain_hits if arena.last_contact <= arena.LINK_WINDOW else 0,
+		"damage": arena.chain_damage,
+		"last_skill": arena.last_skill,
+		"best_chain":arena.best_chain,
 		"charge": arena.volley.charge,
 		"charge_max": arena.volley.CHARGES,
 		"pulse": arena.volley.pulse,

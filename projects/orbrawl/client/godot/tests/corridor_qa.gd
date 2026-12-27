@@ -41,6 +41,18 @@ func snap(caption: String) -> void:
 		RenderingServer.force_draw(false)
 		check(root.get_texture().get_image().save_png(folder+caption+".png")==OK,"save "+caption)
 
+func tap_control(panel: Control, caption: String) -> void:
+	for node: Button in panel.find_children("*","Button",true,false):
+		if node.accessibility_name != caption: continue
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.position = node.get_global_rect().get_center()
+		for down in [true,false]:
+			press.pressed = down
+			root.push_input(press,true)
+		return
+	check(false,"missing control "+caption)
+
 func _go() -> void:
 	if FileAccess.file_exists("user://orbrawl_profile.cfg"):
 		push_error("Use an empty isolated APPDATA directory")
@@ -99,11 +111,12 @@ func _go() -> void:
 					pick = i
 					best = index
 			if pictures or recording:
-				if scene.ui.modal_root.find_children("*","Button",true,false).size() != run.choices.size():
+				var rows: Array = scene.ui.modal_root.get_child(0).refs.rows
+				if rows.size() != run.choices.size():
 					push_error("Missing rows")
 					quit(1)
 					return
-				var button: Button = scene.ui.modal_root.find_children("*","Button",true,false)[pick]
+				var button: Button = rows[pick]
 				check(not button.disabled,"disabled choice")
 				var press := InputEventMouseButton.new()
 				press.button_index = MOUSE_BUTTON_LEFT
@@ -120,11 +133,20 @@ func _go() -> void:
 				if "trace" in args: print("ROOM ",run.current_stage," start ",roundi(run.elapsed_seconds)," HP ",ceili(run.player.hp))
 				rooms = run.current_stage
 				check(player_id == run.player.get_instance_id(),"replaced hero")
-				if rooms == 22 and pictures:
+				if rooms == 22 and (pictures or recording):
 					scene._pause_chapter()
-					for j in 9: await process_frame
+					for j in (104 if recording else 9): await process_frame
 					snap("pause")
-					scene._resume_chapter()
+					var panel: Control = scene.ui.modal_root.get_child(0)
+					tap_control(panel,"장비  %d" % scene.arena.arts.gear.size())
+					for j in (75 if recording else 3): await process_frame
+					check(panel.category == 1,"loadout tab")
+					snap("loadout")
+					tap_control(panel,"조우  %d" % visits)
+					for j in (90 if recording else 3): await process_frame
+					check(panel.category == 2 and panel.entries.size() == visits,"journal tab")
+					snap("journal")
+					tap_control(panel,"계속하기")
 					check(not paused and run.state==run.RunState.FIGHTING,"resume with skills")
 				gap = 0
 				last_total = 0
@@ -140,6 +162,10 @@ func _go() -> void:
 				if rooms in [1,5,7,9,12,14,16,21,24]: snap("hit"+str(rooms))
 				gap = 0
 			last_total = total
+			if scene.arena.chain_hits >= 5 and scene.ui.field.refs.chain.visible:
+				snap("combo")
+			if scene.arena.fx.effects.any(func(f): return f.has("image") and f.time > 0.06 and f.time < 0.09) and rooms in [1,4,12,24]:
+				snap("spark"+str(rooms))
 			if rooms == 1: first_gap = maxi(gap,first_gap)
 			gap_max = maxi(gap,gap_max)
 			if rooms in [1,6,7,8,10,12,15,16,19,24] and absf(run.stage_elapsed-0.43)<0.012: snap("room"+str(rooms))
@@ -165,7 +191,7 @@ func _go() -> void:
 	if run.best_stage == 24:
 		check(visits==6 and draws==12 and run.checkpoint==3,"schedule")
 		check(run.earned_gold==510 and run.earned_gems==15 and run.earned_parts==8,"payout")
-	print("CHECK ",key," seed=",value," reached=",run.best_stage," active=",roundi(run.elapsed_seconds)," hp=",ceili(run.player.hp)," first=",first," gap1=",first_gap," longest=",gap_max," peak=",peak," draws=",draws," events=",event_log," skills=",run.selected_skills," failures=",failures)
+	print("CHECK ",key," seed=",value," reached=",run.best_stage," active=",roundi(run.elapsed_seconds)," hp=",ceili(run.player.hp)," first=",first," gap1=",first_gap," longest=",gap_max," combo=",scene.arena.best_chain," peak=",peak," draws=",draws," events=",event_log," skills=",run.selected_skills," failures=",failures)
 	paused = false
 	scene.arena.audio.silence()
 	scene.queue_free()

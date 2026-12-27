@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="410" viewBox="0 0 650 205">
 <defs>
-<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
-<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
-<linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#2b3960"/><stop offset="0.333" stop-color="#1c2346"/><stop offset="0.667" stop-color="#141932"/><stop offset="1.000" stop-color="#1b2242"/></linearGradient>
-<linearGradient id="ink" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#45578a"/><stop offset="0.500" stop-color="#122444"/><stop offset="1.000" stop-color="#101333"/></linearGradient>
+ <linearGradient id="ink" x2=".25" y2="1">
+  <stop stop-color="#405780"/><stop offset=".32" stop-color="#213058"/><stop offset=".84" stop-color="#182041"/><stop offset="1" stop-color="#13162b"/>
+ </linearGradient>
+ <linearGradient id="flute" x2="1" y2=".0"><stop stop-color="#49396c"/><stop offset=".56" stop-color="#564578"/><stop offset="1" stop-color="#202845"/></linearGradient>
+ <linearGradient id="lip" x2="0" y2="1"><stop stop-color="#d5ddfb"/><stop offset=".20" stop-color="#7c8ab3"/><stop offset=".34" stop-color="#49577d"/><stop offset=".38" stop-color="#18213e"/><stop offset=".94" stop-color="#6a678a"/><stop offset="1" stop-color="#2d2540"/></linearGradient>
+ <linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#fff5bb"/><stop offset=".42" stop-color="#ffd26d"/><stop offset=".55" stop-color="#b16a47"/><stop offset="1" stop-color="#fbcd75"/></linearGradient>
 </defs>
-<g stroke-linejoin="round" stroke-linecap="round">
-<path d="M5 32L34 5H614L644 30V169L614 200H33L5 170Z" stroke="#090a20" stroke-width="8" fill="url(#face)"/>
-<path d="M7 31L33 6H617L643 31V69L190 85 24 77Z" fill="#a2bfff" opacity=".10"/>
-<path d="M7 33L32 6H242L100 196H32L7 169Z" fill="url(#ink)"/>
-<path d="M12 42L40 12H400L39 17 12 67Z" fill="#c4dcff" opacity=".7"/>
-<path d="M192 81H611" fill="none" stroke="#070a20" stroke-width="3"/><path d="M192 83H611" stroke="#5f6695" stroke-width="2"/>
-<path d="M5 34L34 5 318 5 35 10 10 37 8 93Z M5 130L11 168 35 193 317 198 34 199 5 171Z" fill="url(#steel)"/>
-<path d="M4 29L32 4 70 4 37 12 4 47Z M4 161L38 192 78 199 31 199 4 174Z" fill="url(#gold)"/>
-<g transform="translate(650 0) scale(-1 1)"><path d="M5 34L34 5 318 5 35 10 10 37 8 93Z M5 130L11 168 35 193 317 198 34 199 5 171Z" fill="url(#steel)"/>
-<path d="M4 29L32 4 70 4 37 12 4 47Z M4 161L38 192 78 199 31 199 4 174Z" fill="url(#gold)"/></g>
-</g>
+<path d="M4 31L29 5H622L646 29V177L623 202H28L4 179Z" fill="#080b20" stroke="#05061a" stroke-width="5"/>
+<path d="M6 31L31 6H620L644 29V172L620 195H30L6 172Z" fill="url(#ink)" stroke="url(#lip)" stroke-width="6"/>
+<path d="M11 34L35 10H617L640 32V67H11Z" fill="url(#flute)"/>
+<path d="M11 89V34L36 10H411L35 15 16 34Z" fill="#ebeeff" opacity=".34"/>
+<path d="M10 68H640" stroke="#090d28" stroke-width="4"/>
+<path d="M10 70H640" stroke="#bbc4ff" stroke-opacity=".34" stroke-width="2"/>
+<path d="M9 34L33 10H184L154 191H32L9 169Z" fill="#0a122f" opacity=".78"/>
+<path d="M180 10L152 191" stroke="#95b5e7" stroke-opacity=".42" stroke-width="3"/>
+<path d="M3 68V28L29 2H109L36 10 11 34Z M646 68V28L620 2H541L614 10 638 34Z M5 136L13 166 36 188 90 199H28L3 173Z M645 136L637 166 614 188 560 199H622L647 173Z" fill="url(#gold)"/>
+<path d="M178 191H548" stroke="#8691af" stroke-opacity=".32" stroke-width="2"/>
 </svg>

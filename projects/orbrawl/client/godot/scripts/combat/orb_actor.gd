@@ -152,7 +152,7 @@ func _draw() -> void:
 		fill.size.x *= amount
 		draw_texture_rect_region(HP_FILL, fill, Rect2(Vector2.ZERO, HP_FILL.get_size() * Vector2(amount, 1)), tint)
 
-func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color: Color = Color("#fff0bd")) -> void:
+func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color: Color = Color("#fff0bd"), origin := "") -> void:
 	if not is_active or hp <= 0.0 or freeze or get_tree().paused or not arena.visible:
 		return
 	if team == "player" and not arena.arts.active_room:
@@ -173,7 +173,7 @@ func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color
 	if impulse.length() > 0.0 and not freeze:
 		apply_central_impulse(impulse)
 	queue_redraw()
-	arena.hit_feedback(self, impulse.normalized(), hit_color, display_hp - ceili(hp), hp <= 0.0)
+	arena.hit_feedback(self, impulse.normalized(), hit_color, display_hp - ceili(hp), hp <= 0.0, origin)
 	if hp <= 0.0:
 		is_active = false
 		if arena and arena.has_method("on_actor_defeated"):

@@ -76,11 +76,15 @@ func _run() -> void:
 		toast.visible = false
 	var deck := preload("res://scripts/combat/arts_deck.gd")
 	var choices: Array = deck.deal(deck.pools("sword",[],["dawn"],false),false,[])
+	ui.call("show_battle",{"stage_index":1,"stage_title":"첫 대결","boss":false,"stage_count":24,
+		"level":2,"xp":0,"xp_next":19,"icons":[],"gear":["dawn"],"journal":[],"skills":[],
+		"player_hp":profile.max_hp,"player_max_hp":profile.max_hp,"rivals":[],"shield":0,
+		"elapsed_seconds":5,"charge":0,"charge_max":3,"pulse":0,"state":2,"hint":"",
+		"weapon":"sword","weapon_name":"새벽의 검","weapon_art":"weapons/dawn"})
 	ui.call("show_skill_choices", choices)
-	await process_frame
-	await process_frame
+	for frame in 25: await process_frame
 	var skill_capture := _save_capture("skill-choice-320x700.png")
-	var demo_victory := {"victory": true, "stage_index": 24, "best_stage": 24, "stage_count": 24, "checkpoints": 3, "elapsed_seconds": 181, "gold": 510, "gems": 15, "parts": 8, "reward_text": "구간 보상 금화 510 · 완주 보상 금화 400 · 수정 20", "skills": ["공격력 강화", "바람의 숨결"]}
+	var demo_victory := {"victory": true, "stage_index": 24, "best_stage": 24, "stage_count": 24, "checkpoints": 3, "elapsed_seconds": 181, "gold": 510, "gems": 15, "parts": 8, "reward_text": "구간 보상 금화 510 · 완주 보상 금화 400 · 수정 20", "skills": ["날 벼리기", "빠른 손"], "icons":["atk_increase","fairys_breath"], "best_chain":12, "gear":["dawn"]}
 	ui.call("show_result", demo_victory, profile, chapter)
 	await process_frame
 	await process_frame

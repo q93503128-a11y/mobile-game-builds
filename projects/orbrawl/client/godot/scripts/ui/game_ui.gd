@@ -21,6 +21,7 @@ var modal_root: Control
 var toast_label: Label
 var armory: RefCounted
 var field: CombatView
+var combat_audio: Node
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

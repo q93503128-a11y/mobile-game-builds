@@ -35,7 +35,7 @@ func install(point: Vector2) -> void:
 	var old := position
 	position = point.clamp(arena.bounds.position + Vector2.ONE * 20, arena.bounds.end - Vector2.ONE * 20)
 	if planted and arena.arts.has("fort") and old.distance_to(position) > 70:
-		arena.arts.fire(old, old.direction_to(position), "ghost", 0.18)
+		arena.arts.fire(old, old.direction_to(position), "fort", 0.18)
 	planted = true
 	shots = mini(shots + 2, 6)
 	cooldown = minf(cooldown, 0.17) if visible else 0.17
@@ -45,6 +45,7 @@ func special() -> void:
 	pulse = 0.42
 	if salvo:
 		bonus = mini(bonus + 3, 9)
+		cooldown = minf(cooldown, 0.09)
 		visible = planted
 
 func add_charge() -> void:
@@ -67,20 +68,21 @@ func _physics_process(delta: float) -> void:
 	cooldown -= delta
 	var speed: float = 485 * arena.arts.arrow_speed()
 	var bolt := intercept(position, speed)
-	var marker: Vector2 = arena.arts.bell_target() if shots > 0 else Vector2.INF
+	# Keep three-shot volleys together. A bank used to refill the basic
+	# queue faster than it emptied, starving the skill indefinitely.
+	var rapid := bonus > 0
+	var marker: Vector2 = arena.arts.bell_target() if not rapid else Vector2.INF
 	if marker.is_finite() and position.distance_to(marker) > 1:
 		bolt = position.direction_to(marker)
 	rotation = bolt.angle()
 	queue_redraw()
 	if cooldown <= 0:
-		var kite: bool = shots > 0 and arena.arts.live("tail") and not arena.arts.live("kite") and not arena.arts.flags.get("wide_bolt",false)
+		var kite: bool = not rapid and arena.arts.live("tail") and not arena.arts.live("kite") and not arena.arts.flags.get("wide_bolt",false)
 		if kite: arena.arts.flags.wide_bolt = true
-		arena.spawn_projectile(hero, bolt, speed, power * 0.105, Art.GOLD, 28.0, position, 12 if kite else 7, "bolt" if shots > 0 else "salvo")
-		if shots > 0:
-			shots -= 1
-		else:
-			bonus -= 1
-		cooldown = 0.27
+		arena.spawn_projectile(hero, bolt, speed, power * 0.105, Art.GOLD, 28.0, position, 12 if kite else 7, "salvo" if rapid else "bolt")
+		if rapid: bonus -= 1
+		else: shots -= 1
+		cooldown = 0.10 if rapid and bonus % 3 != 0 else 0.27
 		arena.fx.burst(position + bolt * 36, Art.GOLD, 0.52, bolt.angle())
 		visible = shots + bonus > 0
 

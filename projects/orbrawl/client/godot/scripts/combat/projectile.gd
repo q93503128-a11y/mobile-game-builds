@@ -40,7 +40,7 @@ func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: fl
 		"tip": head = Art.sprite("fin")
 		"ink": head = Art.sprite("echo")
 		"bank": head = source.weapon_rig.texture
-		"arrow","feather","side": head = ARROW
+		"arrow","feather","side","kick": head = ARROW
 	velocity = direction.normalized() * speed
 	damage = hit_damage
 	tint = color

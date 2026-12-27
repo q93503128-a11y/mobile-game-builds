@@ -1,23 +1,27 @@
 extends Node
-## Short, original cues synthesized once on first battle. Isolated from
-## gameplay RNG and from the system's audio settings.
+## The bus is local to battle. Pause the impacts with the room, but let the
+## picker keep its own voices so opening a card never cuts off a parry.
 static var enabled := true
-const RATE := 22050
-const PITCH := {"bow":310.0,"guard":630.0,"bloom":387.0,"swish":219.0,"rail": 810.0, "anvil": 178.0, "slice": 555.0, "chime": 815.0, "strike": 452.0, "parry": 1320.0, "burst": 147.0, "bolt": 890.0, "gate": 660.0}
+const CUES := { # gain (dB), minimum separation in frames at 60 Hz
+	"blade":[-9,5], "slice":[-11,4], "pierce":[-10,4], "strike":[-13,4],
+	"anvil":[-9,7], "parry":[-9,5], "burst":[-10,6], "hurt":[-12,6],
+	"bow":[-16,6], "swish":[-16,6], "bolt":[-21,5], "rail":[-24,5],
+	"guard":[-13,5], "bloom":[-15,6], "chime":[-17,8], "gate":[-15,8],
+	"open":[-13,2], "learn":[-12,2], "snap":[-18,2], "chain":[-16,18]
+}
 var sounds := {}
 var voices: Array[AudioStreamPlayer] = []
-var next := 0
 var last_played := {}
-const VOLUME := {"bolt":-24,"rail":-21,"swish":-15,"bow":-16,"guard":-15,"bloom":-17,"strike":-12,"burst":-10,"chime":-16,"slice":-17}
-const INTERVAL := {"bolt":5,"rail":3,"strike":4,"guard":4,"anvil":5,"chime":6,"slice":3,"bloom":6}
+var variation := 0
 
 func prepare() -> void:
 	if not sounds.is_empty():
 		return
-	for key in PITCH:
-		sounds[key] = _render(key, PITCH[key])
-	for i in 6:
+	for key in CUES:
+		sounds[key] = load("res://assets/combat/foley/" + key + ".wav")
+	for i in 10:
 		var voice := AudioStreamPlayer.new()
+		if i >= 8: voice.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(voice)
 		voices.append(voice)
 
@@ -28,70 +32,34 @@ func silence() -> void:
 		voice.stream = null
 
 func play(key: String, pitch := 1.0) -> void:
-	if not enabled or voices.is_empty():
-		return
-	# Keep the first transient of a cluster. Use physics ticks so offline
-	# renders and real-time output hear the same cooldown.
-	var now := Engine.get_physics_frames()
-	if now - int(last_played.get(key,-100)) < int(INTERVAL.get(key,1)):
-		return
+	if not enabled or voices.is_empty(): return
+	var ui := key in ["learn","open","snap"]
+	var now := Engine.get_process_frames() if ui else Engine.get_physics_frames()
+	var cue: Array = CUES[key]
+	if now - int(last_played.get(key,-100)) < int(cue[1]): return
+	# Reserve transients for the hero, impact and reward. Cheap repetitive
+	# shots can't evict the gate, defeat or parry tail from the mixer.
+	var start := 0
+	var count := 4
+	if ui:
+		start = 8
+		count = 2
+	elif key in ["rail","bolt","swish","bow"]:
+		start = 4
+		count = 2
+	elif key in ["parry","burst","gate","chain"]:
+		start = 6
+		count = 2
+	var voice := voices[start]
+	for i in range(start,start+count):
+		if not voices[i].playing:
+			voice = voices[i]
+			break
+		if voices[i].get_playback_position() > voice.get_playback_position(): voice = voices[i]
+	if start == 4 and voice.playing and voice.get_playback_position() < 0.06: return
 	last_played[key] = now
-	var voice := voices[next]
-	next = (next + 1) % voices.size()
+	variation = (variation + 1) % 7
 	voice.stream = sounds[key]
-	voice.volume_db = VOLUME.get(key,-12)
-	voice.pitch_scale = pitch * (1.0 + (next%3 - 1)*0.035 if INTERVAL.has(key) else 1.0)
+	voice.volume_db = cue[0]
+	voice.pitch_scale = pitch * (1.0 if ui else 1.0 + (variation-3) * 0.023)
 	voice.play()
-
-func _render(key: String, hz: float) -> AudioStreamWAV:
-	var sound := AudioStreamWAV.new()
-	sound.mix_rate = RATE
-	sound.format = AudioStreamWAV.FORMAT_16_BITS
-	var duration := 0.47 if key == "gate" else (0.12 if key == "rail" or key == "bolt" else 0.26)
-	var noise := RandomNumberGenerator.new()
-	noise.seed = 417
-	var samples := roundi(duration * RATE)
-	var bytes := PackedByteArray()
-	bytes.resize(samples * 2)
-	var low := 0.0
-	for i in samples:
-		var t := float(i) / RATE
-		var phase := TAU * t * hz
-		var env := exp(-5 * t / duration) * minf(t * 900, 1.0) * minf((duration - t) * 300, 1.0)
-		var value := 0.6 * sin(phase) + 0.28 * sin(phase * 2.01)
-		var white := noise.randf_range(-1,1)
-		low = lerpf(low,white,0.18)
-		match key:
-			"gate":
-				value = (sin(phase) + sin(phase * 1.25) + sin(phase * 1.5)) / 3
-			"chime":
-				value = 0.38 * sin(phase) + 0.24 * sin(phase * 2.08) + 0.08 * sin(phase * 4.9)
-			"anvil":
-				value = 0.62 * sin(phase * 0.61 - 4 * exp(-62 * t)) + 0.16 * sin(phase * 5.03)
-				value += noise.randf_range(-0.34, 0.34) * exp(-30 * t)
-			"slice":
-				value = sin(phase * 1.4) * 0.21 + noise.randf_range(-0.42, 0.42) * exp(-16 * t)
-			"strike","burst":
-				var body := 104 if key == "strike" else 69
-				value = 0.70 * sin(TAU * t * body - 7.5 * exp(-115*t))
-				value += (0.13 * sin(phase * 3.27) + 0.15 * sin(phase * 4.93)) * exp(-17*t)
-				value += (1.40 * low + 0.27 * white) * exp(-39*t)
-			"rail":
-				value = (0.38*sin(phase*0.55)+0.18*sin(phase*1.62)+low)*exp(-60*t)
-			"guard":
-				value = 0.36*sin(phase) + 0.23*sin(phase*2.71) + 0.17*sin(phase*4.52)
-				value += white * 0.63 * exp(-90*t)
-			"bow":
-				value = 0.48*sin(phase - 2.3*exp(-55*t)) + 0.17*sin(phase*3.1)
-				value += (white*0.28 + low) * exp(-45*t)
-			"bloom":
-				value = 0.44*sin(phase*(1.0+t*1.28)) + 0.36*low
-				if t>0.024: value += 0.30*sin(phase*1.57)
-			"swish":
-				value = low * minf(2, t*132) + 0.20*white
-				value += 0.29*sin(phase * (1.6-2.8*t))
-			"bolt":
-				value = 0.88*low + 0.13*white + 0.15*sin(phase*0.69)*exp(-65*t)
-		bytes.encode_s16(i * 2, roundi(clampf(value * env, -1.0, 1.0) * 31000))
-	sound.data = bytes
-	return sound

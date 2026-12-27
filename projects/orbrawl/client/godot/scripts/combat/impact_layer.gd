@@ -12,13 +12,40 @@ const TRAVEL_SIZE := LABEL_HALF * 2 + Vector2.DOWN * RISE
 var font := Art.typeface()
 var effects: Array[Dictionary] = []
 var active_orbs: Callable
+var light := Node2D.new()
+const MARKS := {"sword":"cut","bank":"lance","dagger":"seam","seam":"seam","hammer":"crush","spear":"lance",
+	"wave":"cut","tip":"lance","ink":"cut","bow":"bolt","staff":"bloom","feather":"bolt","side":"bolt",
+	"salvo":"bolt","bolt":"bolt","needle":"bolt","petal":"bloom","shuttle":"lance","parry":"parry"}
 
 func _ready() -> void:
 	z_index = 8
+	var additive := CanvasItemMaterial.new()
+	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	light.material = additive
+	light.show_behind_parent = true
+	light.draw.connect(_draw_light)
+	add_child(light)
+	for key in ["cut","seam","crush","parry","lance","bolt","bloom","guard","break","hurt","link","portal"]:
+		Art.sprite("burst/" + key)
 
 func clear() -> void:
 	effects.clear()
 	queue_redraw()
+	light.queue_redraw()
+
+func flash(key: String, at: Vector2, span: float, angle := 0.0, life := 0.24) -> void:
+	if effects.size() >= 56: return
+	effects.append({"image":Art.sprite("burst/" + key),"at":at,"angle":angle,"size":span,
+		"life":life,"time":0.0,"spin":key in ["link","portal"]})
+	light.queue_redraw()
+
+func _draw_light() -> void:
+	for fx in effects:
+		if not fx.has("image"): continue
+		var t: float = fx.time/fx.life
+		var side: float = fx.size * (0.58 + 0.55 * ease(t,0.32))
+		light.draw_set_transform(fx.at,fx.angle + (t*1.8 if fx.spin else 0.0))
+		light.draw_texture_rect(fx.image,Rect2(-side/2,-side/2,side,side),false,Color(1,1,1,(1-t*t)*0.96))
 
 func burst(at: Vector2, tint: Color, power: float, angle := 0.0) -> void:
 	if effects.size() >= 52:
@@ -30,14 +57,22 @@ func word(label: String, at: Vector2, color := Art.CYAN) -> void:
 	_caption(label, at, -1, 0, color, false)
 
 func parry(at: Vector2) -> void:
-	burst(at, Art.CYAN, 1.25, -0.67)
+	flash("parry",at,183)
 	_caption("반격", at, -1, 0, Art.CYAN, false)
 
-func hit(actor: Node2D, dir: Vector2, tint: Color, amount: int, hurt: bool, defeated: bool) -> void:
+func hit(actor: Node2D, dir: Vector2, tint: Color, amount: int, hurt: bool, defeated: bool, origin := "") -> void:
 	var point := actor.position - dir * float(actor.radius) * 0.88
-	burst(point, tint, 0.93, dir.angle() - 0.65)
+	var key: String = "hurt" if hurt else MARKS.get(origin,"")
+	if key != "" and amount > 0:
+		var along := key in ["bolt","lance"]
+		var scale_px := 112 if key in ["bolt","hurt","bloom"] else 169
+		var pivot := point - dir * scale_px * 0.22 if along else point
+		flash(key,pivot,scale_px,dir.angle() if along or key in ["seam","cut"] else 0.0,0.19)
+	else:
+		burst(point,tint,0.74,dir.angle()-0.65)
 	if defeated:
-		burst(actor.position, Art.GOLD, 1.9, dir.angle())
+		flash("break",actor.position + Vector2.UP * 22,208,0,0.35)
+		burst(actor.position, Art.GOLD, 1.54, dir.angle())
 	if amount < 1:
 		return
 	var id := actor.get_instance_id()
@@ -92,10 +127,11 @@ func _process(delta: float) -> void:
 		if fx.time >= fx.life:
 			effects.remove_at(i)
 	queue_redraw()
+	light.queue_redraw()
 
 func _draw() -> void:
 	for fx in effects:
-		if not fx.has("label"):
+		if fx.has("power"):
 			_particles(fx)
 	draw_set_transform(Vector2.ZERO)
 	for fx in effects:

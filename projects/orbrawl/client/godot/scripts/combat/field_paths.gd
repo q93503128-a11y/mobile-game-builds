@@ -67,7 +67,7 @@ func slash(start: Vector2,end: Vector2,broad: bool) -> void:
 	for orb: Node2D in arts.arena.get_opponents("player"):
 		var near := Geometry2D.get_closest_point_to_segment(orb.position,start,end)
 		if orb.position.distance_to(near) < orb.radius+wide:
-			orb.take_weapon_hit(arts.power()*0.16,arts.hero,at.direction_to(orb.position)*26,Color("#8bfff6"))
+			orb.take_weapon_hit(arts.power()*0.16,arts.hero,at.direction_to(orb.position)*26,Color("#8bfff6"),"seam")
 
 func launch(at: Vector2, dir: Vector2) -> void:
 	if bird.is_finite(): return
@@ -90,11 +90,11 @@ func _return() -> void:
 	if not bounced or saves >= 2: return
 	saves += 1
 	arts.arena.audio.play("parry",1.0+saves*0.12)
-	arts.arena.fx.word("두 번!" if saves == 2 else "다시!",bird)
+	arts.arena.fx.word("두 번 차기" if saves == 2 else "받아차기",bird)
 	if arts.has("kick"):
 		for target: Node2D in arts.arena.get_opponents("player"):
 			if grazed.has(target.get_instance_id()):
-				arts.fire(target.position+Vector2.UP*74,Vector2.DOWN,"side",0.29)
+				arts.fire(target.position+Vector2.UP*74,Vector2.DOWN,"kick",0.29)
 	grazed.clear()
 	_fly(bird,arts.arena.volley.intercept(bird,465))
 
@@ -112,7 +112,7 @@ func tick(delta: float) -> void:
 			for orb: Node2D in arts.arena.get_opponents("player"):
 				if wheel.distance_to(orb.position)<orb.radius+32 and not scratched.has(orb.get_instance_id()):
 					scratched[orb.get_instance_id()] = true
-					orb.take_weapon_hit(arts.power()*0.25,arts.hero,Vector2.ZERO,Color.GOLD)
+					orb.take_weapon_hit(arts.power()*0.25,arts.hero,Vector2.ZERO,Color.GOLD,"wheel")
 		if wheel == rails.front():
 			rails.pop_front()
 			if rails: needle(wheel)
@@ -137,7 +137,7 @@ func tick(delta: float) -> void:
 	for orb: Node2D in arts.arena.get_opponents("player"):
 		if not grazed.has(orb.get_instance_id()) and bird.distance_to(orb.position)<orb.radius+(32 if arts.has("silk") else 19):
 			grazed[orb.get_instance_id()] = true
-			orb.take_weapon_hit(arts.power()*0.20,arts.hero,flight.normalized()*18,Color.AQUAMARINE)
+			orb.take_weapon_hit(arts.power()*0.20,arts.hero,flight.normalized()*18,Color.AQUAMARINE,"shuttle")
 
 func render() -> void:
 	for mark in stamps.values(): arts.paint("ink",mark[0]*0.91,44,Color.WHITE,mark[1].angle())

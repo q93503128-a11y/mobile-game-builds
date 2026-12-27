@@ -72,6 +72,13 @@ func _run() -> void:
 	await _tap("일시정지")
 	_check(paused and run.state == run.RunState.PAUSED, "Pause")
 	_check_labels()
+	await _tap("스킬  0")
+	var paused_view: Control = scene.ui.modal_root.get_child(0)
+	_check(paused_view.entries.is_empty(),"empty skills")
+	await _tap("장비  1")
+	_check(paused_view.entries.size()==1 and paused_view.entries[0].name=="새벽의 검","starting loadout")
+	await _tap("조우  0")
+	_check(paused_view.entries.is_empty(),"empty visits")
 	var original := Audio.enabled
 	for i in 2:
 		await _tap("전투 효과음   " + ("켬" if Audio.enabled else "끔"))
@@ -100,6 +107,18 @@ func _run() -> void:
 				await process_frame
 			var event: bool = run.state == run.RunState.EVENT
 			var option: Dictionary = run.choices[0]
+			if (picks == 3 and not event) or (visits==1 and event):
+				var original_choices: Array = run.choices.duplicate(true)
+				var pos: Vector2 = run.player.position
+				await _tap("내 능력 보기")
+				var book: Control = scene.ui.modal_root.get_child(0)
+				await _tap(run.selected_skill_names[0])
+				_check(book.inspected==0 and book.entries.size()==run.selected_skills.size(),"inspect first skill")
+				await _tap("조우  %d" % visits)
+				_check(book.entries.size()==visits,"inspect visits")
+				await _tap("선택으로 돌아가기")
+				for settle in 20: await process_frame
+				_check(paused and run.choices==original_choices and run.player.position==pos,"no reroll or movement")
 			await _tap(option.name)
 			if event:
 				visits += 1
@@ -113,6 +132,10 @@ func _run() -> void:
 			break
 	_check(picks == 12 and visits == 6 and scene.last_result.victory and "twin" in run.selected_skills and "echo" in run.selected_skills, "Win with a complete set of choices")
 	if failures.is_empty():
+		await _tap("내 능력 보기")
+		await _tap("조우  6")
+		_check(scene.ui.screen_root.get_child(0).entries.size()==6,"result journal")
+		await _tap("결과로 돌아가기")
 		await _tap("구간 보상 확인")
 		await create_timer(0.35).timeout
 		await _tap("닫기")
@@ -122,5 +145,11 @@ func _run() -> void:
 		_check(claimed != null and claimed.disabled, "Claim state")
 		await _tap("홈으로")
 		_check(scene.current_view == "home" and not paused, "Return after win")
+	# Headless fixed-step sessions can close before the final audio buffer
+	# has actually retired. Exercise teardown while the tree is still live.
+	scene.queue_free()
+	for frame in 12:
+		OS.delay_msec(12)
+		await process_frame
 	print("COMBAT_ART_QA picks=%d failures=%s" % [picks, failures])
 	quit(0 if failures.is_empty() else 1)
