@@ -21,6 +21,7 @@ var head: Texture2D
 var kind := ""
 var bounces := 0
 var pierced := {}
+var salvo_group := {}
 var volley_id := 0
 var grown := false
 var origin: Vector2
@@ -41,10 +42,17 @@ func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: fl
 		"ink": head = Art.sprite("echo")
 		"bank": head = source.weapon_rig.texture
 		"arrow","feather","side","kick": head = ARROW
+	if kind == "comet": energize()
 	velocity = direction.normalized() * speed
 	damage = hit_damage
 	tint = color
 	knockback = force
+
+func energize() -> void:
+	var glow := CanvasItemMaterial.new()
+	glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	material = glow
+	head = Art.sprite("burst/comet")
 
 func _ready() -> void:
 	previous_position = global_position
@@ -97,6 +105,10 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, velocity.angle())
+	if kind == "comet" or (kind == "needle" and grown):
+		var span := 162 if kind == "comet" else 110
+		draw_texture_rect(head,Rect2(radius - span,-span * 0.5,span,span),false)
+		return
 	var length := (56.0 if head == ARROW else 66.0) if radius <= 10 else 78.0
 	var height := length * head.get_height() / head.get_width()
 	var tip := radius - length

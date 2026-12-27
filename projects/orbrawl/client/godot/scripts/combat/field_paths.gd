@@ -33,8 +33,8 @@ func rail(at: Vector2,wall: int) -> void:
 		stamps[wall] = [at,d]
 		if wall != arts.prev_wall:
 			if stamps.size()==4 and arts.has("four"):
+				arts.arena.resonance.mark(arts.arena,"four","사방인",at,"scissors","surge","print",true)
 				for mark in stamps.values(): arts.fire(mark[0],mark[1],"ink",0.39,585,16)
-				arts.arena.fx.word("사방인",at)
 				stamps.clear()
 				recent.clear()
 			else:
@@ -55,6 +55,12 @@ func rail(at: Vector2,wall: int) -> void:
 
 func needle(at: Vector2) -> void:
 	var d := at.direction_to(Vector2.ZERO)
+	if arts.has("drum"):
+		var bell: Vector2 = arts.bell_target()
+		if bell.is_finite() and bell.distance_to(at) > 1:
+			arts.fire(at,at.direction_to(bell),"needle",0.11 if arts.has("split") else 0.16)
+			if arts.has("split"): arts.fire(at,d.rotated(0.23),"needle",0.11)
+			return
 	if arts.has("split"):
 		for side in [-0.23,0.23]: arts.fire(at,d.rotated(side),"needle",0.11)
 	else:
@@ -84,7 +90,9 @@ func _fly(at: Vector2,dir: Vector2) -> void:
 	flight_left = 2.2 + (0.50 if arts.has("silk") or arts.has("spool") else 0.0)
 
 func contact(at: Vector2) -> void:
-	if arts.has("meet") and bird.distance_to(at)<31: _return()
+	if arts.has("meet") and bird.distance_to(at)<31 and bounced and saves<2:
+		arts.arena.resonance.mark(arts.arena,"meet","마중",bird,"starfall","shower","shuttle")
+		_return()
 
 func _return() -> void:
 	if not bounced or saves >= 2: return
@@ -127,6 +135,7 @@ func tick(delta: float) -> void:
 	if flight_left <= 0 or not bounds.has_point(bird):
 		if bounced or flight_left<=0:
 			if saves == 2 and arts.has("festival"):
+				arts.arena.resonance.mark(arts.arena,"festival","백중놀이",history[2],"scissors","surge","shuttle",true)
 				for i in 3: slash(history[i],history[i+1] if i<2 else bird,true)
 			bird = Vector2.INF
 			return

@@ -1,5 +1,46 @@
 # 초록의 회랑 전투 그래픽과 사운드 출처
 
+## 후속 교체 · 망치와 연계 효과
+
+[조건과 실제 검수](HAMMER_RESONANCE.md) · 2026-12-27 KST
+
+`burst/`에 전용 효과 6개를 추가했다. OpenAI 이미지 생성 도구로 검정 바탕 1536×1024 원화를 생성하고 FFmpeg로 아래 정사각형을 나눠 각각 288×288 PNG로 내보냈다. 검은 영역은 가산 합성 시 밝기를 더하지 않는다. `link_banner.svg`는 직접 만든 조합명 프레임이다. 테두리 안의 두 아이콘과 한글은 실행 중에 바뀐다.
+
+| PNG | 왼쪽, 위, 한 변(px) | 용도 |
+|---|---|---|
+| `rift_stone.png` | 18, 0, 492 | 망치 머리 적중과 여진이 벽에 도달하는 순간 |
+| `brass_ring.png` | 526, 0, 480 | 되감기는 파동과 바늘 충전 |
+| `comet.png` | 1024, 1, 500 | 유성시와 강화 바늘의 진행 방향 |
+| `peony.png` | 12, 489, 500 | 씨앗의 연쇄 개화 |
+| `scissors.png` | 518, 491, 496 | 교차하는 검기와 절단 |
+| `starfall.png` | 1028, 490, 488 | 관통탄 발동과 조합 성공 |
+
+`foley/`에 기존 Kenney CC0 효과음으로 만든 다섯 믹스를 추가했다. 원본 링크와 변환 방식은 아래 효과음 항목과 같다. 첫 두 효과는 망치와 반향, 다음 두 효과는 연계 강조와 잔타, 마지막은 개화 계열에 사용한다. 아래 파일은 원본 배속, 상대 진폭, 지연을 기록했다. 게임의 볼륨은 별도다.
+
+| 파일 | ms | 원본 배합 |
+|---|---:|---|
+| `maul.wav` | 420 | `explosionCrunch_003` ×0.7 / 0.96<br>`chop` ×0.56 / 0.78 / +10ms<br>`impactMetal_heavy_000` ×0.8 / 0.47 / +21ms<br>`cloth_3` ×0.71 / 0.24 |
+| `peal.wav` | 620 | `impactMetal_heavy_001` ×1.11 / 0.54<br>`impactMetal_light_003` ×1.52 / 0.31 / +38ms<br>`handle_coins` ×0.87 / 0.13 / +53ms<br>`explosionCrunch_001` ×0.85 / 0.5<br>`cloth_3` ×0.62 / 0.22 |
+| `surge.wav` | 510 | `cloth_3` ×1.13 / 0.52 / 역재생<br>`explosionCrunch_004` ×1.26 / 0.78 / +41ms<br>`draw_knife_2` ×1.07 / 0.6 / +34ms<br>`impactMetal_light_003` ×1.11 / 0.35 / +59ms<br>`belt_handle_1` ×1.07 / 0.18 / +131ms |
+| `scatter.wav` | 150 | `cloth_3` ×1.35 / 0.42<br>`drop_leather` ×1.23 / 0.55<br>`metal_click` ×1.25 / 0.16 / +6ms |
+| `shower.wav` | 530 | `knife_slice_2` ×1.12 / 0.87<br>`handle_coins` ×1.14 / 0.57 / +32ms<br>`cloth_3` ×0.77 / 0.51 / +11ms<br>`impactMetal_light_003` ×1.45 / 0.24 / +120ms |
+
+<details>
+<summary>전투 효과 원화 프롬프트</summary>
+
+```text
+An original premium 2D action game VFX sprite atlas, landscape 3:2. Black background #000000. EXACT 3 COLUMNS, TWO ROWS OF SQUARE CELLS with NO dividing lines. SIX SEPARATE and identically scaled brush-painted magical energy sprites for compositing via additive blending, top down orthographic, vivid warm or cold color, crisp hand-drawn angular tips. Each precisely centered in its own third of the width and half of the height. Each effect contained INSIDE 76 percent of its own square with even solid black margins between sprites and at all outer edges. These are sparse short lived 2D effects, not an illustration of objects. Black negative space throughout, no scenery, no shadows, no text, no logo, no UI, no characters, no actual objects.
+1 top left: golden amber THUNDEROUS GROUND FISSURE, several thick stylized molten orange cracks spiraling out in a star around a tiny white point on a flat black ground, jagged splintered rocks fly out. No painted ground.
+2 top middle: perfectly ROUND shimmering golden-white brush shockwave concentric sonic ripple ring with flying gold flecks, black EMPTY center. Very thin glowing ring at outer circumference.
+3 top right: luminous electric cyan and pale gold horizontal Piercing STAR lance of energy driving sharply to the RIGHT. Delicate tapered twin spiral brushstrokes and sparks around this single angular strike. Very long and thin, aligned to horizontal center.
+4 bottom left: spectacular hot magenta and apricot magical peony, brush strokes of swirling pink petal-shaped embers, in a radial explosion. Black hole at center.
+5 bottom middle: two ice blue and silver scythe-shaped slashes crossing in a dramatic, sharp X, blue wind. Tiny silver shards.
+6 bottom right: deep violet and warm gold, six narrow crystal blades exploding outward in a beautiful spiral around a luminous small hollow star. Black center.
+Bold intentional shapes like high-end hand-animated Japanese action RPG effects. Emphasize the spark and cutting edge, strong bright white-gold core along thin brush shapes, limited glow, extremely BLACK background and clean separation. No filled areas of white. No borders.
+```
+
+</details>
+
 2026-12-27 KST · [전투 변경과 검수](COMBAT_POLISH.md) · [기존 출처 대장](../client/godot/assets/ui/ASSET_PROVENANCE.md)
 
 경로는 [client/godot/assets/combat](../client/godot/assets/combat) 기준이다. 이 문서는 이번 교체분을 다룬다. 이전에 기록한 절차적 전투음과 전투 공 SVG는 옛 버전의 제작 기록이다.

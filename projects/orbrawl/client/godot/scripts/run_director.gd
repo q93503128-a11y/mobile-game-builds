@@ -345,6 +345,7 @@ func _snapshot() -> Dictionary:
 		"chain": arena.chain_hits if arena.last_contact <= arena.LINK_WINDOW else 0,
 		"damage": arena.chain_damage,
 		"last_skill": arena.last_skill,
+		"resonance": arena.resonance.badge,
 		"best_chain":arena.best_chain,
 		"charge": arena.volley.charge,
 		"charge_max": arena.volley.CHARGES,

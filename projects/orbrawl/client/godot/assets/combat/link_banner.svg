@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="940" height="196" viewBox="0 0 470 98">
+ <defs>
+  <linearGradient id="steel" x2="0" y2="1">
+   <stop stop-color="#ffefb2"/><stop offset=".23" stop-color="#e89640"/><stop offset=".49" stop-color="#ffef95"/><stop offset=".71" stop-color="#bc6028"/><stop offset="1" stop-color="#ecb152"/>
+  </linearGradient>
+  <linearGradient id="indigo" x2="0" y2="1">
+   <stop stop-color="#75468d"/><stop offset=".38" stop-color="#3c2a65"/><stop offset=".61" stop-color="#211d4b"/><stop offset="1" stop-color="#10132d"/>
+  </linearGradient>
+  <radialGradient id="sapphire">
+   <stop stop-color="#333163"/><stop offset=".8" stop-color="#131532"/><stop offset="1" stop-color="#060e25"/>
+  </radialGradient>
+  <g id="side">
+   <path d="M21 21 L112 11 L86 44 L113 84 L28 77 L3 49Z" fill="url(#steel)" stroke="#120e25" stroke-width="5" stroke-linejoin="round"/>
+   <path d="M88 40 L118 25 L94 46 L112 61 L87 56 L87 72 L70 46Z" fill="#ffb93f"/>
+   <path d="M87 45 L117 36 L91 49" fill="#ffffdb"/>
+   <path d="M33 5 L74 5 L95 27 V70 L74 91 H32 L11 70 V27Z" fill="url(#steel)" stroke="#140d25" stroke-width="4"/>
+   <path d="M34 10 H72 L89 28 V68 L72 85 H34 L17 68 V28Z" fill="url(#sapphire)" stroke="#fff0a9" stroke-width="2"/>
+   <path d="M5 48 L13 33 L20 48 L13 63Z" fill="#61e8ff" stroke="#1e143b" stroke-width="3"/>
+   <path d="M10 47 L13 39 L14 49Z M29 11 L34 7 H72 L76 11Z" fill="#fffeda"/>
+  </g>
+ </defs>
+ <path d="M41 13 L152 8 L235 4 L318 8 L429 13 L450 50 L425 84 L235 96 L45 84 L20 50Z" fill="url(#steel)" stroke="#0b0b27" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M49 18 L235 9 L421 18 L426 77 L235 89 L44 77Z" fill="url(#indigo)" stroke="#482449" stroke-width="2"/>
+ <path d="M67 18 L235 10 L402 18 L368 34 L235 25 L100 34Z" fill="#f1a6ff" opacity=".11"/>
+ <path d="M95 16 L235 10 L375 16 L235 13Z M126 84 L235 88 L344 84 L235 92Z" fill="#fff0a8"/>
+ <use xlink:href="#side"/><use xlink:href="#side" transform="translate(470 0) scale(-1 1)"/>
+</svg>

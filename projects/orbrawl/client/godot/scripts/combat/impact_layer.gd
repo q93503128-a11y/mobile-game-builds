@@ -25,7 +25,7 @@ func _ready() -> void:
 	light.show_behind_parent = true
 	light.draw.connect(_draw_light)
 	add_child(light)
-	for key in ["cut","seam","crush","parry","lance","bolt","bloom","guard","break","hurt","link","portal"]:
+	for key in ["cut","seam","crush","parry","lance","bolt","bloom","guard","break","hurt","link","portal","rift_stone","brass_ring","comet","peony","scissors","starfall"]:
 		Art.sprite("burst/" + key)
 
 func clear() -> void:
@@ -36,7 +36,7 @@ func clear() -> void:
 func flash(key: String, at: Vector2, span: float, angle := 0.0, life := 0.24) -> void:
 	if effects.size() >= 56: return
 	effects.append({"image":Art.sprite("burst/" + key),"at":at,"angle":angle,"size":span,
-		"life":life,"time":0.0,"spin":key in ["link","portal"]})
+		"life":life,"time":0.0,"spin":key in ["link","portal","peony","starfall"]})
 	light.queue_redraw()
 
 func _draw_light() -> void:

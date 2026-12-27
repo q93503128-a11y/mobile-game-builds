@@ -5,6 +5,8 @@ var arena: Node2D
 var weapon_id: String = "sword"
 const SPIN := {"hammer":2.55,"sword":4.6,"dagger":8.0}
 var elapsed: float = 0.0
+var since_hammer := 0.0
+var recovery := 0.0
 var angle: float = 0.0
 const Art := preload("res://scripts/combat/duel_art.gd")
 const SWING := preload("res://assets/combat/swing.svg")
@@ -42,6 +44,8 @@ func configure(source_orb: Node2D, arena_node: Node2D, weapon: String) -> void:
 
 func begin_room() -> void:
 	hit_cooldowns.clear()
+	since_hammer = 0.0
+	recovery = 0.0
 	shot_cooldown = 0.35
 	cycle = 0
 	shot_count = 0
@@ -84,6 +88,10 @@ func _physics_process(delta: float) -> void:
 			var dagger := weapon_id == "dagger"
 			var hammer := weapon_id == "hammer"
 			var step := float(SPIN[weapon_id]) * speed * delta
+			if hero and hammer:
+				since_hammer += delta
+				recovery = maxf(0.0,recovery - delta)
+				step *= hammer_tempo()
 			if orb.is_boss and orb.hp < orb.max_hp * 0.5:
 				step *= 0.82
 			angle += step * dir
@@ -99,7 +107,7 @@ func _physics_process(delta: float) -> void:
 				reach += smoothstep(1.5,3.1,arena.last_contact) * (60 if dagger else 38)
 			if hero and arts.wide(): reach += 17.0
 			if hammer:
-				_swing(previous, 0.78, 175, 1.62)
+				_swing(previous, 0.68 if hero else 0.78, 175, 1.62)
 			elif dagger:
 				_swing(previous, 0.20, 42, 0.74)
 			else:
@@ -162,6 +170,13 @@ func _physics_process(delta: float) -> void:
 	rotation = angle
 	queue_redraw()
 
+# Only the hammer changes angular speed. The first crossing, incoming
+# direction and rigid body velocity are independent of this recovery curve.
+func hammer_tempo() -> float:
+	var pickup := 0.19 * smoothstep(0.64,1.08,since_hammer)
+	pickup += 0.56 * smoothstep(1.22,2.48,since_hammer)
+	return 1.0 + pickup - 0.62 * smoothstep(0.0,0.09,recovery)
+
 func _swing(previous: float, cooldown: float, force: float, strength: float) -> void:
 	var samples := clampi(ceili(absf(angle - previous) / 0.07), 1, 16)
 	for target: Node2D in _opponents():
@@ -175,7 +190,10 @@ func _swing(previous: float, cooldown: float, force: float, strength: float) -> 
 				hit_cooldowns[target.get_instance_id()] = cooldown
 				var damage := float(orb.attack_power) * (0.35 if orb == arena.player else 0.275) * damage_scale * strength
 				if orb == arena.player:
-					var head := point.length() + float(target.radius) >= _grip() + (reach - _grip()) * 0.60
+					var head := weapon_id != "hammer" or _hammer_head(point.rotated(-heading),target.radius)
+					if weapon_id == "hammer":
+						since_hammer = 0.0
+						recovery = 0.10 if head else 0.035
 					arena.arts.direct(target, damage, point.normalized() * force, 0 if front else 1, head, back)
 				else:
 					if orb.heavy:
@@ -188,6 +206,11 @@ func _swing(previous: float, cooldown: float, force: float, strength: float) -> 
 func _grip() -> float:
 	return float(orb.radius) * 0.68
 
+func _hammer_head(local: Vector2, radius: float) -> bool:
+	var length := reach - _grip()
+	var head := Rect2(_grip() + length * 0.6, -length * 0.24, length * 0.34, length * 0.48)
+	return local.distance_to(local.clamp(head.position,head.end)) <= radius
+
 func _touches(point: Vector2, heading: float, radius: float) -> bool:
 	# Same local space as the sprite. The hammer head is much wider than its shaft.
 	var p := point.rotated(-heading)
@@ -196,11 +219,8 @@ func _touches(point: Vector2, heading: float, radius: float) -> bool:
 	if orb == arena.player and arena.arts.wide(): width += 4
 	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"):
 		width += 4
-	if weapon_id == "hammer":
-		var length := reach - grip
-		var head := Rect2(grip + length * 0.6, -length * 0.24, length * 0.34, length * 0.48)
-		if p.distance_to(p.clamp(head.position, head.end)) <= radius:
-			return true
+	if weapon_id == "hammer" and _hammer_head(p,radius):
+		return true
 	var nearest := Vector2(clampf(p.x, grip, reach - width), 0)
 	return p.distance_to(nearest) <= radius + width
 
@@ -263,6 +283,8 @@ func _draw() -> void:
 			var power := 0.0
 			if orb.team == "player":
 				power = float(arena.volley.charge) / arena.volley.CHARGES
+				if weapon_id == "hammer":
+					power = minf(1.0,smoothstep(1.0,2.5,since_hammer) + recovery * 10.0)
 			var extent := reach * 1.19
 			var sweep := Rect2(0, -extent, extent, extent)
 			draw_texture_rect(SWING, sweep, false, Color(tint, 0.56 + 0.43 * power))

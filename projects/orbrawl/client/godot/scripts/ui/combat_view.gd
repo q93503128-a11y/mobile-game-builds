@@ -159,8 +159,16 @@ func _hud() -> void:
 	stage = snapshot.stage_index
 	var extra := half - 620.0
 	var top := -half + 8 + extra * 0.17
-	_icon("banner", Rect2(145, top, 430, 94))
-	_label("1-%s   %s" % [stage, snapshot.stage_title], Rect2(172, top + 6, 376, 62), 28 if stage >= 10 or snapshot.boss else 32, Art.GOLD)
+	refs.banner = _icon("banner", Rect2(145, top, 430, 94))
+	refs.room_name = _label("1-%s   %s" % [stage, snapshot.stage_title], Rect2(172, top + 6, 376, 62), 28 if stage >= 10 or snapshot.boss else 32, Art.GOLD)
+	refs.link = _icon("link_banner",Rect2(125,top,470,98))
+	refs.link.pivot_offset = Vector2(235,49)
+	refs.link.visible = false
+	refs.link_id = -1
+	refs.first = _icon("dormant",Rect2(22,17,62,62),refs.link)
+	refs.second = _icon("dormant",Rect2(386,17,62,62),refs.link)
+	refs.link_name = _label("",Rect2(116,5,238,50),35,Art.GOLD,refs.link)
+	refs.link_pair = _label("",Rect2(98,46,274,39),24,Color.WHITE,refs.link)
 	refs.timer = _label("", Rect2(10, top + 15, 134, 58), 32)
 	refs.pause = _action("일시정지", Rect2(609, top, 92, 92), host.pause_requested.emit, "pause")
 	var y := top + 100 + extra * 0.22
@@ -217,6 +225,22 @@ func _hud() -> void:
 		refs.hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	refresh(snapshot)
 
+func _show_link(badge: Dictionary) -> void:
+	refs.room_name.visible = badge.is_empty()
+	refs.banner.visible = badge.is_empty()
+	refs.link.visible = not badge.is_empty()
+	if badge.is_empty() or refs.link_id == badge.serial: return
+	refs.link_id = badge.serial
+	refs.first.texture = _tex(badge.first)
+	refs.second.texture = _tex(badge.second)
+	refs.link_name.text = badge.caption
+	refs.link_pair.text = badge.pair
+	refs.link_name.add_theme_color_override("font_color", Art.GOLD if badge.major else Art.CYAN)
+	refs.link.scale = Vector2(0.80,0.92)
+	var pop: Tween = refs.link.create_tween()
+	pop.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	pop.tween_property(refs.link,"scale",Vector2.ONE,0.19).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func refresh(data: Dictionary) -> void:
 	snapshot = data
 	if stage != data.stage_index:
@@ -224,6 +248,7 @@ func refresh(data: Dictionary) -> void:
 		return
 	if refs.is_empty():
 		return
+	_show_link(data.get("resonance",{}))
 	refs.timer.text = _clock(data.elapsed_seconds)
 	refs.pause.disabled = data.state != Run.RunState.FIGHTING
 	refs.life.value = data.player_hp / data.player_max_hp

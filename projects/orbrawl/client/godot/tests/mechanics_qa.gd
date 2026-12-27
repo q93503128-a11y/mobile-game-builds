@@ -32,9 +32,16 @@ func _run() -> void:
 	_contacts()
 	_rooms()
 	_combat_feedback()
+	_hammer_tempo()
+	_resonant_needle()
+	_salvo_links()
+	_audio_priority()
 	field.queue_free()
-	await process_frame
-	await process_frame
+	# Fixed-step simulations can finish before the audio thread has mixed
+	# even one buffer. Allow it to retire the playback handles under test.
+	for frame in 12:
+		OS.delay_msec(12)
+		await process_frame
 	print("MECHANICS checks=",checks," cards=",offered.size()," encounters=",seen.keys()," failures=",failures)
 	quit(int(not failures.is_empty()))
 
@@ -246,3 +253,123 @@ func _combat_feedback() -> void:
 	field.arts.shoot(Vector2.RIGHT,500.0,1)
 	var bolt: Node2D = field.projectiles.back()
 	check(bolt.kind=="feather" and bolt.position==origin and bolt.velocity.is_equal_approx(predicted*500.0),"feather intercept")
+
+func _hammer_tempo() -> void:
+	_start(["fault"])
+	var rig: Node2D = field.player.weapon_rig
+	check(is_equal_approx(rig.hammer_tempo(),1.0),"unchanged opening angle")
+	rig.since_hammer = 3
+	check(rig.hammer_tempo() > 1.4 and rig.hammer_tempo() < 1.8,"miss recovery cap")
+	rig.since_hammer = 0
+	rig.recovery = 0.1
+	check(rig.hammer_tempo() < 0.5,"local impact drag")
+	rig.begin_room()
+	check(is_equal_approx(rig.hammer_tempo(),1.0),"clean next swing")
+	var arts := field.arts
+	var enemy: Node2D = field.enemies.front()
+	enemy.hp = 500
+	arts.direct(enemy,1,Vector2.RIGHT,0,false)
+	check(arts.fissures.is_empty(),"shaft leaves no mark")
+	arts.direct(enemy,1,Vector2.RIGHT)
+	arts.rail(enemy,Vector2(312,0))
+	var rail_due: float = arts.bells.front().due
+	check(is_equal_approx(rail_due,0.15),"fissure waits for wall")
+	_start(["vesper"])
+	enemy = field.enemies.front()
+	enemy.hp = 500
+	arts.direct(enemy,1,Vector2.RIGHT)
+	check(arts.bells.front().due > rail_due,"planted bell delay")
+	arts.enemy_bell(Vector2.ZERO)
+	check(is_equal_approx(arts.bells.back().due,0.64),"enemy timing untouched")
+	arts.cards.append_array(["wedge","double"])
+	enemy.position = Vector2(80,0)
+	arts.explode(Vector2.ZERO,120,0.25,"vesper")
+	var wave: Dictionary = arts.rings.back()
+	var hp: float = enemy.hp
+	for tick in 18: arts._advance_ring(wave,1.0/60)
+	check(is_equal_approx(enemy.hp,hp),"single outward contact")
+	for tick in 18: arts._advance_ring(wave,1.0/60)
+	check(enemy.hp < hp and wave.returning.size()==1 and not wave in arts.rings,"single return contact")
+	check(field.resonance.caption=="겹울림","real return receipt")
+	arts.explode(Vector2.ZERO,120,0.25,"vesper")
+	wave = arts.rings.back()
+	enemy.position = Vector2(245,0)
+	hp = enemy.hp
+	for tick in 36: arts._advance_ring(wave,1.0/60)
+	check(enemy.hp == hp and wave.returning.is_empty(),"escaped return")
+	field.reset_encounter(Chapter.rooms()[2].enemies,3)
+	check(field.resonance.badge.is_empty() and arts.rings.is_empty(),"no stale link at door")
+
+func _resonant_needle() -> void:
+	_start(["fault"])
+	var arts := field.arts
+	var enemy: Node2D = field.enemies.front()
+	var needle: Node2D = arts.fire(Vector2(70,0),Vector2.LEFT,"needle",0.1)
+	var initial: float = needle.damage
+	arts.bell(needle.position,"danger")
+	arts.cards.append_array(["hoop","drum"])
+	arts.interact(needle)
+	check(not needle.grown and arts.bells.front().due>0.0,"hostile bell protected")
+	arts.bell(needle.position,"hammer")
+	check(not arts.interact(needle) and needle.grown and arts.bells.back().due==0,"needle sounds bell without deletion")
+	var amplified: float = needle.damage
+	arts.interact(needle)
+	check(amplified > initial and needle.damage==amplified,"one amplification")
+	check(arts.projectile_hit(needle,enemy) and field.resonance.caption=="천둥비","needle through")
+	arts.bells.clear()
+	arts.explode(Vector2.ZERO,120,0.1,"hammer")
+	arts.rings.back().age = 0.20
+	needle = arts.fire(Vector2(120,0),Vector2.LEFT,"needle",0.1)
+	arts.interact(needle)
+	check(needle.grown,"catch wave at rim")
+	needle = arts.fire(Vector2.ZERO,Vector2.LEFT,"needle",0.1)
+	arts.interact(needle)
+	check(not needle.grown,"hollow ring centre")
+
+func _salvo_links() -> void:
+	_start(["dawn"])
+	var arts := field.arts
+	arts.cards.append_array(["turret","salvo"])
+	var enemy: Node2D = field.enemies.front()
+	enemy.hp = 900
+	var mount := field.volley
+	mount.turret = true
+	mount.salvo = true
+	mount.install(Vector2(200,-312))
+	mount.special()
+	mount.special()
+	var bolts: Array[Node2D] = []
+	for i in 6:
+		mount._physics_process(0.30)
+		bolts.append(field.projectiles.back())
+	for i in [2,1,4,5]:
+		arts.projectile_hit(bolts[i],enemy)
+	check(field.projectiles.size()==6 and field.resonance.badge.is_empty(),"no pooling incomplete salvos")
+	arts.projectile_hit(bolts[0],enemy)
+	var comet: Node2D = field.projectiles.back()
+	check(field.projectiles.size()==7 and comet.kind=="comet","one perfect burst")
+	check(field.resonance.caption=="유성시" and comet.origin==bolts[0].origin,"shot leaves wall")
+	var current := field.resonance.serial
+	check(arts.projectile_hit(comet,enemy) and field.projectiles.size()==7,"pierce without recursion")
+	arts.projectile_hit(bolts[3],enemy)
+	check(field.projectiles.size()==8 and field.resonance.serial==current,"UI throttle independent from damage")
+	field.resonance.tick(2.0)
+	check(field.resonance.badge.is_empty(),"link expiry")
+
+func _audio_priority() -> void:
+	var audio := field.audio
+	audio.silence()
+	Sound.enabled = true
+	audio.play("bolt")
+	audio.play("rail")
+	check(audio.last_played.has("bolt") and not audio.last_played.has("rail"),"shared launch budget")
+	audio.play("peal")
+	audio.play("scatter")
+	audio.play("hurt")
+	audio.play("snap")
+	check(audio.last_played.has("peal") and not audio.last_played.has("scatter"),"accent ducks chatter")
+	check(audio.last_played.has("hurt") and audio.last_played.has("snap"),"hurt and interface audible")
+	Sound.enabled = false
+	audio.silence()
+	audio.play("surge")
+	check(audio.last_played.is_empty() and audio.voices.all(func(v): return v.stream==null),"no stale sound")

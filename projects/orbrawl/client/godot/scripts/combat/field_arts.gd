@@ -270,11 +270,14 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 			if head:
 				if has("vesper"): bell(at,"vesper")
 				else: fissures[id] = clock + 2.47 * (1.4 if has("knot") else 1.0)
-				arena.audio.play("anvil")
+				arena.audio.play("maul")
+				arena.fx.flash("rift_stone",at,144,impulse.angle(),0.28)
 				arena.fx.burst(at,Art.GOLD,1.41)
+			else: arena.audio.play("anvil",1.34)
 		"dagger":
 			if stitch and stitch.side != side and (has("tailor") or id == stitch.id):
 				var start: Vector2 = stitch.at
+				if stitch.repeat: arena.resonance.mark(arena,"seam","연속 재단",at,"scissors","surge")
 				var resew := has("seam") and not bool(stitch.repeat)
 				stitch.clear()
 				paths.slash(start,at,has("reverb"))
@@ -290,6 +293,8 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 			elif not stitch: sew(side,id,at,false)
 			arena.audio.play("slice",1.22)
 		"spear":
+			if not back and hero.weapon_rig.boost and hero.weapon_rig.reach > 187:
+				arena.resonance.mark(arena,"cross","회마 연격",at,"scissors","surge")
 			if not back and hero.weapon_rig.reach > 187 and not special_healed and has("heron"):
 				special_healed = true
 				connected()
@@ -302,6 +307,7 @@ func sew(side: int,id: int,at: Vector2,repeat: bool) -> void:
 	stitch = {"side":side,"id":id,"at":at,"until":clock+span,"repeat":repeat}
 
 func dead(target: Node2D) -> void:
+	fissures.erase(target.get_instance_id())
 	seeds.erase(target.get_instance_id())
 	if target.has_meta("fed"): sprout(target.position)
 	if stitch and stitch.id == target.get_instance_id() and not has("tailor"): stitch.clear()
@@ -406,6 +412,7 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 			if has("eyelet") and shot.volley_id != 0:
 				through = target.get_meta("volley",0) == shot.volley_id
 				target.set_meta("volley",shot.volley_id)
+				if through: arena.resonance.mark(arena,"eyelet","꿰뚫기",at,"starfall","surge")
 			if shot.kind == "arrow" and has("hall"): feather = at
 			if shot.kind == "seed" and has("magpie") and shot.pierced.size()==1:
 				if has("calyx") and not shot.grown: calyx = at
@@ -413,18 +420,40 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 			if shot.kind in ["seed","arrow"]:
 				direct(target,shot.damage,impulse)
 				if shot.grown and has("bloom"):
+					arena.resonance.mark(arena,"bloom","겹꽃",at,"peony","shower")
 					explode(at,112,0.22)
 					explode(at,60,0.15)
 				return through
 			if shot.kind == "feather": connected()
+		"salvo":
+			if not shot.salvo_group.is_empty():
+				shot.salvo_group.count += 1
+				if shot.salvo_group.count == 3:
+					var bolt := fire(shot.origin,shot.velocity,"comet",0.48,820,16)
+					if bolt:
+						arena.resonance.mark(arena,"salvo","유성시",at,"starfall","surge","turret",true)
+		"comet":
+			through = true
+			arena.fx.flash("comet",at - shot.velocity.normalized()*56,199,shot.velocity.angle())
+		"needle":
+			if shot.grown:
+				through = true
+				arena.resonance.mark(arena,"drum","천둥비",at,"starfall","peal","hoop",true)
 		"bolt":
 			if has("latch"): fan(at,impulse.normalized(),3,0.12,id)
 		"parry":
 			if has("dawn"): arena.charge_blade()
-		"wave","tip": connected()
+		"wave","tip":
+			if shot.kind == "wave" and has("echo"):
+				arena.resonance.mark(arena,"echo","쌍월참",at,"scissors","surge")
+			elif shot.kind == "tip" and has("cross") and hero.weapon_rig.boost:
+				arena.resonance.mark(arena,"cross","회마 연격",at,"scissors","surge")
+			connected()
 		"ink":
 			if marked.erase(id): shot.damage *= 1.5
-			if seeds.has(id) and has("inkflower"): blossom(target,false)
+			if seeds.has(id) and has("inkflower"):
+				arena.resonance.mark(arena,"inkflower","먹꽃",at,"peony","shower","print",true)
+				blossom(target,false)
 	if target.is_active: target.take_weapon_hit(shot.damage,hero,impulse,shot.tint,shot.kind)
 	return through
 
@@ -462,12 +491,28 @@ func interact(shot: Node2D) -> bool:
 		shot.grown = true
 	if shot.kind in ["bolt","feather"]: paths.contact(shot.position)
 	objective(shot.position,shot.radius+12)
-	if shot.kind == "bolt" or (shot.kind == "needle" and has("drum")):
+	var beater: bool = shot.kind == "needle" and has("drum") and not shot.grown
+	if shot.kind == "bolt" or beater:
 		for mark in bells:
-			if can_ring(mark) and shot.position.distance_to(mark.at) < 27:
+			if can_ring(mark) and mark.due > clock and shot.position.distance_to(mark.at) < 27:
 				mark.due = clock
-				return true
+				if not beater: return true
+				_charge_needle(shot)
+				return false
+		if beater:
+			for ring in rings:
+				if ring.get("resonant",false) and absf(shot.position.distance_to(ring.at) - _ring_radius(ring)) <= 18:
+					_charge_needle(shot)
+					break
 	return false
+
+func _charge_needle(shot: Node2D) -> void:
+	shot.grown = true
+	shot.radius = 15.0
+	shot.energize()
+	shot.damage *= 2.1
+	shot.tint = Art.GOLD
+	arena.fx.flash("brass_ring",shot.position,89,0,0.22)
 
 func sprout(at: Vector2) -> void:
 	for point: Vector2 in sprouts:
@@ -488,6 +533,8 @@ func blossom(target: Node2D, wall: bool) -> void:
 		special()
 		connected()
 	if has("garden") and old.natural:
+		if seeds or sprouts:
+			arena.resonance.mark(arena,"garden","만개",at,"peony","shower","seed",true)
 		for value in seeds.values(): pending.append(value.orb.position)
 		pending.append_array(sprouts)
 		sprouts.clear()
@@ -497,7 +544,11 @@ func blossom(target: Node2D, wall: bool) -> void:
 
 func bell(at: Vector2,kind: String) -> void:
 	if bells.size() >= 6: return
-	bells.append({"at":at,"kind":kind,"due":clock + (90 if kind == "tower" else 0.64)})
+	# A wall strike has already paid its travel time. The planted bell keeps
+	# a beat of anticipation. Hostile and event timers are independent.
+	var wait: float = {"hammer":0.15,"vesper":0.36,"tower":90.0}.get(kind,0.64)
+	if kind == "hammer": arena.fx.flash("rift_stone",at,178,0.7,0.32)
+	bells.append({"at":at,"kind":kind,"due":clock + wait})
 
 func enemy_bell(at: Vector2) -> void:
 	bell(at,"danger")
@@ -524,7 +575,8 @@ func explode(at: Vector2, radius: float, factor: float, kind := "") -> void:
 		arena.fx.flash("bloom",at,radius*1.72)
 	elif not danger:
 		arena.fx.flash("crush",at,radius*1.55)
-	rings.append({"at":at,"radius":radius,"color":tint,"age":0.0})
+	var wave := {"at":at,"radius":radius,"color":tint,"age":0.0,"resonant":kind in ["hammer","vesper"]}
+	rings.append(wave)
 	for actor: Node2D in arena.get_opponents("enemy" if danger else "player"):
 		if actor.position.distance_to(at) <= radius + actor.radius and actor.is_active:
 			hits.append(actor.get_instance_id())
@@ -533,10 +585,38 @@ func explode(at: Vector2, radius: float, factor: float, kind := "") -> void:
 		special()
 		if hits: connected()
 		if has("wedge"):
-			rings.back().edge = hits
+			wave.edge = hits
+			if has("double"): wave.returning = []
 	if kind in ["hammer","vesper","moon","tower"]:
 		arena.audio.play("chime")
 		if has("brass") and prev_at.is_finite(): explode(prev_at,104,0.22)
+
+func _ring_radius(wave: Dictionary) -> float:
+	if wave.has("returning") and wave.age > 0.30:
+		return wave.radius * clampf((0.58-wave.age)/0.28,0.0,1.0)
+	return wave.radius * minf(1,wave.age*6)
+
+func _advance_ring(wave: Dictionary, delta: float) -> void:
+	var before := _ring_radius(wave)
+	wave.age += delta
+	if not wave.has("edge"):
+		if wave.age > 0.35: rings.erase(wave)
+		return
+	var returning: bool = wave.has("returning") and wave.age > 0.30
+	var after := _ring_radius(wave)
+	var seen: Array = wave.returning if returning else wave.edge
+	for enemy: Node2D in arena.get_opponents("player"):
+		var id := enemy.get_instance_id()
+		if id in seen: continue
+		var distance := enemy.position.distance_to(wave.at)
+		# Sweep the visible rim. Each leg may touch an enemy once. Standing
+		# outside the contracting wave is a miss, even after a direct hit.
+		if distance > maxf(before,after) + enemy.radius or distance < minf(before,after) - enemy.radius: continue
+		seen.append(id)
+		if returning:
+			arena.resonance.mark(arena,"double","겹울림",enemy.position,"brass_ring","peal")
+		enemy.take_weapon_hit(power()*(0.26 if returning else 0.32),hero,Vector2.ZERO,Art.GOLD,"return" if returning else "edge")
+	if wave.age >= 0.58: rings.erase(wave)
 
 func objective(at: Vector2, radius: float) -> void:
 	if kite.is_finite() and kite.distance_to(at) < radius + 19:
@@ -577,15 +657,7 @@ func _physics_process(delta: float) -> void:
 			if entry.kind in ["hammer","vesper"]: radius *= special_width() * (1.26 if has("reverb") else 1.0)
 			explode(entry.at,radius,0.51 if entry.kind in ["hammer","vesper"] else 0.24,entry.kind)
 	for wave in rings.duplicate():
-		wave.age += delta
-		if wave.has("edge") and wave.age < 0.58:
-			var r: float = wave.radius
-			if has("double") and wave.age > 0.30: r *= (0.58-wave.age)/0.28
-			for enemy: Node2D in arena.get_opponents("player"):
-				if not enemy.get_instance_id() in wave.edge and absf(enemy.position.distance_to(wave.at)-r) < enemy.radius:
-					wave.edge.append(enemy.get_instance_id())
-					enemy.take_weapon_hit(power()*0.32,hero,Vector2.ZERO,Art.GOLD,"edge")
-		elif wave.age > 0.35: rings.erase(wave)
+		_advance_ring(wave,delta)
 	queue_redraw()
 
 func paint(icon: String, at: Vector2, span: float, color := Color.WHITE, angle := 0.0) -> void:
@@ -609,16 +681,17 @@ func _draw() -> void:
 	if stitch: paint("events/repair",stitch.at,40)
 	for actor: Node2D in arena.enemies:
 		var id := actor.get_instance_id()
+		if float(fissures.get(id,0)) > clock:
+			paint("gear/fault",(actor.position+Vector2.UP*(actor.radius+13)).clamp(arena.bounds.position+Vector2.ONE*21,arena.bounds.end-Vector2.ONE*21),41)
 		if seeds.has(id): paint("seed",actor.position+Vector2.UP*actor.radius,41)
 		if marked.has(id): paint("ink",actor.position+Vector2.RIGHT*actor.radius,34)
 	for at in sprouts: paint("seed",at,53)
 	for entry in bells:
 		var tint := Color("#ff677a") if entry.kind == "danger" else Art.GOLD
 		paint("wave",entry.at,80+sin(clock*16)*16,tint)
-		paint("bell",entry.at,60,tint)
+		if entry.kind != "hammer": paint("bell",entry.at,60,tint)
 	for wave in rings:
-		var r: float = wave.radius * minf(1,wave.age*6)
-		if wave.has("edge") and has("double") and wave.age > 0.3: r *= (0.58-wave.age)/0.28
+		var r := _ring_radius(wave)
 		paint("wave",wave.at,r*2,Color(wave.color,clampf(1.2-wave.age*2,0,1)))
 
 func hint() -> String:

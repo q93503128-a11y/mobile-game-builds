@@ -20,6 +20,7 @@ var field := Node2D.new()
 var world := Node2D.new()
 var fx := preload("res://scripts/combat/impact_layer.gd").new()
 var arts := preload("res://scripts/combat/field_arts.gd").new()
+var resonance := preload("res://scripts/combat/resonance.gd").new()
 var volley := preload("res://scripts/combat/wall_volley.gd").new()
 var backdrop := Art.Backdrop.new()
 var audio := preload("res://scripts/combat/duel_audio.gd").new()
@@ -220,6 +221,7 @@ func clear_enemies_and_projectiles() -> void:
 	projectiles.clear()
 	volley.disarm()
 	arts.clear_field()
+	resonance.reset()
 	fx.clear()
 	recoil = Vector2.ZERO
 	layer.offset = framing
@@ -266,7 +268,7 @@ func spawn_projectile(source: Node2D, direction: Vector2, speed: float, damage: 
 		audio.play("swish",1.14 if kind=="ink" else 0.90)
 	elif kind=="arrow" or (not kind and source.weapon_id=="bow"):
 		audio.play("bow")
-	elif kind not in ["bird","petal"]:
+	elif kind not in ["bird","petal","comet"]:
 		audio.play("bolt", 1.1 if hit_radius < 10 else 0.78)
 	projectiles.append(projectile)
 	projectile.tree_exiting.connect(_forget.bind(projectile), CONNECT_ONE_SHOT)
@@ -339,7 +341,10 @@ func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeate
 		if hurt: audio.play("hurt")
 		elif origin == "sword": audio.play("blade")
 		elif origin in ["spear","tip"]: audio.play("pierce")
-		elif origin not in ["hammer","dagger","seam","seed_burst","bell"]: audio.play("strike", 1.14 if origin in ["bolt","salvo","needle"] else 1.0)
+		elif origin in ["bolt","needle","salvo","petal","kick","wheel","shuttle","fort","ink","edge","return","side"]:
+			audio.play("scatter",1.1 if origin in ["needle","petal"] else 0.92)
+		elif origin not in ["hammer","dagger","seam","seed_burst","bell"]:
+			audio.play("strike")
 	if not defeated:
 		vitality_changed.emit()
 
@@ -407,6 +412,7 @@ func _physics_process(delta: float) -> void:
 	wall_guard = maxf(0.0, wall_guard - delta)
 	if visible and not transitioning and not enemies.is_empty():
 		last_contact += delta
+		resonance.tick(delta)
 
 func _process(delta: float) -> void:
 	if not recoil.is_zero_approx():

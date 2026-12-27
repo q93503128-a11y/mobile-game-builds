@@ -10,6 +10,7 @@ var arena: Node2D
 var charge := 0
 var shots := 0
 var bonus := 0
+var volley_hits := {}
 var planted := false
 var cooldown := 0.0
 var turret := false
@@ -25,6 +26,7 @@ func start() -> void:
 func disarm() -> void:
 	shots = 0
 	bonus = 0
+	volley_hits = {}
 	planted = false
 	pulse = 0
 	visible = false
@@ -44,7 +46,7 @@ func install(point: Vector2) -> void:
 func special() -> void:
 	pulse = 0.42
 	if salvo:
-		bonus = mini(bonus + 3, 9)
+		if bonus <= 6: bonus += 3
 		cooldown = minf(cooldown, 0.09)
 		visible = planted
 
@@ -79,8 +81,12 @@ func _physics_process(delta: float) -> void:
 	if cooldown <= 0:
 		var kite: bool = not rapid and arena.arts.live("tail") and not arena.arts.live("kite") and not arena.arts.flags.get("wide_bolt",false)
 		if kite: arena.arts.flags.wide_bolt = true
-		arena.spawn_projectile(hero, bolt, speed, power * 0.105, Art.GOLD, 28.0, position, 12 if kite else 7, "salvo" if rapid else "bolt")
-		if rapid: bonus -= 1
+		var shot: Node2D = arena.spawn_projectile(hero, bolt, speed, power * 0.105, Art.GOLD, 28.0, position, 12 if kite else 7, "salvo" if rapid else "bolt")
+		if rapid:
+			# Each group of three keeps its own tally even after the mount moves.
+			if bonus % 3 == 0: volley_hits = {"count":0}
+			if shot: shot.salvo_group = volley_hits
+			bonus -= 1
 		else: shots -= 1
 		cooldown = 0.10 if rapid and bonus % 3 != 0 else 0.27
 		arena.fx.burst(position + bolt * 36, Art.GOLD, 0.52, bolt.angle())

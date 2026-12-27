@@ -26,6 +26,8 @@ var player_id: int
 var route := []
 var states := {}
 var first_gap := 0
+var seen_links := {}
+var link_frame := 0
 
 func _initialize() -> void:
 	call_deferred("_go")
@@ -162,6 +164,21 @@ func _go() -> void:
 				if rooms in [1,5,7,9,12,14,16,21,24]: snap("hit"+str(rooms))
 				gap = 0
 			last_total = total
+			var overlay: Dictionary = scene.ui.field.refs
+			if overlay.link.visible:
+				if overlay.link_id != link_frame:
+					link_frame = overlay.link_id
+					var label: String = overlay.link_name.text
+					for caption: Label in [overlay.link_name,overlay.link_pair]:
+						var font := caption.get_theme_font("font")
+						var w := font.get_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,caption.get_theme_font_size("font_size")).x
+						check(w <= caption.size.x,"long link "+caption.text)
+					check(not overlay.room_name.visible and not overlay.banner.visible,"two headings")
+					check(not overlay.link.get_global_rect().intersects(overlay.pause.get_global_rect()),"link covers pause")
+					seen_links[label] = int(seen_links.get(label,0)) + 1
+					if "trace" in args: print("LINK ",steps," ",label," ",overlay.link_pair.text)
+				if pictures and overlay.link.scale.is_equal_approx(Vector2.ONE):
+					snap("link-" + overlay.link_name.text)
 			if scene.arena.chain_hits >= 5 and scene.ui.field.refs.chain.visible:
 				snap("combo")
 			if scene.arena.fx.effects.any(func(f): return f.has("image") and f.time > 0.06 and f.time < 0.09) and rooms in [1,4,12,24]:
@@ -191,6 +208,7 @@ func _go() -> void:
 	if run.best_stage == 24:
 		check(visits==6 and draws==12 and run.checkpoint==3,"schedule")
 		check(run.earned_gold==510 and run.earned_gems==15 and run.earned_parts==8,"payout")
+	print("LINKS ",seen_links)
 	print("CHECK ",key," seed=",value," reached=",run.best_stage," active=",roundi(run.elapsed_seconds)," hp=",ceili(run.player.hp)," first=",first," gap1=",first_gap," longest=",gap_max," combo=",scene.arena.best_chain," peak=",peak," draws=",draws," events=",event_log," skills=",run.selected_skills," failures=",failures)
 	paused = false
 	scene.arena.audio.silence()
