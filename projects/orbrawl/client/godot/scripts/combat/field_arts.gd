@@ -132,6 +132,8 @@ func enter(index: int) -> void:
 
 func ending() -> void:
 	active_room = false
+	# Finish the killing hit before removing its transient effects.
+	arena.power.end_room.call_deferred()
 	if live("lights"):
 		var remaining: int = flags.lights.size()
 		if remaining == 0: grant("flare", room + 2)
@@ -151,6 +153,7 @@ func arrow_speed() -> float:
 	return 1.24 if has("wind") else 1.0
 
 func next_cycle() -> void:
+	arena.power.next_action()
 	var missed := not hit_cycle
 	first_cycle = false
 	forge_extra = false
@@ -231,10 +234,11 @@ func special() -> void:
 func connected() -> void:
 	if has("silver"): hero.restore_health_fraction(0.012)
 
-func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := true, back := false) -> void:
+func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := true, back := false, sequence := 0) -> void:
 	if not target.is_active or not active_room: return
 	var at := target.position
 	var id := target.get_instance_id()
+	impulse = arena.power.strike(target,impulse,head,sequence)
 	var angle := impulse.normalized()
 	if has("whet") and not hit_cycle and weapon in ["dagger","sword","hammer"]: damage *= 1.28
 	if not hit_cycle and forge_extra and weapon == "dagger": sharp = 0.95
@@ -418,7 +422,7 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 				if has("calyx") and not shot.grown: calyx = at
 				fire(at,shot.velocity,"bird",0.0,530,12)
 			if shot.kind in ["seed","arrow"]:
-				direct(target,shot.damage,impulse)
+				direct(target,shot.damage,impulse,0,true,false,shot.volley_id)
 				if shot.grown and has("bloom"):
 					arena.resonance.mark(arena,"bloom","겹꽃",at,"peony","shower")
 					explode(at,112,0.22)
@@ -444,6 +448,7 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 		"parry":
 			if has("dawn"): arena.charge_blade()
 		"wave","tip":
+			if shot.kind == "tip": impulse = arena.power.strike(target,impulse,true,shot.volley_id)
 			if shot.kind == "wave" and has("echo"):
 				arena.resonance.mark(arena,"echo","쌍월참",at,"scissors","surge")
 			elif shot.kind == "tip" and has("cross") and hero.weapon_rig.boost:

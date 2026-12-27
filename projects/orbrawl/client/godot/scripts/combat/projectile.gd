@@ -23,6 +23,7 @@ var bounces := 0
 var pierced := {}
 var salvo_group := {}
 var volley_id := 0
+var ordinary := false
 var grown := false
 var origin: Vector2
 
@@ -33,6 +34,7 @@ func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: fl
 	target_team = "enemy" if friendly else "player"
 	head = (BOLT if friendly else BLAST) if radius > 10 else (QUARREL if friendly else ARROW)
 	parryable = source.weapon_id == "bow" and not friendly
+	ordinary = parryable and not source.is_boss and not source.rush
 	origin = position
 	match kind:
 		"seed": head = Art.sprite("seed")
@@ -93,7 +95,7 @@ func _physics_process(delta: float) -> void:
 				if arena.arts.projectile_hit(self, orb):
 					continue
 			else:
-				orb.take_weapon_hit(damage, owner_orb if is_instance_valid(owner_orb) else null, velocity.normalized() * knockback, tint)
+				orb.take_weapon_hit(damage, owner_orb if is_instance_valid(owner_orb) else null, velocity.normalized() * knockback, tint, "ordinary" if ordinary else "")
 			active = false
 			queue_free()
 			return

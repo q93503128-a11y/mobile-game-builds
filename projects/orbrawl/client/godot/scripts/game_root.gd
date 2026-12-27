@@ -41,6 +41,7 @@ func _ready() -> void:
 	canvas.add_child(ui)
 
 	ui.start_requested.connect(_start_chapter)
+	ui.trial_requested.connect(_start_chapter)
 	ui.reward_requested.connect(_open_rewards)
 	ui.offer_requested.connect(_open_offer)
 	ui.purchase_requested.connect(_purchase_offer)
@@ -109,10 +110,10 @@ func _capture_image(path: String, quit_after: bool = false) -> void:
 	if quit_after:
 		get_tree().quit()
 
-func _start_chapter() -> void:
+func _start_chapter(preview := "", stars := 0) -> void:
 	current_view = "battle"
 	arena.visible = true
-	run_director.call("start_chapter")
+	run_director.call("start_chapter",preview,stars)
 
 func _on_battle_started(snapshot: Dictionary) -> void:
 	arena.visible = true

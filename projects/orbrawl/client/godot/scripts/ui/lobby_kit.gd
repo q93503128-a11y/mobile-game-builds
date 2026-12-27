@@ -4,13 +4,17 @@ extends Control
 
 signal nav_requested(section: String)
 signal start_requested
+signal trial_requested(id: String, rank: int)
 signal reward_requested
 signal offer_requested
 
 const ART := "res://assets/home/capybara_review/"
 const UI := "res://assets/ui/"
 const KIT := UI + "atlas_rpg/"
-const HERO := "res://assets/home/orb_knight_hero.png"
+const Cast := preload("res://scripts/roster.gd")
+const Dressing := preload("res://scripts/ui/dressing.gd")
+const CAST_ROOT := "res://assets/combat/cast/"
+var rack: RefCounted
 const FONT := preload("res://assets/fonts/NotoSansKR-Variable.ttf")
 const TABS := [
 	["shop", "상점", "shortcut_shop"], ["gear", "장비", "shortcut_equipment"],
@@ -303,12 +307,26 @@ func _glint(parent: Control, x: float, y: float, delay: float) -> void:
 	pulse.tween_property(spark, "scale", Vector2.ZERO, 0.52)
 	pulse.tween_interval(1.47)
 
-func _float_orb(parent: Control, x: float, ground: float, width: float) -> TextureRect:
+func _chosen() -> String:
+	return profile.roster.active if profile.get("roster") else "rowan"
+
+func _open_cast() -> void:
+	_inspect_cast(_chosen())
+
+func _inspect_cast(id: String, level := -1) -> void:
+	Dressing.sheet(self,id,level)
+
+func _model(parent: Control, x: float, y: float, w: float, h: float, gear := false) -> Control:
+	var model := _area(parent,x,y,w,h)
+	Dressing.idle(model,_chosen(),rack.equipped.weapon if rack else "dawn",gear)
+	return model
+
+func _float_orb(parent: Control, x: float, ground: float, width: float) -> Control:
 	var h := width * 0.60
 	_art(parent, "orbit", x - width * 0.65, ground - h * 0.30, width * 1.3, h * 0.62)
 	var shadow := _art(parent, "ground", x - width * 0.46, ground - h * 0.16, width * 0.86, h * 0.34)
 	refs.character_shadow = shadow
-	var hero := _icon(parent, HERO, x - width * 0.5, ground - h + 12, width, h)
+	var hero := _model(parent, x - width * 0.5, ground - h + 12, width, h)
 	var idle := hero.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for delta in [-9, 0]:
 		idle.tween_property(hero, "position:y", ground - h + 12 + delta, 1.16)
@@ -356,8 +374,10 @@ func _header() -> void:
 	var identity := _hit(header, 0, 0, 291, 111, _route("gear"), "기사 장비와 능력치")
 	identity.accessibility_description = "전투력 " + _num(profile.combat_power())
 	refs.header_avatar = _art(identity, "face", 8, 7, 100, 100)
-	refs.header_portrait = _icon(identity, "profile_orb", 16, 15, 84, 84)
-	_text(identity, "초록의 기사", 118, 7, 171, 47, 31, WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	refs.header_portrait = _icon(identity, CAST_ROOT+_chosen()+".png", 16, 15, 84, 84)
+	var title: String = Cast.NAMES[Cast.IDS.find(_chosen())]
+	if profile.get("roster"): title += "  %d성" % profile.roster.rank_of(_chosen())
+	_text(identity,title,118,7,171,47,31,WHITE,HORIZONTAL_ALIGNMENT_LEFT)
 	refs.power_panel = _area(identity, 117, 53, 164, 49)
 	_icon(refs.power_panel, "weapon_swords", 1, 1, 44, 44)
 	_text(refs.power_panel, _short(profile.combat_power()), 51, 0, 112, 46, 32, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
@@ -422,7 +442,7 @@ func _tier(parent: Node, item: Dictionary, x: float, y: float, side: float) -> C
 	frame.set_meta("rank_icon", icon)
 	return frame
 
-func _dialog(title: String, body_height: float, source: Callable) -> VBoxContainer:
+func _dialog(title: String, body_height: float, source: Callable, switching := false) -> VBoxContainer:
 	_close_popup()
 	refs.dialog_source = source
 	popup = Control.new()
@@ -432,7 +452,7 @@ func _dialog(title: String, body_height: float, source: Callable) -> VBoxContain
 	var dim := ColorRect.new()
 	dim.color = Color(0.025, 0.02, 0.105, 0.80)
 	_place(popup, dim, 0, 0, size.x, size.y)
-	if not _relayout:
+	if not _relayout and not switching:
 		dim.create_tween().tween_property(dim, "modulate:a", 1.0, 0.10).from(0.45)
 	var sheet_height := minf(height - 116, body_height + 240)
 	var shell := _area(popup, page.position.x, page.position.y, 720, height)
@@ -453,8 +473,9 @@ func _dialog(title: String, body_height: float, source: Callable) -> VBoxContain
 	scroll.add_child(body)
 	refs.popup_body = body
 	refs.popup_footer = _area(panel, 24, sheet_height - 124, 608, 102)
-	_appear(panel)
-	_appear(refs.popup_footer, false, 0.08)
+	if not switching:
+		_appear(panel)
+		_appear(refs.popup_footer, false, 0.08)
 	return body
 
 # Posted after the model has refreshed the view. The mounted dialog owns its

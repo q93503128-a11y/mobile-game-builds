@@ -73,7 +73,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(orb) or not bool(orb.get("is_active")) or bool(orb.get("freeze")):
 		return
 	elapsed += delta
-	shot_cooldown -= delta
+	var rate: float = arena.power.haste() if orb.team=="player" else 1.0
+	shot_cooldown -= delta*rate
 	for id in hit_cooldowns.keys():
 		hit_cooldowns[id] = maxf(float(hit_cooldowns[id]) - delta, 0.0)
 		if float(hit_cooldowns[id]) <= 0.0:
@@ -81,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	var hero: bool = orb.team == "player"
 	var previous := angle
 	var arts = arena.arts
-	var speed := speed_scale * (float(arts.tempo) if hero else 1.0)
+	var speed := speed_scale * (rate if weapon_id not in ["bow","staff"] else 1.0) * (float(arts.tempo) if hero else 1.0)
 	var dir := -1 if orb.reverse else 1
 	match weapon_id:
 		"sword","dagger","hammer":
@@ -127,7 +128,8 @@ func _physics_process(delta: float) -> void:
 				tip_in_flight = hero and long_hit and arts.has("marlin") and cycle >= 0.33
 				if hero and long_hit and old < 0.33 and cycle >= 0.33:
 					if arts.has("marlin"):
-						arts.fire(orb.position + Vector2.from_angle(angle) * 83, Vector2.from_angle(angle), "tip", 0.51 * damage_scale, 655, 14 * arts.special_width())
+						var dart: Node2D = arts.fire(orb.position + Vector2.from_angle(angle) * 83, Vector2.from_angle(angle), "tip", 0.51 * damage_scale, 655, 14 * arts.special_width())
+						if dart: dart.volley_id = arena.power.action
 					arts.special()
 				if hero and long_hit and arts.has("marlin"):
 					reach = 92 if tip_in_flight else minf(reach,123)
@@ -198,7 +200,7 @@ func _swing(previous: float, cooldown: float, force: float, strength: float) -> 
 				else:
 					if orb.heavy:
 						arena.arts.enemy_bell(target.position)
-					target.take_weapon_hit(damage, orb, point.normalized() * force, weapon_tint())
+					target.take_weapon_hit(damage, orb, point.normalized() * force, weapon_tint(), "" if orb.is_boss or orb.rush else "ordinary")
 				if echo:
 					arena.charge_blade()
 				break

@@ -25,18 +25,30 @@ func tick(delta: float) -> void:
 	remaining -= delta
 	if remaining <= 0: badge = {}
 
-func mark(field: Node2D, skill: String, title: String, at: Vector2, image: String, sound: String, source := "", major := false) -> void:
-	var arts: Node2D = field.arts
-	if not skill in arts.cards or field.transitioning: return
+func _reserve(arts: Node2D, key: String, title: String, major: bool) -> bool:
 	var level := 2 if major else 1
-	if arts.clock < quiet_until and (level <= priority or remaining > 0.18): return
-	if arts.clock < float(next.get(skill,0.0)): return
-	next[skill] = arts.clock + (5.0 if major else 8.0)
+	if arts.clock < quiet_until and (level <= priority or remaining > 0.18): return false
+	if arts.clock < float(next.get(key,0.0)): return false
+	next[key] = arts.clock + (5.0 if major else 8.0)
 	quiet_until = arts.clock + 2.55
 	remaining = HOLD
 	priority = level
 	serial += 1
 	caption = title
+	return true
+
+func pairing(field: Node2D, title: String) -> bool:
+	if field.transitioning or not _reserve(field.arts,"pair",title,false): return false
+	var id: String = field.arts.weapon_item
+	var name: String = field.power.Cast.NAMES[field.power.index]
+	badge = {"serial":serial, "caption":title, "first":"cast/"+field.power.kind,
+		"second":Armory.weapon_art(id), "pair":name+" + "+Armory.ITEMS[id][0], "major":false}
+	return true
+
+func mark(field: Node2D, skill: String, title: String, at: Vector2, image: String, sound: String, source := "", major := false) -> void:
+	var arts: Node2D = field.arts
+	if not skill in arts.cards or field.transitioning: return
+	if not _reserve(arts,skill,title,major): return
 	var first: String = Armory.ITEMS[arts.weapon_item][0] if source.is_empty() else Deck.CARDS[source][0]
 	var art: String = Armory.weapon_art(arts.weapon_item) if source.is_empty() else "abilities/" + source
 	badge = {"serial":serial, "caption":title, "first":art, "second":"abilities/"+skill,

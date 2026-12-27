@@ -9,7 +9,6 @@ const SLOT_DATA := [
 	{"id": "charm_2", "name": "장신구 II", "kind": "charm", "icon": "equipment-amulet", "stats": "HP · DEF"}
 ]
 const FILTERS := ["전체", "무기", "방어구", "장신구"]
-var rack: RefCounted
 
 var inventory_filter := "전체"
 
@@ -48,22 +47,19 @@ func _populate() -> void:
 	_inventory(block_h)
 
 func _show_loadout(center: Control, ground: float, span: float) -> void:
-	const ROOT := "res://assets/combat/"
-	_art(center,"orbit",0,ground - 54,358,106)
-	var shadow := _art(center,"ground",48,ground - 32,249,63)
+	span = minf(span,ground-100)
+	_art(center,"orbit",0,ground-54,358,106)
+	var shadow := _art(center,"ground",48,ground-32,249,63)
 	refs.character_shadow = shadow
-	var unit := _area(center,0,ground - span,358,span)
-	_art(unit,ROOT+"streamer.svg",1,span * 0.55,span * 0.76,span * 0.34)
-	refs.gear_hero = _icon(unit,ROOT+"portraits/knight.png",151-span/2,0,span,span)
-	var id: String = rack.equipped.weapon
-	var blade := _icon(unit,ROOT+rack.weapon_art(id)+".png",230,span * 0.30,span*0.86,span*0.92)
-	blade.pivot_offset = Vector2(0,span * 0.46)
-	blade.rotation = -1.09
+	var unit := _model(center,0,ground-span,358,span,true)
+	refs.gear_hero = unit
+	refs.cast_button = _hit(center,38,ground-span,282,span,_open_cast,"캐릭터 선택")
+	var top := maxf(0,ground-span-102)
+	_key(center,"캐릭터","sky",78,top,202,90,_open_cast,28)
 	var idle := unit.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for delta in [-10,0]:
-		idle.tween_property(unit,"position:y",ground - span + delta,1.08)
+		idle.tween_property(unit,"position:y",ground-span+delta,1.08)
 		idle.parallel().tween_property(shadow,"modulate:a",0.64 if delta else 1,1.08)
-		idle.parallel().tween_property(blade,"rotation",-1.03 if delta else -1.09,1.08)
 
 func _column(row: HBoxContainer, indices: Array) -> VBoxContainer:
 	var column := VBoxContainer.new()

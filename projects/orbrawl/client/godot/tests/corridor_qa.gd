@@ -86,8 +86,18 @@ func _go() -> void:
 		snap("home")
 	run = scene.run_director
 	route = Array(args)
+	var preview := ""
+	var stars := 0
+	var contacts := {}
+	if "trial" in args:
+		var pos := args.find("trial")
+		preview = args[pos+1]
+		stars = int(args[pos+2])
+		scene.arena.power.beat.connect(func(_id: String, step: String, _at: Vector2) -> void:
+			contacts[step] = int(contacts.get(step,0))+1
+		)
 	seed(value)
-	scene._start_chapter()
+	scene._start_chapter(preview,stars)
 	player_id = run.player.get_instance_id()
 	while steps < 82000 and run.state != run.RunState.FINISHED:
 		await process_frame
@@ -207,7 +217,15 @@ func _go() -> void:
 	check(peak<=60,"shot cap")
 	if run.best_stage == 24:
 		check(visits==6 and draws==12 and run.checkpoint==3,"schedule")
-		check(run.earned_gold==510 and run.earned_gems==15 and run.earned_parts==8,"payout")
+		if preview.is_empty():
+			check(run.earned_gold==510 and run.earned_gems==15 and run.earned_parts==8,"payout")
+	if not preview.is_empty():
+		check(run.trial and scene.arena.power.kind==preview and scene.arena.power.rank==stars,"trial identity")
+		check(run.earned_gold==0 and run.earned_gems==0 and run.earned_parts==0,"trial payout")
+		var account := root.get_node("ProfileStore")
+		check(not account.roster.available() and account.highest_stage_reached==0 and not account.chapter_reward_pending,"trial unlock")
+		check(not FileAccess.file_exists("user://orbrawl_profile.cfg"),"trial wrote profile")
+		print("CAST ",preview," stars=",stars," events=",contacts)
 	print("LINKS ",seen_links)
 	print("CHECK ",key," seed=",value," reached=",run.best_stage," active=",roundi(run.elapsed_seconds)," hp=",ceili(run.player.hp)," first=",first," gap1=",first_gap," longest=",gap_max," combo=",scene.arena.best_chain," peak=",peak," draws=",draws," events=",event_log," skills=",run.selected_skills," failures=",failures)
 	paused = false

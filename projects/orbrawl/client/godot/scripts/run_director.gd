@@ -56,12 +56,18 @@ func _refresh_vitals() -> void:
 	if state == RunState.FIGHTING:
 		hud_updated.emit(_snapshot())
 
-func start_chapter() -> void:
+var trial := false
+
+func start_chapter(preview := "", stars := 0) -> void:
+	var roster = ProfileStore.roster
+	trial = preview in roster.IDS
+	var chosen: String = preview if trial else roster.active
+	var rank: int = stars if trial else roster.rank_of(chosen)
 	if get_tree().paused:
 		get_tree().paused = false
 	_reset_run_values()
 	state = RunState.FIGHTING
-	player = arena.begin_run(ProfileStore,equipped)
+	player = arena.begin_run(ProfileStore,equipped,chosen,rank)
 	_spawn_stage(1)
 	battle_started.emit(_snapshot())
 
@@ -164,10 +170,12 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 		if checkpoint < Chapter.MILESTONES.size() and current_stage == Chapter.MILESTONES[checkpoint].room:
 			var reward: Dictionary = Chapter.MILESTONES[checkpoint].reward
 			checkpoint += 1
-			earned_gold += int(reward.gold)
-			earned_gems += int(reward.gems)
-			earned_parts += int(reward.parts)
-			ProfileStore.mark_stage_cleared(checkpoint)
+			if not trial:
+				ProfileStore.roster.note_checkpoint()
+				earned_gold += int(reward.gold)
+				earned_gems += int(reward.gems)
+				earned_parts += int(reward.parts)
+				ProfileStore.mark_stage_cleared(checkpoint)
 		arena.arts.ending()
 	# A wall impact can finish several targets in one physics callback.
 	# Apply the XP once per enemy, then freeze/transition outside the flush.
@@ -300,12 +308,11 @@ func _finish_run(victory: bool) -> void:
 		return
 	state = RunState.FINISHED
 	get_tree().paused = false
-	ProfileStore.finish_run(checkpoint, victory, retained_rewards_on_defeat)
-	if victory and not ProfileStore.chapter_reward_claimed:
-		# The reward remains pending until the result screen's claim action.
-		ProfileStore.chapter_reward_pending = true
+	if not trial: ProfileStore.finish_run(checkpoint, victory, retained_rewards_on_defeat)
 	var summary := {
 		"victory": victory,
+		"trial":trial, "character":arena.power.kind, "stars":arena.power.rank,
+		"knots":arena.power.knots, "casts":arena.power.procs,
 		"icons": selected_skills.duplicate(),
 		"gear": arena.arts.gear.duplicate(),
 		"journal": events.journal.duplicate(true),
@@ -325,6 +332,7 @@ func _finish_run(victory: bool) -> void:
 	run_finished.emit(summary)
 
 func _result_reward_text(victory: bool) -> String:
+	if trial: return "캐릭터 체험에서는 기록과 보상이 저장되지 않아요."
 	if victory:
 		var chapter_reward := {"gold":ProfileStore.CHAPTER_REWARD_GOLD, "gems":ProfileStore.CHAPTER_REWARD_GEMS}
 		return "구간 보상 금화 %s  ·  완주 보상 금화 %s · 수정 %s" % [earned_gold, int(chapter_reward.gold), int(chapter_reward.gems)]
@@ -340,6 +348,8 @@ func _snapshot() -> Dictionary:
 	return {
 		"stage_index": current_stage,
 		"stage_count": chapter.size(),
+		"trial":trial, "character":arena.power.kind, "stars":arena.power.rank,
+		"knots":arena.power.knots, "casting":not arena.power.status.is_empty(), "casts":arena.power.procs,
 		"gear": arena.arts.gear,
 		"journal": events.journal,
 		"chain": arena.chain_hits if arena.last_contact <= arena.LINK_WINDOW else 0,

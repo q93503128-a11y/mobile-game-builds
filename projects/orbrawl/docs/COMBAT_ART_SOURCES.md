@@ -1,5 +1,13 @@
 # 초록의 회랑 전투 그래픽과 사운드 출처
 
+## 2026-12-28 · 출전 캐릭터
+
+[캐릭터와 고유 능력](CHARACTERS.md)에 사용한 신규 원화는 승인된 ORBRAWL B안을 바탕으로 OpenAI 이미지 생성으로 제작하고 Godot에서 개별 투명 PNG로 분리했다. 경로 기준은 `client/godot/assets/combat`이다.
+
+- `cast/`의 rowan, rico, mano, areun, danhong, boreum은 몸체와 초상화에 공용으로 쓰며 cloth는 움직이는 목도리 꼬리다.
+- `burst/`의 whip, jelly, crag, wisp, fuse, mooncap은 순서대로 로완의 반격, 리코의 막, 마노의 파편, 아른의 잔상, 단홍의 불길, 보름의 갓이다.
+- `foley/`의 같은 이름 WAV 여섯 개는 직접 합성한 효과음이다. 기존 무기 그림을 재사용했다. 외부 게임의 그림, 음원 및 음악 샘플은 포함하지 않았다.
+
 ## 후속 교체 · 망치와 연계 효과
 
 [조건과 실제 검수](HAMMER_RESONANCE.md) · 2026-12-27 KST

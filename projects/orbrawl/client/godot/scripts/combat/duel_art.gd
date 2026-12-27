@@ -27,7 +27,7 @@ static func sprite(id: String) -> Texture2D:
 	if not sprites.has(id):
 		if id in FACES:
 			sprites[id] = load(ROOT + "portraits/" + id + ".png")
-		elif id.get_slice("/",0) in ["abilities","burst","events","weapons"]:
+		elif id.get_slice("/",0) in ["cast","abilities","burst","events","weapons"]:
 			sprites[id] = load(ROOT + id + ".png")
 		else:
 			sprites[id] = load(ROOT + id + ".svg")

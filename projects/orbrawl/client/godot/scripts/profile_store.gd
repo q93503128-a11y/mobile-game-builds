@@ -9,6 +9,7 @@ const OFFER_PARTS := 12
 const CHAPTER_REWARD_GOLD := 400
 const CHAPTER_REWARD_GEMS := 20
 
+var roster := preload("res://scripts/roster.gd").new()
 var gold: int = 13800
 var gems: int = 1190
 var parts: int = 180
@@ -83,7 +84,18 @@ func purchase_offer() -> bool:
 	_save_profile()
 	return true
 
-func _save_profile() -> void:
+func change_character(action: String, id: String, expected: int) -> bool:
+	var previous := ConfigFile.new()
+	roster.write(previous)
+	if not roster.change(action,id,expected,gems): return false
+	var before := gems
+	if action == "gems": gems -= roster.RICO_GEMS
+	if _save_profile() == OK: return true
+	roster.read(previous)
+	gems = before
+	return false
+
+func _save_profile() -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("wallet", "gold", gold)
 	cfg.set_value("wallet", "gems", gems)
@@ -98,12 +110,14 @@ func _save_profile() -> void:
 	cfg.set_value("progress", "chapter_reward_pending", chapter_reward_pending)
 	cfg.set_value("progress", "chapter_reward_claimed", chapter_reward_claimed)
 	cfg.set_value("shop", "offer_purchased", offer_purchased)
-	cfg.save(SAVE_PATH)
+	roster.write(cfg)
+	return cfg.save(SAVE_PATH)
 
 func _load_profile() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
+	roster.read(cfg)
 	gold = int(cfg.get_value("wallet", "gold", gold))
 	gems = int(cfg.get_value("wallet", "gems", gems))
 	parts = int(cfg.get_value("wallet", "parts", parts))

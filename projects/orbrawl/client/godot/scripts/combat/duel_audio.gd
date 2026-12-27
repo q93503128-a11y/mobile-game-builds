@@ -3,6 +3,8 @@ extends Node
 ## picker keep its own voices so opening a card never cuts off a parry.
 static var enabled := true
 const CUES := { # gain (dB), minimum separation in frames at 60 Hz
+	"jelly":[-9,3], "whip":[-12,6], "crag":[-10,6],
+	"wisp":[-14,6], "fuse":[-13,6], "mooncap":[-14,6],
 	"blade":[-9,5], "slice":[-11,4], "pierce":[-10,4], "strike":[-13,4],
 	"maul":[-8,8], "anvil":[-16,8], "parry":[-9,5], "burst":[-10,6], "hurt":[-12,6],
 	"bow":[-16,6], "swish":[-16,6], "bolt":[-21,5], "rail":[-24,5],
@@ -25,7 +27,7 @@ func prepare() -> void:
 		return
 	for key in CUES:
 		sounds[key] = load("res://assets/combat/foley/" + key + ".wav")
-	for i in 12:
+	for i in 14:
 		var voice := AudioStreamPlayer.new()
 		if i in [8,9]: voice.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(voice)
@@ -63,6 +65,8 @@ func play(key: String, pitch := 1.0) -> void:
 	const CHANNELS := 2
 	if ui:
 		start = 8
+	elif key in ["jelly","whip","crag","wisp","fuse","mooncap"]:
+		start = 12
 	elif key in ACCENTS:
 		start = 10
 	elif key == "scatter":

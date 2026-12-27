@@ -1,6 +1,7 @@
 extends Control
 
 signal start_requested
+signal trial_requested(id: String, rank: int)
 signal reward_requested
 signal offer_requested
 signal purchase_requested
@@ -84,6 +85,7 @@ func _mount_lobby(view: LobbyView) -> void:
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen_root.add_child(view)
 	view.start_requested.connect(start_requested.emit)
+	view.trial_requested.connect(trial_requested.emit)
 	view.reward_requested.connect(reward_requested.emit)
 	view.offer_requested.connect(offer_requested.emit)
 	view.nav_requested.connect(nav_requested.emit)
@@ -92,6 +94,7 @@ func show_home(profile: Node, chapter: Array) -> void:
 	if _refresh_transaction("home"):
 		return
 	var home := preload("res://scripts/ui/home_screen.gd").new()
+	home.rack = armory
 	_mount_lobby(home)
 	home.setup(profile, chapter)
 
@@ -167,7 +170,7 @@ func show_section(section: String, profile: Node, chapter: Array, review_fixture
 	}
 	const MenuView := preload("res://scripts/ui/menu_screen.gd")
 	var menu: MenuView = menus[section].new()
-	if section == "gear" and review_fixture.is_empty():
+	if review_fixture.is_empty():
 		menu.set("rack", armory)
 	_mount_lobby(menu)
 	menu.setup(section, profile, chapter, review_fixture)

@@ -13,7 +13,7 @@ func _populate() -> void:
 	var chapter_card := _area(canvas, 19, 18, 682, 264)
 	refs.chapter_panel = chapter_card
 	_horizon(chapter_card, "story", "res://assets/home/verdant_portal_background.png")
-	_icon(chapter_card, HERO, 380, 53, 272, 165)
+	_model(chapter_card, 380, 53, 272, 165)
 	_story_header(chapter_card)
 	_actions(chapter_card, 162)
 	for card in banners:
@@ -61,7 +61,7 @@ func _story() -> void:
 	_story_header(card)
 	var hero_width := minf(344, h * 0.639)
 	_art(card, "ground", (684 - hero_width) * 0.5, h * 0.61 - hero_width * 0.06, hero_width * 0.93, hero_width * 0.24)
-	var scene_hero := _icon(card, HERO, (684 - hero_width) / 2.0, h * 0.61 - hero_width * 0.47, hero_width, hero_width * 0.57)
+	var scene_hero := _model(card, (684 - hero_width) / 2.0, h * 0.61 - hero_width * 0.47, hero_width, hero_width * 0.57)
 	var lift := scene_hero.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	lift.tween_property(scene_hero, "position:y", scene_hero.position.y - 8, 1.18)
 	lift.tween_property(scene_hero, "position:y", scene_hero.position.y, 1.18)

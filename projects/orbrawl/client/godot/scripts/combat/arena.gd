@@ -19,6 +19,7 @@ var layer := CanvasLayer.new()
 var field := Node2D.new()
 var world := Node2D.new()
 var fx := preload("res://scripts/combat/impact_layer.gd").new()
+var power := preload("res://scripts/combat/character_power.gd").new()
 var arts := preload("res://scripts/combat/field_arts.gd").new()
 var resonance := preload("res://scripts/combat/resonance.gd").new()
 var volley := preload("res://scripts/combat/wall_volley.gd").new()
@@ -75,6 +76,8 @@ func _ready() -> void:
 	world.add_child(volley)
 	arts.arena = self
 	world.add_child(arts)
+	power.arena = self
+	world.add_child(power)
 	var edge := Art.EDGE
 	for sign_value in [-1.0, 1.0]:
 		var center: float = sign_value * (edge / 2 + 14)
@@ -111,14 +114,15 @@ func _add_wall(center: Vector2, size: Vector2) -> void:
 	world.add_child(wall)
 	wall.position = center
 
-func begin_run(profile: Node, equipment: Dictionary) -> Node2D:
+func begin_run(profile: Node, equipment: Dictionary, id := "rowan", rank := 0) -> Node2D:
 	clear_combatants()
 	audio.prepare()
 	best_chain = 0
 	volley.start()
 	arts.start(equipment.values())
+	power.start(id,rank)
 	player = _new_orb({
-		"name": "초록의 기사",
+		"name": power.Cast.NAMES[power.index],
 		"team": "player",
 		"weapon": arts.weapon,
 		"hp": profile.max_hp,
@@ -150,6 +154,7 @@ func reset_encounter(specs: Array, next_stage: int, shape := "") -> void:
 	var player_dir := (-player_start).normalized().rotated(randf_range(-0.16, 0.16))
 	player.reset_motion(player_start, player_dir * player.base_speed)
 	arts.enter(next_stage)
+	power.enter(next_stage)
 	player.weapon_rig.begin_room()
 	for i in specs.size():
 		var spec: Dictionary = specs[i].duplicate()
@@ -219,6 +224,7 @@ func clear_enemies_and_projectiles() -> void:
 		if is_instance_valid(projectile):
 			projectile.queue_free()
 	projectiles.clear()
+	power.clear_field()
 	volley.disarm()
 	arts.clear_field()
 	resonance.reset()
@@ -295,6 +301,7 @@ func wall_contact(actor: Node2D) -> void:
 		volley.install(at)
 		if arts.weapon == "sword":
 			charge_blade()
+		power.rail(actor,at)
 		if bank_primed():
 			# A committed throw from the rail. No steering or automatic damage.
 			bank_ready = 1.05
@@ -305,6 +312,7 @@ func wall_contact(actor: Node2D) -> void:
 				fx.flash("lance", at + aim * 28, 138, aim.angle())
 				fx.word("벽 반격",at,strike.tint)
 	elif not hero:
+		power.rail(actor,at)
 		arts.rail(actor, at)
 
 func bank_primed() -> bool:
@@ -360,6 +368,7 @@ func on_actor_defeated(actor: Node2D) -> void:
 func on_body_contact(a: Node2D, b: Node2D) -> void:
 	var point := (a.global_position + b.global_position) * 0.5
 	fx.burst(point, Color("#f7ebc4"), 0.5)
+	power.bump(a,b)
 	arts.collide(a,b)
 	body_collision.emit()
 

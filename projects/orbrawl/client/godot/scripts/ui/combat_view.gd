@@ -1,5 +1,6 @@
 extends Control
 ## Combat-only view. Anchored to the same safe area and canvas as the arena.
+const Cast := preload("res://scripts/roster.gd")
 const Art := preload("res://scripts/combat/duel_art.gd")
 const Sound := preload("res://scripts/combat/duel_audio.gd")
 const Run := preload("res://scripts/run_director.gd")
@@ -173,8 +174,12 @@ func _hud() -> void:
 	refs.pause = _action("일시정지", Rect2(609, top, 92, 92), host.pause_requested.emit, "pause")
 	var y := top + 100 + extra * 0.22
 	_icon("plaque", Rect2(16, y, 688, 116))
-	_icon("knight", Rect2(30, y + 13, 90, 90))
-	_label("초록의 기사", Rect2(115, y + 15, 210, 38), 26, Art.CYAN)
+	_icon("cast/"+snapshot.get("character","rowan"), Rect2(30, y + 13, 90, 90))
+	var index := Cast.IDS.find(snapshot.get("character","rowan"))
+	var who: String = Cast.NAMES[index] + (" 체험" if snapshot.get("trial",false) else " %d성" % snapshot.get("stars",0))
+	_label(who,Rect2(115,y+12,132,40),26,Color(Cast.TINT[index]))
+	refs.knots = []
+	for n in 2: refs.knots.append(_icon("charge",Rect2(248+n*38,y+13,36,36)))
 	refs.life = _meter(Rect2(115, y + 51, 213, 40), "blue")
 	refs.hp = _label("", Rect2(115, y + 44, 213, 50), 26)
 	_icon("twin", Rect2(332, y + 28, 56, 56))
@@ -248,6 +253,8 @@ func refresh(data: Dictionary) -> void:
 		return
 	if refs.is_empty():
 		return
+	for n in 2:
+		refs.knots[n].modulate = Color.WHITE if n<data.get("knots",0) else Color("#55546a")
 	_show_link(data.get("resonance",{}))
 	refs.timer.text = _clock(data.elapsed_seconds)
 	refs.pause.disabled = data.state != Run.RunState.FIGHTING
@@ -416,9 +423,9 @@ func _book() -> void:
 		_action("전투 효과음   " + ("켬" if Sound.enabled else "끔"),Rect2(365,-463,293,91),_toggle_sound,"key_sky")
 	else:
 		_label(status,Rect2(50,-460,620,69),30,SOFT)
-	var labels := ["스킬  %d" % ids.size(),"장비  %d" % gear.size(),"조우  %d" % logbook.size()]
-	for i in 3:
-		_action(labels[i],Rect2(45+212*i,-363,206,96),_switch_tab.bind(i),"key_sun" if i == category else "key_slate")
+	var labels := ["스킬  %d" % ids.size(),"장비  %d" % gear.size(),"조우  %d" % logbook.size(),"캐릭터"]
+	for i in 4:
+		_action(labels[i],Rect2(40+161*i,-363,157,96),_switch_tab.bind(i),"key_sun" if i == category else "key_slate")
 	entries.clear()
 	match category:
 		0:
@@ -436,6 +443,17 @@ func _book() -> void:
 				entries.append({"name":item.name,"icon":Armory.weapon_art(id) if item.kind == "weapon" else "gear/"+id,"description":item.effect,
 					"rank":3 if item.rare else 1,"tag":("S계열 · " if item.rare else "") + part})
 		2: entries.assign(logbook)
+		3:
+			var id: String = snapshot.get("character","rowan")
+			var n := Cast.IDS.find(id)
+			var rank: int = snapshot.get("stars",0)
+			var charge_text := "발동 중" if snapshot.get("casting",false) else ("매듭 %d/2" % snapshot.get("knots",0))
+			entries.append({"name":"%s %d성" % [Cast.NAMES[n],rank],"icon":"cast/"+id,"rank":Cast.grade(id)+1,
+				"tag":Cast.MOVES[n]+" · "+charge_text,"description":"주무기 두 동작을 맞히면 준비해요. "+Cast.RULES[n].replace("\n"," ")})
+			for star in range(1,rank+1):
+				var common := star in [1,4]
+				entries.append({"name":"%d성" % star,"icon":"charge" if common else "burst/"+Cast.EFFECTS[n],
+					"rank":3 if not common else 1,"tag":"매듭 충전" if common else Cast.MOVES[n],"description":Cast.perk(id,star)})
 	var rows := ceili(entries.size() / 6.0)
 	refs.inspect = []
 	for j in entries.size():
@@ -446,6 +464,7 @@ func _book() -> void:
 		var y := -255 + (3-rows)*51 + line*102
 		var tile := _action(item.name,Rect2(x,y,104,102),_describe.bind(j,true),"tile")
 		_plate(tile,item.icon,Rect2(5,4,94,94),ACCENT[item.rank])
+		if category==3 and j>0: _label("%d성" % j,Rect2(5,57,94,44),24,Color.WHITE,tile)
 		refs.inspect.append(tile)
 	refs.focus = _icon("focus",Rect2(0,0,102,102))
 	refs.focus.visible = not entries.is_empty()
@@ -457,7 +476,7 @@ func _book() -> void:
 		refs.title.text = ["아직 습득한 스킬이 없어요","장착한 장비가 없어요","아직 만난 이가 없어요"][category]
 		refs.detail.text = ["레벨이 오르면 스킬을 고를 수 있어요.","장비 화면에서 무기를 고르세요.","세 번째 방을 지나면 첫 조우가 열립니다."][category]
 	else:
-		_describe(inspected if inspected >= 0 else (0 if category==1 else entries.size()-1))
+		_describe(inspected if inspected >= 0 else (0 if category in [1,3] else entries.size()-1))
 	if mode == "pause":
 		_action("계속하기",Rect2(77,299,566,111),host.resume_requested.emit,"key_sun")
 		_action("챕터 포기",Rect2(151,426,418,92),host.show_abandon_confirm,"key_slate")
@@ -487,7 +506,7 @@ func _abandon() -> void:
 	_surface("@panel", Rect2(45,-315,630,620))
 	_icon("banner", Rect2(145,-357,430,94))
 	_label("도전 종료", Rect2(145,-350,430,69),39,Art.GOLD)
-	_icon("knight", Rect2(292,-240,136,136))
+	_icon("cast/"+snapshot.get("character","rowan"), Rect2(292,-240,136,136))
 	_label("현재 전투를 끝내고 결과를 볼까요?",Rect2(62,-94,596,70),29)
 	_action("계속하기",Rect2(106,-3,508,111),host.resume_requested.emit,"key_sun")
 	_action("포기하고 결과 보기",Rect2(106,135,508,111),host.abandon_requested.emit,"key_coral")
@@ -500,12 +519,18 @@ func _result() -> void:
 	_label("제1장 완주" if win else "도전 종료", Rect2(133, -541, 454, 88), 49, color)
 	_icon("@halo", Rect2(155, -441, 410, 361))
 	_icon("@display_dais", Rect2(150, -239, 420, 147))
-	_icon("knight", Rect2(246, -389, 228, 228))
+	_icon("cast/"+snapshot.get("character","rowan"), Rect2(246, -389, 228, 228))
 	_surface("@panel", Rect2(42, -118, 636, 400))
 	_label("초록의 회랑", Rect2(66, -102, 588, 68), 40, color)
 	_label("구간 돌파   %d / %d       전투 시간   %s" % [best, room_count, _clock(snapshot.elapsed_seconds)], Rect2(54, -43, 612, 45), 27)
 	_action("내 능력 보기",Rect2(375,6,249,86),_inspect.bind(true),"key_sky")
 	_label("최고 %d연타" % snapshot.get("best_chain",0), Rect2(69,11,284,66),30,Art.CYAN)
+	if snapshot.get("trial",false):
+		var index := Cast.IDS.find(snapshot.character)
+		_label("%s %d성    ·    %s %d회" % [Cast.NAMES[index],snapshot.stars,Cast.MOVES[index],snapshot.casts],Rect2(53,103,614,63),31,Art.GOLD)
+		_label("체험 기록과 보상은 저장되지 않아요.",Rect2(52,171,616,63),28,SOFT)
+		_action("홈으로",Rect2(85,323,550,110),host.return_home_requested.emit,"key_sun")
+		return
 	_label("통과 구간 보상" if snapshot.get("checkpoints",0) else "첫 관문을 돌파하면 보상을 받을 수 있어요", Rect2(54, 91, 612, 47), 27, SOFT)
 	for i in 3:
 		var x := 79 + i * 191

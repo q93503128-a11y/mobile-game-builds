@@ -87,7 +87,11 @@ func hit(actor: Node2D, dir: Vector2, tint: Color, amount: int, hurt: bool, defe
 	_caption(str(amount), actor.position, -1 if hurt else 1, id, Color("#ff8075") if hurt else Art.GOLD, defeated)
 
 func _caption(label: String, at: Vector2, side: int, id: int, tint: Color, finish: bool) -> void:
-	var position_limit := Vector2.ONE * LIMIT - LABEL_HALF - Vector2(7, 0)
+	# Ability names are wider than the old 120 px number plate. Reserve the
+	# entire glyph run and the scale overshoot, including its rising path.
+	var width := maxf(120,ceilf(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,33).x)+4) if id==0 else 120.0
+	var margin := (width-120)*0.56
+	var position_limit := Vector2.ONE * LIMIT - LABEL_HALF - Vector2(7+margin, 0)
 	var anchor := Vector2.ZERO
 	# Reserve the entire upward movement, including at a corner.
 	var lo := -position_limit + Vector2.DOWN * RISE
@@ -108,7 +112,8 @@ func _caption(label: String, at: Vector2, side: int, id: int, tint: Color, finis
 			gap = minf(gap, nearest.length() / (float(fighter.radius) + 54))
 		for other in effects:
 			if other.has("label"):
-				var spacing: Vector2 = (candidate - other.at).abs() / TRAVEL_SIZE
+				var space := TRAVEL_SIZE + Vector2(margin + (float(other.width)-120)*0.56,0)
+				var spacing: Vector2 = (candidate - other.at).abs() / space
 				gap = minf(gap, maxf(spacing.x, spacing.y))
 		if gap > clearance:
 			anchor = candidate
@@ -116,7 +121,7 @@ func _caption(label: String, at: Vector2, side: int, id: int, tint: Color, finis
 		if gap >= 1.0:
 			break
 	effects.append({"at": anchor, "time": 0.0, "life": 0.58, "tint": tint,
-		"label": label, "target": id, "finish": finish})
+		"width": width, "label": label, "target": id, "finish": finish})
 
 func _process(delta: float) -> void:
 	if effects.is_empty():
@@ -141,8 +146,9 @@ func _draw() -> void:
 			var center: Vector2 = fx.at + Vector2.UP * RISE * ease(t, 0.6)
 			draw_set_transform(center, 0.0, Vector2.ONE * (1 + 0.12 * sin(minf(1, t * 3) * PI)))
 			var opacity := minf(1, (1 - t) * 4)
-			draw_string_outline(font, Vector2(-60, 13), fx.label, HORIZONTAL_ALIGNMENT_CENTER, 120, size, 10, Color(Art.INK, opacity))
-			draw_string(font, Vector2(-60, 13), fx.label, HORIZONTAL_ALIGNMENT_CENTER, 120, size, Color(fx.tint, opacity))
+			var left := Vector2(-float(fx.width)*0.5,13)
+			draw_string_outline(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, 10, Color(Art.INK, opacity))
+			draw_string(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, Color(fx.tint, opacity))
 
 func _particles(fx: Dictionary) -> void:
 	var t: float = fx.time / fx.life

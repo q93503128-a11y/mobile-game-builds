@@ -29,6 +29,11 @@ func _build_content() -> void:
 	refs.hero = _float_orb(content, 365, base, side)
 	_glint(content, 170, base - 91, 0.24)
 	_glint(content, 515, base - side * 0.57, 0.95)
+	if profile.get("roster"):
+		_hit(content,237,base-side*0.54,256,side*0.54,_open_cast,"캐릭터 보기")
+		var cast_top := maxf(selector.position.y + selector.size.y + 5,base-182)
+		refs.cast_button = _key(content,"캐릭터","sky",14,cast_top,160,92,_open_cast,28)
+		if profile.roster.available(): _art(content,"tick",137,cast_top-6,44,44)
 	selector.move_to_front()
 	var pending_stage := 0
 	for i in chapter.size():
@@ -143,4 +148,4 @@ func _open_menu() -> void:
 		var button := _key(row, item[1], "sun" if item[0] == "home" else "sky", 25, 0, 558, 96, _close_popup if item[0] == "home" else _route(item[0]), 35)
 		_icon(button, item[2], 56, 7, 76, 73)
 		refs.menu_buttons.append(button)
-	_key(refs.popup_footer, "닫기", "slate", 137, 0, 334, 96, _close_popup)
+	_key(refs.popup_footer, "캐릭터", "sun", 137, 0, 334, 96, _open_cast)

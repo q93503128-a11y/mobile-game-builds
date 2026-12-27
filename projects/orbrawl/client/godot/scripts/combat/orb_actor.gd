@@ -6,7 +6,7 @@ var team: String = "enemy"
 var weapon_id: String = "sword"
 const Art := preload("res://scripts/combat/duel_art.gd")
 var portrait: Texture2D
-const STREAMER := preload("res://assets/combat/streamer.svg")
+const STREAMER := preload("res://assets/combat/cast/cloth.png")
 const HP_FRAME := preload("res://assets/combat/hp.svg")
 const HP_FILL := preload("res://assets/combat/blood.svg")
 var trail_heading := 0.0
@@ -41,7 +41,7 @@ func configure(data: Dictionary, arena_node: Node2D, starting_velocity: Vector2)
 	orb_name = str(data.get("name", "공"))
 	team = str(data.get("team", "enemy"))
 	weapon_id = str(data.get("weapon", "sword"))
-	portrait = Art.sprite("knight" if team == "player" else ("sentinel" if guard else Art.face_id(weapon_id)))
+	portrait = Art.sprite("cast/" + arena.power.kind if team == "player" else ("sentinel" if guard else Art.face_id(weapon_id)))
 	radius = float(data.get("radius", 27.0))
 	max_hp = float(data.get("hp", 120.0))
 	hp = max_hp
@@ -101,6 +101,8 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		limited = maxf(limited, base_speed * 1.25)
 	if limited != speed:
 		state.linear_velocity = last_direction * limited
+	if team == "player" and arena.power.kind == "rico" and arena.arts.active_room:
+		arena.power.integrate(state,base_speed*1.40)
 
 func _physics_process(delta: float) -> void:
 	if rush and is_active and not freeze and not arena.transitioning:
@@ -132,13 +134,20 @@ func _draw() -> void:
 		var offset := Vector2(0, radius * 0.48) if hero else Vector2.ZERO
 		draw_set_transform(offset, trail_heading + 0.1 * sin(flutter))
 		if hero:
-			draw_texture_rect(STREAMER, Rect2(-radius * 2.09, -17, radius * 2.1, 34 + 5 * cos(flutter)), false)
+			var scarf := Rect2(-radius*2.01,-17,radius*1.92,34+5*cos(flutter))
+			if arena.power.knots == 2:
+				draw_texture_rect(Art.GLOW,scarf.grow(15),false,Color(arena.power.tint,0.68+0.18*cos(flutter)))
+			draw_texture_rect(STREAMER,scarf,false)
 		else:
 			draw_texture_rect(Art.WAKE, Rect2(-radius * 2.24, -radius * 0.69, radius * 2.1, radius * 1.38), false, Color(weapon_rig.weapon_tint(), 0.4))
 		draw_set_transform(Vector2.ZERO)
+	if hero:
+		var extent := portrait.get_size() * (radius*2.1/maxf(portrait.get_width(),portrait.get_height()))
+		extent *= arena.power.stretch
+		box = Rect2(-extent/2,extent)
 	draw_texture_rect(portrait, Rect2(box.position + Vector2(0, 5), box.size), false, Color("#080a1fad"))
 	var light := hit_flash * 6
-	draw_texture_rect(portrait, box, false, Color(1 + light, 1 + light, 1 + light))
+	draw_texture_rect(portrait, box, false, Color(1 + light, 1 + light, 1 + light, 0.58 if hero and arena.power.status=="slip" else 1.0))
 	if guard and not freeze:
 		draw_set_transform(Vector2.ZERO, weapon_rig.angle)
 		draw_texture_rect(Art.sprite("guard"), Rect2(radius * 0.6, -radius, radius, radius * 2), false)
@@ -164,7 +173,9 @@ func take_weapon_hit(amount: float, _source: Node2D, impulse: Vector2, hit_color
 	var applied := maxf(amount * (1.0 - mitigation), amount * 0.50)
 	var display_hp := ceili(hp)
 	if team == "player":
-		applied = arena.arts.defend(applied, impulse)
+		var reduction: float = arena.power.defend(_source,origin=="ordinary")
+		if reduction < 1.0 and arena.power.kind == "rowan" and arena.power.rank>=2: impulse *= 0.35
+		applied = arena.arts.defend(applied*reduction, impulse)
 	hp = maxf(hp - applied, 0.0)
 	if hp <= 0 and team == "player" and arena.arts.revive():
 		hp = max_hp * 0.32
@@ -214,6 +225,7 @@ func _on_body_entered(body: Node) -> void:
 	if freeze or not is_active:
 		return
 	if body is StaticBody2D and body in arena.pillars:
+		arena.power.interrupt(self)
 		arena.fx.burst(position + position.direction_to(body.position) * radius, Art.GOLD, 0.72)
 	elif body is StaticBody2D:
 		arena.wall_contact(self)

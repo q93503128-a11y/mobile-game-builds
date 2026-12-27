@@ -1,5 +1,9 @@
 # ORBRAWL — External Game Benchmarks
 
+## 2026-12-28 · 캐릭터 수급과 별 승급
+
+[Capybara Go! 커뮤니티 위키](https://capybara-go.game-vault.net/wiki/Adventurers)에서 Piggy Warrior의 보석 3,000개 영입, 길드 조각과 초기 승급 30·30·60·90·120개를 확인했다. [Archero 2 커뮤니티 표](https://archero2hub.com/en/character/shard-table)는 해금 50개 이후 50·100개 등 다른 단계를 제시한다. 두 자료 모두 운영사가 보증한 최신 가격표가 아니다. [ORBRAWL](CHARACTERS.md)의 등급별 공용 조각, 주간 선택 지급과 수정 900개는 검토용 조합이다.
+
 ## 2026-12-27 · 선택 중 능력 확인
 
 [Archero 2 소개](https://en.aptoide.com/editorial/archero-2)에 있는 [스킬 선택 원본](https://cdn.aptoide.com/imgs/c/7/3/c738386133b092234829add92ced6293.png)의 픽셀을 확인했다. 가로로 놓인 세 선택 카드와 별개로 우측 하단에 기존 스킬을 확인하는 버튼이 있다. 실제로 눌렀을 때의 동작은 이 자료로 확인할 수 없다. ORBRAWL에서는 세로형 선택지 아래에 진입점을 두고, 조우 선택 중에도 이미 얻은 스킬과 장비를 대조할 수 있게 했다. [검수 기록](COMBAT_POLISH.md)에 자체 실행 영상과 외부 자료의 범위를 나눴다.
