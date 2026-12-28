@@ -13,12 +13,17 @@ var font := Art.typeface()
 var effects: Array[Dictionary] = []
 var active_orbs: Callable
 var light := Node2D.new()
+var captions := Node2D.new()
 const MARKS := {"sword":"cut","bank":"lance","dagger":"seam","seam":"seam","hammer":"crush","spear":"lance",
 	"wave":"cut","tip":"lance","ink":"cut","bow":"bolt","staff":"bloom","feather":"bolt","side":"bolt",
 	"salvo":"bolt","bolt":"bolt","needle":"bolt","petal":"bloom","shuttle":"lance","parry":"parry"}
 
 func _ready() -> void:
-	z_index = 8
+	# The arena adds this layer before the fighters. Keep the ink and light
+	# underneath them, with only numbers and captions above the projectiles.
+	captions.z_index = 8
+	captions.draw.connect(_draw_captions)
+	add_child(captions)
 	var additive := CanvasItemMaterial.new()
 	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	light.material = additive
@@ -32,10 +37,15 @@ func clear() -> void:
 	effects.clear()
 	queue_redraw()
 	light.queue_redraw()
+	captions.queue_redraw()
 
 func flash(key: String, at: Vector2, span: float, angle := 0.0, life := 0.24) -> void:
 	if effects.size() >= 56: return
-	effects.append({"image":Art.sprite("burst/" + key),"at":at,"angle":angle,"size":span,
+	# Fade only earlier hits in the same place, once at spawn.
+	for old in effects:
+		if old.has("image") and old.time < 0.15 and at.distance_squared_to(old.at) < 6400:
+			old.gain = 0.42
+	effects.append({"gain":0.9, "image":Art.sprite("burst/" + key),"at":at,"angle":angle,"size":span,
 		"life":life,"time":0.0,"spin":key in ["link","portal","peony","starfall"]})
 	light.queue_redraw()
 
@@ -45,7 +55,15 @@ func _draw_light() -> void:
 		var t: float = fx.time/fx.life
 		var side: float = fx.size * (0.58 + 0.55 * ease(t,0.32))
 		light.draw_set_transform(fx.at,fx.angle + (t*1.8 if fx.spin else 0.0))
-		light.draw_texture_rect(fx.image,Rect2(-side/2,-side/2,side,side),false,Color(1,1,1,(1-t*t)*0.96))
+		var opacity: float = (1-t*t)*fx.gain
+		light.draw_texture_rect(fx.image,Rect2(-side/2,-side/2,side,side),false,Color(1,1,1,opacity))
+
+# An opaque, moving sprite keeps its own color against additive weapon hits.
+func accent(key: String, at: Vector2, span: float, drift := Vector2.ZERO, angle := 0.0, life := 0.30) -> void:
+	if effects.size() >= 56: return
+	effects.append({"ink": Art.sprite("burst/"+key), "at": at, "time": 0.0, "life": life,
+		"angle": angle, "size": span, "drift": drift, "key": key})
+	queue_redraw()
 
 func burst(at: Vector2, tint: Color, power: float, angle := 0.0) -> void:
 	if effects.size() >= 52:
@@ -133,22 +151,46 @@ func _process(delta: float) -> void:
 			effects.remove_at(i)
 	queue_redraw()
 	light.queue_redraw()
+	captions.queue_redraw()
 
 func _draw() -> void:
 	for fx in effects:
 		if fx.has("power"):
 			_particles(fx)
+		elif fx.has("ink"):
+			_accent(fx)
 	draw_set_transform(Vector2.ZERO)
+
+func _accent(fx: Dictionary) -> void:
+	var t: float = fx.time/fx.life
+	var travel := 1.0 - (1.0-t)*(1.0-t)
+	var size := Vector2.ONE * float(fx.size) * (0.64 + travel*0.58)
+	var angle: float = fx.angle
+	match fx.key:
+		"jelly":
+			size *= Vector2(1.0 + 0.32*travel, 1.0 - 0.64*travel)
+		"crag":
+			size *= 1.0 + 0.18*sin(t*PI)
+		"whip":
+			angle += travel*1.65 - 0.8
+		"wisp","fuse":
+			size.y *= 1.0 - travel*0.53
+		"mooncap":
+			size.y *= 0.86 + 0.28*sin(t*PI)
+	draw_set_transform(fx.at + fx.drift*travel,angle)
+	draw_texture_rect(fx.ink,Rect2(-size*0.5,size),false,Color(1,1,1,1-t*t))
+
+func _draw_captions() -> void:
 	for fx in effects:
 		if fx.has("label"):
 			var t: float = fx.time / fx.life
 			var size := 33 if fx.target == 0 else (48 if fx.finish else 41)
 			var center: Vector2 = fx.at + Vector2.UP * RISE * ease(t, 0.6)
-			draw_set_transform(center, 0.0, Vector2.ONE * (1 + 0.12 * sin(minf(1, t * 3) * PI)))
+			captions.draw_set_transform(center, 0.0, Vector2.ONE * (1 + 0.12 * sin(minf(1, t * 3) * PI)))
 			var opacity := minf(1, (1 - t) * 4)
 			var left := Vector2(-float(fx.width)*0.5,13)
-			draw_string_outline(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, 10, Color(Art.INK, opacity))
-			draw_string(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, Color(fx.tint, opacity))
+			captions.draw_string_outline(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, 10, Color(Art.INK, opacity))
+			captions.draw_string(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, Color(fx.tint, opacity))
 
 func _particles(fx: Dictionary) -> void:
 	var t: float = fx.time / fx.life

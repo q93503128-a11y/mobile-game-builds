@@ -72,6 +72,9 @@ func configure(data: Dictionary, arena_node: Node2D, starting_velocity: Vector2)
 	physics_material_override = material
 
 func _ready() -> void:
+	# Friendly shots and the charge aura pass behind faces. Hostile shots and
+	# damage captions remain in the foreground.
+	z_index = 1
 	add_to_group("orbs")
 	var shape_node := CollisionShape2D.new()
 	var circle := CircleShape2D.new()

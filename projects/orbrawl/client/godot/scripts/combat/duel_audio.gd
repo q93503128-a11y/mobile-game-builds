@@ -19,6 +19,7 @@ var variation := 0
 var bed_until := -1
 var launch_until := -1
 var accent_until := -1
+const CHARACTER := ["jelly","whip","crag","wisp","fuse","mooncap"]
 const ACCENTS := ["surge","peal","shower"]
 const LAUNCH := ["rail","bolt","swish","bow"]
 
@@ -53,11 +54,14 @@ func play(key: String, pitch := 1.0) -> void:
 	var quiet := key == "scatter" or key in LAUNCH
 	if quiet and (now < bed_until or (key in LAUNCH and now < launch_until)): return
 	if key in ["chain","chime","bloom"] and now < accent_until: return
-	if key in ACCENTS:
-		accent_until = now + 22
-		bed_until = now + 10
-		for i in [2,3,4,5]:
-			if voices[i].playing: voices[i].volume_db = minf(-26.0,voices[i].volume_db)
+	var signature := key in CHARACTER
+	if key in ACCENTS or signature:
+		# Keep a brief opening for each rebound. Never duck a warning,
+		# the enemy's actual hit, a major payoff or a menu response.
+		accent_until = maxi(accent_until, now + (7 if signature else 22))
+		bed_until = maxi(bed_until, now + (5 if signature else 10))
+		for i in range(2,6):
+			if voices[i].playing: voices[i].volume_db = minf(-23.0 if signature else -26.0,voices[i].volume_db)
 	elif key in ["maul","burst","hurt","gate","blade","parry","pierce"]:
 		bed_until = maxi(bed_until,now + 4)
 
@@ -65,7 +69,7 @@ func play(key: String, pitch := 1.0) -> void:
 	const CHANNELS := 2
 	if ui:
 		start = 8
-	elif key in ["jelly","whip","crag","wisp","fuse","mooncap"]:
+	elif signature:
 		start = 12
 	elif key in ACCENTS:
 		start = 10
@@ -92,5 +96,5 @@ func play(key: String, pitch := 1.0) -> void:
 	variation = (variation + 1) % 7
 	voice.stream = sounds[key]
 	voice.volume_db = float(cue[0]) - (5.0 if quiet and now < accent_until else 0.0)
-	voice.pitch_scale = pitch * (1.0 if ui else 1.0 + (variation-3) * 0.023)
+	voice.pitch_scale = pitch * (1.0 if ui or key=="jelly" else 1.0 + (variation-3) * 0.023)
 	voice.play()

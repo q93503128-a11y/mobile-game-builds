@@ -5,7 +5,7 @@ signal hud_updated(snapshot: Dictionary)
 signal skill_choices_available(choices: Array)
 signal run_finished(result: Dictionary)
 
-enum RunState { IDLE, FIGHTING, SKILL_PICK, PAUSED, TRANSITION, FINISHED, VICTORY_BEAT, EVENT }
+enum RunState { IDLE, FIGHTING, SKILL_PICK, PAUSED, TRANSITION, FINISHED, VICTORY_BEAT, EVENT, IMPACT_BEAT }
 
 const Chapter := preload("res://scripts/chapter_data.gd")
 const Deck := preload("res://scripts/combat/arts_deck.gd")
@@ -59,6 +59,7 @@ func _refresh_vitals() -> void:
 var trial := false
 
 func start_chapter(preview := "", stars := 0) -> void:
+	if state == RunState.IMPACT_BEAT: return
 	var roster = ProfileStore.roster
 	trial = preview in roster.IDS
 	var chosen: String = preview if trial else roster.active
@@ -185,6 +186,22 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 
 func _settle_defeats() -> void:
 	settle_queued = false
+	# A bell or a counter can earn a choice on its killing frame. Stop the
+	# simulation immediately. Let only the contact art and its attack sound
+	# resolve before the modal takes over. Victory has its own hold.
+	var link = arena.resonance
+	if state == RunState.FIGHTING and run_xp>=xp_to_next and not (pending_stage_clear and current_stage==chapter.size()) \
+			and not link.badge.is_empty() and link.remaining > link.HOLD-0.12:
+		state = RunState.IMPACT_BEAT
+		arena.fx.process_mode = Node.PROCESS_MODE_ALWAYS
+		arena.audio.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
+		hud_updated.emit(_snapshot())
+		await get_tree().create_timer(0.24,true,true).timeout
+		if state != RunState.IMPACT_BEAT: return
+		arena.fx.process_mode = Node.PROCESS_MODE_INHERIT
+		arena.audio.process_mode = Node.PROCESS_MODE_INHERIT
+		state = RunState.FIGHTING
 	if state == RunState.FIGHTING:
 		_open_levelup_if_ready()
 		hud_updated.emit(_snapshot())
@@ -355,7 +372,7 @@ func _snapshot() -> Dictionary:
 		"chain": arena.chain_hits if arena.last_contact <= arena.LINK_WINDOW else 0,
 		"damage": arena.chain_damage,
 		"last_skill": arena.last_skill,
-		"resonance": arena.resonance.badge,
+		"resonance": arena.resonance.badge, "ability_hint":arena.power.hint(),
 		"best_chain":arena.best_chain,
 		"charge": arena.volley.charge,
 		"charge_max": arena.volley.CHARGES,

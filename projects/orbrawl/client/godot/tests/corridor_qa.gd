@@ -28,6 +28,10 @@ var states := {}
 var first_gap := 0
 var seen_links := {}
 var link_frame := 0
+var cast_states := {}
+var seen_hints := {}
+var held := {}
+var holds := 0
 
 func _initialize() -> void:
 	call_deferred("_go")
@@ -36,6 +40,26 @@ func check(ok: bool,message: String) -> void:
 	if not ok:
 		failures.append(message)
 		push_error(message)
+
+func check_cast_hud(hud: Dictionary) -> void:
+	var info: Dictionary = scene.ui.field.snapshot
+	var state := "charging"
+	if info.knots==2: state="ready"
+	if info.casting: state="casting"
+	if not cast_states.has(state):
+		cast_states[state] = true
+		check(hud.action.visible==info.casting and hud.halo.visible==(state!="charging"),"cast readout "+state)
+		for gem in hud.knots: check(gem.visible!=hud.action.visible,"one charge readout")
+		check(not hud.action.get_global_rect().intersects(hud.life.get_global_rect()),"cast icon covers HP")
+		check(hud.action.texture!=null,"missing cast art")
+		if state!="charging": snap(state)
+	if hud.has("hint") and not info.ability_hint.is_empty() and not seen_hints.has(info.ability_hint):
+		seen_hints[info.ability_hint] = true
+		var label: Label = hud.hint
+		var font := label.get_theme_font("font")
+		var width := font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
+		check(label.text==info.ability_hint and width<=label.size.x,"ability prompt "+label.text)
+		check(not label.get_global_rect().intersects(hud.damage.get_global_rect()),"combat prompt covers damage")
 
 func snap(caption: String) -> void:
 	if pictures and not states.has(caption):
@@ -102,7 +126,21 @@ func _go() -> void:
 	while steps < 82000 and run.state != run.RunState.FINISHED:
 		await process_frame
 		steps += 1
-		if run.state in [run.RunState.SKILL_PICK,run.RunState.EVENT]:
+		if run.state == run.RunState.IMPACT_BEAT:
+			var current := [run.player.position,run.player.hp,run.run_xp,run.elapsed_seconds]
+			if held.is_empty():
+				holds += 1
+				held = {"state":current,"start":steps}
+				check(scene.ui.field.refs.link.visible and scene.ui.field.refs.pause.disabled,"visible impact before choice")
+				check(scene.arena.fx.can_process() and scene.arena.audio.can_process(),"effects continue on hit")
+			check(paused and not run.player.can_process() and held.state==current,"no progress during hit hold")
+			check(steps-held.start<=18,"stuck before choice")
+			if steps-held.start==6: snap("payoff")
+		elif run.state in [run.RunState.SKILL_PICK,run.RunState.EVENT]:
+			if not held.is_empty():
+				check(steps-held.start>=12 and run.state==run.RunState.SKILL_PICK,"short hold then exactly one skill pick")
+				check(not scene.arena.fx.can_process() and not scene.arena.audio.can_process(),"effect pause restored")
+				held.clear()
 			var event: bool = run.state == run.RunState.EVENT
 			choice_wait += 1
 			if choice_wait < (126 if recording else (42 if pictures else 1)): continue
@@ -175,6 +213,7 @@ func _go() -> void:
 				gap = 0
 			last_total = total
 			var overlay: Dictionary = scene.ui.field.refs
+			if not preview.is_empty(): check_cast_hud(overlay)
 			if overlay.link.visible:
 				if overlay.link_id != link_frame:
 					link_frame = overlay.link_id
@@ -225,7 +264,9 @@ func _go() -> void:
 		var account := root.get_node("ProfileStore")
 		check(not account.roster.available() and account.highest_stage_reached==0 and not account.chapter_reward_pending,"trial unlock")
 		check(not FileAccess.file_exists("user://orbrawl_profile.cfg"),"trial wrote profile")
+		check(int(contacts.get("pair",0))<=int(contacts.get("link",0)),"receipt without interaction")
 		print("CAST ",preview," stars=",stars," events=",contacts)
+	print("HOLDS ",holds)
 	print("LINKS ",seen_links)
 	print("CHECK ",key," seed=",value," reached=",run.best_stage," active=",roundi(run.elapsed_seconds)," hp=",ceili(run.player.hp)," first=",first," gap1=",first_gap," longest=",gap_max," combo=",scene.arena.best_chain," peak=",peak," draws=",draws," events=",event_log," skills=",run.selected_skills," failures=",failures)
 	paused = false

@@ -4,7 +4,10 @@ extends Node2D
 const Cast := preload("res://scripts/roster.gd")
 const Art := preload("res://scripts/combat/duel_art.gd")
 const NORMALS := [Vector2.DOWN,Vector2.LEFT,Vector2.UP,Vector2.RIGHT]
-const REBOUND := 30.0
+# Measure the outbound leg along the actual trajectory. A glancing approach
+# must not make the round trip take twice as long as a square contact.
+const REBOUND := 27.0
+var membrane_depth := 0.0
 signal beat(id: String, step: String, where: Vector2)
 var arena: Node2D
 var kind := "rowan"
@@ -81,20 +84,36 @@ func _start(move: String, at: Vector2, duration := 2.0) -> void:
 	beat.emit(kind,move,at)
 	if kind != "rico":
 		arena.audio.play(Cast.EFFECTS[index])
-		arena.fx.flash(Cast.EFFECTS[index],at,122)
-	arena.fx.burst(at,tint,0.82)
+		arena.fx.accent(Cast.EFFECTS[index],at,129)
+		arena.fx.burst(at,tint,0.66)
 
 func _payoff(at: Vector2, pair := "") -> void:
-	if pair.is_empty() or not arena.resonance.pairing(arena,pair):
+	if pair.is_empty():
 		arena.fx.word(Cast.MOVES[index],at,tint)
 	else:
-		arena.fx.flash("link",at,146,0,0.32)
-		beat.emit(kind,"pair",at)
-	arena.fx.burst(at,tint,1.15)
+		_link(at,pair)
+	if kind != "rico": arena.fx.burst(at,tint,0.97)
 	beat.emit(kind,"finish",at)
 
+# A completed interaction and its rate-limited banner are distinct events.
+func _link(at: Vector2, title: String) -> void:
+	beat.emit(kind,"link",at)
+	if arena.resonance.pairing(arena,title):
+		beat.emit(kind,"pair",at)
+	else:
+		arena.fx.word(title,at,tint)
+	arena.fx.flash("link",at,154 if kind!="rico" else 126,0,0.32)
+
+# Only a bell planted by this launch can ring against that same enemy.
+func stone_chime(at: Vector2) -> void:
+	_link(at,"산울림")
+	arena.fx.flash("brass_ring",at,204,0,0.36)
+	arena.audio.play("peal",0.86)
+
 func _splash(at: Vector2, radius: float, scale: float) -> void:
-	arena.fx.flash(Cast.EFFECTS[index],at,radius*2.2,0,0.31)
+	if kind != "rico":
+		var drift := Vector2.UP*44 if kind=="boreum" else Vector2.ZERO
+		arena.fx.accent(Cast.EFFECTS[index],at,radius*2.2,drift,heading.angle() if kind in ["areun","danhong"] else 0.0)
 	# Process after direct hits / contact callbacks. Do not recurse through
 	# collision monitors, or pass a blast across the door into another room.
 	pending.append([at,radius,scale])
@@ -131,9 +150,10 @@ func strike(target: Node2D, push: Vector2, head: bool, sequence: int) -> Vector2
 				if current >= counter:
 					_payoff(at,"맞찌르기" if arena.arts.weapon=="spear" else "되치기")
 					arena.audio.play("parry",1.18)
+					if rank < 3: arena.fx.accent("whip",at,146)
 					if rank >= 3:
 						_splash(at,72,0.22)
-						arena.fx.flash("whip",at,156,PI/2)
+						arena.fx.accent("whip",at,160,Vector2.ZERO,PI)
 					status = ""
 			"exit":
 				status = "repeat"
@@ -143,6 +163,8 @@ func strike(target: Node2D, push: Vector2, head: bool, sequence: int) -> Vector2
 					if status == "rebound":
 						_splash(at,95 if rank >= 3 else 62,0.25)
 					_payoff(at,"그림자 가위" if arena.arts.weapon=="dagger" else "")
+					var slash := origin.direction_to(at)
+					arena.fx.accent("wisp",at,164,slash*64,slash.angle())
 					arena.audio.play("wisp",1.25)
 					if status == "slip": through = true
 					else:
@@ -187,6 +209,21 @@ func defend(source: Node2D, ordinary: bool) -> float:
 		return 0.57
 	return 1.0
 
+func hint() -> String:
+	if not arena.arts.active_room: return ""
+	if status in ["exit","repeat"]:
+		return "한 번 더  ·  다른 벽으로" if status=="repeat" else "직격 후 다른 벽에서 한 번 더!"
+	if knots != 2: return ""
+	var trigger := ""
+	match kind:
+		"rowan": trigger = "일반 공격을 받으면 반격"
+		"rico": trigger = "외벽에서 두 번 튕기기"
+		"mano": trigger = "망치 머리로 밀어내기" if arena.arts.weapon=="hammer" else "다음 직격으로 밀어내기"
+		"areun": trigger = "마주친 적을 뚫고 지나가기"
+		"danhong": trigger = "다음 타격 지점에 불씨 심기"
+		"boreum": trigger = "다음 타격 지점에 갓 펼치기"
+	return Cast.MOVES[index]+"  ·  "+trigger
+
 func haste() -> float:
 	return 1.56 if status=="counter" and (action < counter or (action==counter and arena.player.weapon_rig.shot_count==0)) else 1.0
 
@@ -210,7 +247,7 @@ func bump(a: Node2D,b: Node2D) -> void:
 	second.apply_central_impulse(contact.position.direction_to(second.position)*104)
 	contact = second
 	through = true
-	arena.fx.flash("crag",second.position,126)
+	arena.fx.accent("crag",second.position,148)
 	arena.audio.play("crag",1.2)
 	_payoff(second.position)
 	if rank < 5: status = ""
@@ -247,13 +284,17 @@ func _punch(step: String, at: Vector2, pitch: float, force: float) -> void:
 	spring = SPRING_SECONDS
 	arena.audio.play("jelly",pitch)
 	arena.fx.burst(at,tint,force,heading.angle())
-	arena.recoil = heading*force*3.2
+	arena.recoil = heading*force*(-3.2 if step=="boing" else 3.2)
 	beat.emit(kind,step,at)
 
 func _rico(hero: Node2D, at: Vector2) -> void:
 	var face: int = arena.arts.nearest_wall(at)
 	if status=="back" and wall==face:
-		_punch("pop",at,1.38,1.42)
+		_punch("pop",at,1.40,1.28)
+		# Split the splash along the rail, leaving the exit path visible.
+		for side in [-1,1]:
+			var wake := heading.rotated(side*0.73)
+			arena.fx.accent("jelly",at+heading*12,110 if rank>=3 else 78,wake*73,wake.angle()+PI/2,0.28)
 		stream_origin = hero.position
 		var wave: bool = arena.arts.weapon=="sword" and arena.volley.charge==arena.volley.CHARGES
 		_payoff(at,"물결 참격" if wave else "")
@@ -275,13 +316,14 @@ func _rico(hero: Node2D, at: Vector2) -> void:
 		if wall == face: return
 	var normal: Vector2 = NORMALS[face]
 	var v: Vector2 = hero.linear_velocity.normalized()
-	if absf(v.dot(normal)) < 0.55: return
-	var tangent := v.slide(normal)
-	var slide := tangent * REBOUND/absf(v.dot(normal))
+	var approach := absf(v.dot(normal))
+	if approach < 0.55: return
+	var slide := v.slide(normal) * REBOUND
+	membrane_depth = approach * REBOUND
 	var end := hero.position + slide*2
 	var outer: Vector2 = arena.bounds.end - end.abs()
 	if outer.dot(normal.orthogonal().abs()) < hero.radius + 11: return
-	var mid := hero.position + normal*REBOUND + slide
+	var mid := hero.position + normal*membrane_depth + slide
 	for pillar in arena.pillars:
 		if pillar.position.distance_to(mid)<hero.radius+32: return
 	extra = repeating
@@ -290,7 +332,10 @@ func _rico(hero: Node2D, at: Vector2) -> void:
 	origin = hero.position
 	point = mid + normal*hero.radius
 	_start("out",at,0.72)
-	_punch("tap",at,0.74,0.66)
+	if extra:
+		beat.emit(kind,"repeat",at)
+		arena.fx.accent("jelly",at,134,normal*18,normal.angle()+PI/2,0.20)
+	_punch("tap",at,0.88 if extra else 0.72,0.66)
 
 # Only the player integrates this one-way plane. Godot handles both visits
 # to the real static wall, with the normal wall effects and the same guard.
@@ -304,7 +349,7 @@ func integrate(state: PhysicsDirectBodyState2D, cap: float) -> void:
 	if status == "out":
 		var v := state.linear_velocity
 		var distance := (state.transform.origin-origin).dot(heading)
-		if distance >= REBOUND and v.dot(heading)>0:
+		if distance >= membrane_depth and v.dot(heading)>0:
 			# A weapon may have knocked us sideways. Do not hit an invisible
 			# extension beyond the drawn membrane.
 			if absf((state.transform.origin-point).cross(heading))>53:
@@ -313,7 +358,7 @@ func integrate(state: PhysicsDirectBodyState2D, cap: float) -> void:
 			state.linear_velocity = v.bounce(heading)
 			status = "back"
 			_punch("boing",point,1.04,1.05)
-			arena.fx.flash("jelly",point,156,heading.angle()-PI/2,0.18)
+			arena.fx.accent("jelly",point,152,heading*15,heading.angle()-PI/2,0.17)
 	if launch>0:
 		state.linear_velocity = state.linear_velocity.normalized()*cap
 		launch -= state.step
@@ -326,7 +371,7 @@ func _phase(hero: Node2D) -> void:
 			status = "echo" if rank==5 and not through else ""
 			last_chance = action + 1
 			remaining = 1.4
-			arena.fx.flash("wisp",hero.position,146,heading.angle())
+			arena.fx.accent("wisp",hero.position,146,heading*29,heading.angle())
 		return
 	if knots<2: return
 	for foe in arena.enemies:
@@ -362,6 +407,7 @@ func _burn(delta: float) -> void:
 			impacted[foe.get_instance_id()] = true
 			if impacted.size()==1:
 				_payoff(nearest,"불길 꿰기" if arena.arts.weapon=="bow" else "")
+				arena.fx.accent("fuse",nearest,180,heading*68,heading.angle(),0.26)
 				arena.audio.play("fuse",1.4)
 			if rank==5 and impacted.size()==2: _splash(from_wall,96,0.24)
 			_damage(foe,nearest,0.42)
@@ -385,6 +431,7 @@ func _moon() -> void:
 		if guard: arena.arts.guard(0.05)
 		if not guard or rank>=3: _splash(point,96,0.19 if guard else 0.39)
 		_payoff(point,"달빛 개화" if arena.arts.weapon=="staff" else "")
+		if guard and rank<3: arena.fx.accent("mooncap",point,120,Vector2.UP*53)
 		arena.audio.play("mooncap",1.26)
 		status = ""
 
@@ -423,7 +470,10 @@ func _draw() -> void:
 			draw_texture_rect(Art.WAKE,Rect2(-22,-30,length,60),false,Color(tint,launch*2.7))
 			draw_set_transform(Vector2.ZERO)
 	match status:
-		"out": _stamp("jelly",point,130,heading.angle()-PI/2)
+		"out":
+			var distance: float = (arena.player.position-origin).dot(heading)
+			var tension := clampf(distance/membrane_depth,0.0,1.0)
+			_stamp("jelly",point,114+34*tension,heading.angle()-PI/2)
 		"slip","echo":
 			_stamp("wisp",origin,134,heading.angle(),0.72)
 			if status=="slip":
@@ -433,7 +483,14 @@ func _draw() -> void:
 		"stone":
 			if is_instance_valid(contact): _stamp("crag",contact.position,128,remaining,0.64)
 		"plant","open": _stamp("mooncap",point,(104 if status=="open" else 67)+6*sin(remaining*8))
-		"ember": _stamp("fuse",point,64+9*sin(remaining*10),-PI/2)
+		"ember":
+			_stamp("fuse",point,88+12*sin(remaining*10),-PI/2)
+			_stamp("fuse",point+Vector2(10,4),48,-1.04,0.90)
 		"burn":
 			_stamp("fuse",point,62,-PI/2)
-			_stamp("fuse",origin-heading*67,187,heading.angle())
+			var distance := origin.distance_to(from_wall)
+			# Keep the head on the actual sweep and leave a fading wake.
+			for step in 3:
+				var behind := step*87.0
+				if behind > distance: break
+				_stamp("fuse",origin-heading*(behind+74),187,heading.angle(),1-step*0.32)

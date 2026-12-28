@@ -37,6 +37,10 @@ func _go() -> void:
 	powers.beat.connect(_beat)
 	seed(44)
 	await _bounce()
+	await _oblique_bounce()
+	_vesper()
+	_visual_priority()
+	_bloom_clock()
 	_knots()
 	_contacts()
 	arena.audio.silence()
@@ -148,6 +152,95 @@ func _bounce() -> void:
 	powers.rail(hero,Vector2(312,0))
 	powers.bump(hero,foe)
 	check(powers.status.is_empty() and powers.knots==0,"body interrupts flight")
+
+func _oblique_bounce() -> void:
+	_enter("rico","dawn",0,1)
+	var hero = arena.player
+	var foe = arena.enemies[0]
+	foe.freeze = true
+	foe.position = Vector2(180,155)
+	beats.clear()
+	frames.clear()
+	charges.clear()
+	powers.knots = 2
+	var incoming: Vector2 = Vector2(-0.6,0.8)*hero.base_speed
+	hero.reset_motion(Vector2(-245,-116),incoming)
+	for i in 54:
+		await physics_frame
+		if beats.size() >= 3: break
+	check(beats==["tap","boing","pop"] and charges==[1,1,2],"glancing return: two rails, one membrane")
+	if frames.size()==3:
+		var ticks: int = frames[2]-frames[0]
+		check(ticks>=12 and ticks<=22,"projected spring travel, not a long detour")
+		check(absf(hero.linear_velocity.length()-incoming.length())<0.5,"no launch boost at zero stars")
+		check(hero.linear_velocity.normalized().dot(Vector2(0.6,0.8))>0.999,"true tangent after bounce")
+		print("OBLIQUE ticks=",ticks," v=",hero.linear_velocity)
+	check(powers.status=="" and powers.launch==0 and not powers.extra,"no free repeat")
+
+func _vesper() -> void:
+	var damage := 0.0
+	for case in ["plain","launch","miss","other"]:
+		_enter("mano","vesper")
+		var target = arena.enemies[0]
+		var other = arena.enemies[1]
+		target.hp = 500
+		target.position = Vector2.ZERO
+		other.position = Vector2(227,0)
+		powers.knots = 0 if case=="plain" else 2
+		arena.arts.direct(target,1.0,Vector2.RIGHT)
+		check(arena.arts.bells.size()==1,"one bell per hammer head")
+		if case in ["miss","other"]: target.position = Vector2(-218,0)
+		if case=="other": other.position = Vector2.ZERO
+		arena.arts._physics_process(0.34)
+		check(arena.resonance.badge.is_empty(),"no link before bell")
+		arena.arts._physics_process(0.03)
+		check((arena.resonance.caption=="산울림") == (case=="launch"),"bell provenance "+case)
+		if case=="plain": damage = 500-target.hp
+		if case=="launch":
+			check(damage>1 and is_equal_approx(500-target.hp,damage),"link never adds free damage")
+			check(arena.resonance.badge.second=="gear/vesper","compact weapon badge")
+			var serial: int = arena.resonance.serial
+			powers.stone_chime(Vector2.ZERO)
+			check(arena.resonance.serial==serial,"no banner spam")
+	_enter("mano","vesper")
+	powers.knots=2
+	arena.arts.direct(arena.enemies[0],1.0,Vector2.RIGHT)
+	arena.reset_encounter(Chapter.rooms()[2].enemies,3)
+	check(arena.arts.bells.is_empty() and arena.resonance.badge.is_empty(),"no cross-room receipt")
+
+func _visual_priority() -> void:
+	_enter("rico","dawn")
+	var fx = arena.fx
+	var hero = arena.player
+	var friend = arena.spawn_projectile(hero,Vector2.RIGHT,220,1,Art.CYAN,60)
+	var danger = arena.spawn_projectile(arena.enemies.front(),Vector2.LEFT,220,1,Art.GOLD,60)
+	check(fx.z_index < hero.z_index and friend.z_index < hero.z_index,"keep face over own flashes and shots")
+	check(danger.z_index>hero.z_index and fx.captions.z_index>danger.z_index,"threats and numbers stay visible")
+	fx.clear()
+	fx.flash("cut",Vector2.ZERO,130)
+	fx.flash("bolt",Vector2(200,0),130)
+	fx.flash("link",Vector2(13,0),130)
+	check(fx.effects[0].gain<fx.effects[1].gain and fx.effects[1].gain==fx.effects[2].gain,"nearby flashes only")
+	var audio=arena.audio
+	audio.silence()
+	audio.play("jelly",1.04)
+	audio.play("scatter")
+	audio.play("hurt")
+	check(not audio.last_played.has("scatter") and audio.last_played.has("hurt"),"protect the bounce, preserve hurt")
+	check(is_equal_approx(audio.voices[12].pitch_scale,1.04),"steady membrane tone")
+	audio.silence()
+
+func _bloom_clock() -> void:
+	_enter("mano","vesper")
+	var arts = arena.arts
+	arts.pending.append_array([Vector2.ZERO,Vector2.ZERO])
+	var dt := 1.0/Engine.physics_ticks_per_second
+	# The engine clock is stationary across these explicit simulation ticks.
+	for tick in range(1,11):
+		arts._physics_process(dt)
+		check(arts.pending.size()==2-floori(tick/5.0),"bloom cadence on active tick "+str(tick))
+	arena.reset_encounter(Chapter.rooms()[2].enemies,3)
+	check(arts.clock==0 and arts.pending.is_empty(),"new room resets bloom cadence")
 
 func _knots() -> void:
 	_enter("danhong","goose",0)

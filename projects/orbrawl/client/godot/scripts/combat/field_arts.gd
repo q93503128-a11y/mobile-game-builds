@@ -238,6 +238,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 	if not target.is_active or not active_room: return
 	var at := target.position
 	var id := target.get_instance_id()
+	var before_cast: int = arena.power.procs
 	impulse = arena.power.strike(target,impulse,head,sequence)
 	var angle := impulse.normalized()
 	if has("whet") and not hit_cycle and weapon in ["dagger","sword","hammer"]: damage *= 1.28
@@ -272,7 +273,9 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 	match weapon:
 		"hammer":
 			if head:
-				if has("vesper"): bell(at,"vesper")
+				if has("vesper"):
+					var launched: bool = arena.power.procs != before_cast and arena.power.status == "stone"
+					bell(at,"vesper",id if launched else 0)
 				else: fissures[id] = clock + 2.47 * (1.4 if has("knot") else 1.0)
 				arena.audio.play("maul")
 				arena.fx.flash("rift_stone",at,144,impulse.angle(),0.28)
@@ -547,13 +550,13 @@ func blossom(target: Node2D, wall: bool) -> void:
 	explode(at,96 * wide_bloom,0.195)
 	fan(at,at.direction_to(Vector2.ZERO),3,0.11,target.get_instance_id())
 
-func bell(at: Vector2,kind: String) -> void:
+func bell(at: Vector2,kind: String, launched_id := 0) -> void:
 	if bells.size() >= 6: return
 	# A wall strike has already paid its travel time. The planted bell keeps
 	# a beat of anticipation. Hostile and event timers are independent.
 	var wait: float = {"hammer":0.15,"vesper":0.36,"tower":90.0}.get(kind,0.64)
 	if kind == "hammer": arena.fx.flash("rift_stone",at,178,0.7,0.32)
-	bells.append({"at":at,"kind":kind,"due":clock + wait})
+	bells.append({"at":at,"kind":kind,"due":clock + wait,"launched":launched_id})
 
 func enemy_bell(at: Vector2) -> void:
 	bell(at,"danger")
@@ -571,7 +574,7 @@ func ring_event() -> void:
 	for entry in bells:
 		if entry.kind == "tower": entry.due = clock
 
-func explode(at: Vector2, radius: float, factor: float, kind := "") -> void:
+func explode(at: Vector2, radius: float, factor: float, kind := "", launched_id := 0) -> void:
 	var hits := []
 	var danger := kind == "danger"
 	var tint := Color("#ff4755") if danger else (Art.GOLD if not kind.is_empty() else Color("#ff99cb"))
@@ -585,6 +588,8 @@ func explode(at: Vector2, radius: float, factor: float, kind := "") -> void:
 	for actor: Node2D in arena.get_opponents("enemy" if danger else "player"):
 		if actor.position.distance_to(at) <= radius + actor.radius and actor.is_active:
 			hits.append(actor.get_instance_id())
+			if kind=="vesper" and actor.get_instance_id()==launched_id:
+				arena.power.stone_chime(actor.position)
 			actor.take_weapon_hit(power()*factor if not danger else 12.0,hero,at.direction_to(actor.position)*50,tint,"seed_burst" if kind.is_empty() else "bell")
 	if kind in ["hammer","vesper"]:
 		special()
@@ -654,13 +659,16 @@ func _physics_process(delta: float) -> void:
 				sprouts.remove_at(i)
 				explode(at,94,0.25)
 				break
-	if pending and Engine.get_physics_frames()%5 == 0: explode(pending.pop_front(),114,0.22)
+	# Engine frames include card picks and pauses. Keep the five-tick
+	# cadence relative to this room's active simulation time.
+	if pending and roundi(clock*Engine.physics_ticks_per_second)%5 == 0:
+		explode(pending.pop_front(),114,0.22)
 	for entry in bells.duplicate():
 		if entry.due <= clock:
 			bells.erase(entry)
 			var radius := 130.0 if entry.kind == "hammer" else (150.0 if live("late") and entry.kind == "tower" else 99.0)
 			if entry.kind in ["hammer","vesper"]: radius *= special_width() * (1.26 if has("reverb") else 1.0)
-			explode(entry.at,radius,0.51 if entry.kind in ["hammer","vesper"] else 0.24,entry.kind)
+			explode(entry.at,radius,0.51 if entry.kind in ["hammer","vesper"] else 0.24,entry.kind,entry.launched)
 	for wave in rings.duplicate():
 		_advance_ring(wave,delta)
 	queue_redraw()

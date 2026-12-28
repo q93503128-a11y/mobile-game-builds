@@ -174,8 +174,14 @@ func _hud() -> void:
 	refs.pause = _action("일시정지", Rect2(609, top, 92, 92), host.pause_requested.emit, "pause")
 	var y := top + 100 + extra * 0.22
 	_icon("plaque", Rect2(16, y, 688, 116))
-	_icon("cast/"+snapshot.get("character","rowan"), Rect2(30, y + 13, 90, 90))
 	var index := Cast.IDS.find(snapshot.get("character","rowan"))
+	refs.halo = _icon("glow",Rect2(7,y-10,136,136))
+	refs.halo.modulate = Color(Cast.TINT[index])
+	refs.portrait = _icon("cast/"+Cast.IDS[index],Rect2(30,y+13,90,90))
+	refs.portrait.pivot_offset = Vector2(45,45)
+	refs.action = _icon("burst/"+Cast.EFFECTS[index],Rect2(248,y+2,76,48))
+	refs.action.visible = false
+	refs.casts = snapshot.get("casts",0)
 	var who: String = Cast.NAMES[index] + (" 체험" if snapshot.get("trial",false) else " %d성" % snapshot.get("stars",0))
 	_label(who,Rect2(115,y+12,132,40),26,Color(Cast.TINT[index]))
 	refs.knots = []
@@ -243,7 +249,7 @@ func _show_link(badge: Dictionary) -> void:
 	refs.link_name.add_theme_color_override("font_color", Art.GOLD if badge.major else Art.CYAN)
 	refs.link.scale = Vector2(0.80,0.92)
 	var pop: Tween = refs.link.create_tween()
-	pop.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	pop.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS if snapshot.state==Run.RunState.IMPACT_BEAT else Tween.TWEEN_PAUSE_STOP)
 	pop.tween_property(refs.link,"scale",Vector2.ONE,0.19).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func refresh(data: Dictionary) -> void:
@@ -253,7 +259,18 @@ func refresh(data: Dictionary) -> void:
 		return
 	if refs.is_empty():
 		return
+	var armed: bool = data.get("knots",0)==2
+	var casting: bool = data.get("casting",false)
+	refs.halo.visible = armed or casting
+	refs.action.visible = casting
+	if refs.casts != data.get("casts",0):
+		refs.casts = data.casts
+		refs.portrait.scale = Vector2.ONE * 1.15
+		var punch: Tween = refs.portrait.create_tween()
+		punch.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+		punch.tween_property(refs.portrait,"scale",Vector2.ONE,0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for n in 2:
+		refs.knots[n].visible = not casting
 		refs.knots[n].modulate = Color.WHITE if n<data.get("knots",0) else Color("#55546a")
 	_show_link(data.get("resonance",{}))
 	refs.timer.text = _clock(data.elapsed_seconds)
@@ -323,7 +340,11 @@ func refresh(data: Dictionary) -> void:
 		else:
 			cell.caption.text = "Lv. %d" % (i + 2)
 	if refs.has("hint"):
-		if streak and not data.last_skill.is_empty():
+		var prompt: String = data.get("ability_hint","")
+		refs.hint.add_theme_color_override("font_color",refs.halo.modulate if not prompt.is_empty() else SOFT)
+		if not prompt.is_empty():
+			refs.hint.text = prompt
+		elif streak and not data.last_skill.is_empty():
 			refs.hint.text = Deck.CARDS[data.last_skill][0] + "  ·  연계 적중"
 		else:
 			refs.hint.text = data.hint

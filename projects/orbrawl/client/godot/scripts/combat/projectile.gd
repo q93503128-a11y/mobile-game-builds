@@ -58,7 +58,7 @@ func energize() -> void:
 
 func _ready() -> void:
 	previous_position = global_position
-	z_index = 5
+	z_index = 5 if target_team=="player" else 0
 
 func _physics_process(delta: float) -> void:
 	if not active or is_queued_for_deletion() or arena.transitioning or not arena.visible:
@@ -77,6 +77,7 @@ func _physics_process(delta: float) -> void:
 	if parryable and arena.player.weapon_rig.can_parry(global_position, radius):
 		parryable = false
 		target_team = "enemy"
+		z_index = 0
 		kind = "parry"
 		owner_orb = arena.player
 		velocity = -velocity

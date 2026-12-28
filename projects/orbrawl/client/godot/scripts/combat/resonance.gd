@@ -27,9 +27,13 @@ func tick(delta: float) -> void:
 
 func _reserve(arts: Node2D, key: String, title: String, major: bool) -> bool:
 	var level := 2 if major else 1
-	if arts.clock < quiet_until and (level <= priority or remaining > 0.18): return false
+	# Character links can use a vacant title after a normal skill, but never
+	# cut off a visible receipt or the quiet period of a major combination.
+	var pair := key == "pair"
+	if arts.clock < quiet_until and not (pair and remaining<=0 and priority==1):
+		if level <= priority or remaining > 0.18: return false
 	if arts.clock < float(next.get(key,0.0)): return false
-	next[key] = arts.clock + (5.0 if major else 8.0)
+	next[key] = arts.clock + (5.0 if major or pair else 8.0)
 	quiet_until = arts.clock + 2.55
 	remaining = HOLD
 	priority = level
@@ -42,7 +46,7 @@ func pairing(field: Node2D, title: String) -> bool:
 	var id: String = field.arts.weapon_item
 	var name: String = field.power.Cast.NAMES[field.power.index]
 	badge = {"serial":serial, "caption":title, "first":"cast/"+field.power.kind,
-		"second":Armory.weapon_art(id), "pair":name+" + "+Armory.ITEMS[id][0], "major":false}
+		"second":"gear/"+id, "pair":name+" + "+Armory.ITEMS[id][0], "major":false}
 	return true
 
 func mark(field: Node2D, skill: String, title: String, at: Vector2, image: String, sound: String, source := "", major := false) -> void:
@@ -50,7 +54,7 @@ func mark(field: Node2D, skill: String, title: String, at: Vector2, image: Strin
 	if not skill in arts.cards or field.transitioning: return
 	if not _reserve(arts,skill,title,major): return
 	var first: String = Armory.ITEMS[arts.weapon_item][0] if source.is_empty() else Deck.CARDS[source][0]
-	var art: String = Armory.weapon_art(arts.weapon_item) if source.is_empty() else "abilities/" + source
+	var art: String = "gear/"+arts.weapon_item if source.is_empty() else "abilities/" + source
 	badge = {"serial":serial, "caption":title, "first":art, "second":"abilities/"+skill,
 		"pair":first + " + " + Deck.CARDS[skill][0], "major":major}
 	field.audio.play(sound)
