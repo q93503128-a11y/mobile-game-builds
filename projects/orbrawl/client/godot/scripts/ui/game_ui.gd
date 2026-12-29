@@ -2,6 +2,7 @@ extends Control
 
 signal start_requested
 signal trial_requested(id: String, rank: int)
+signal gear_trial_requested(loadout: Dictionary)
 signal reward_requested
 signal offer_requested
 signal purchase_requested
@@ -86,6 +87,7 @@ func _mount_lobby(view: LobbyView) -> void:
 	screen_root.add_child(view)
 	view.start_requested.connect(start_requested.emit)
 	view.trial_requested.connect(trial_requested.emit)
+	view.gear_trial_requested.connect(gear_trial_requested.emit)
 	view.reward_requested.connect(reward_requested.emit)
 	view.offer_requested.connect(offer_requested.emit)
 	view.nav_requested.connect(nav_requested.emit)

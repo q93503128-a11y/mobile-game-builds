@@ -554,13 +554,22 @@ func _result() -> void:
 		_label("체험 기록과 보상은 저장되지 않아요.",Rect2(52,171,616,63),28,SOFT)
 		_action("홈으로",Rect2(85,323,550,110),host.return_home_requested.emit,"key_sun")
 		return
-	_label("통과 구간 보상" if snapshot.get("checkpoints",0) else "첫 관문을 돌파하면 보상을 받을 수 있어요", Rect2(54, 91, 612, 47), 27, SOFT)
+	var payout: Dictionary = snapshot.get("payout",{})
+	var heading := "통과 구간 보상" if snapshot.get("checkpoints",0) else "첫 관문을 돌파하면 보상을 받을 수 있어요"
+	if payout.get("repeat",0):
+		heading = "재돌파 보상 지급 완료" if payout.repeat == payout.boxes else "재돌파분 지급 완료 · 첫 보상은 아래에서"
+	if payout.get("failed",false): heading = "저장 실패 · 장비 보상을 받지 못했어요"
+	_label(heading,Rect2(54,91,612,47),27,SOFT)
 	for i in 3:
 		var x := 79 + i * 191
 		var amount: int = snapshot.get(["gold", "gems", "parts"][i], 0)
 		_surface("@pill", Rect2(x, 153, 177, 74), 18)
 		_icon(["$coin", "$gem", "$parts"][i], Rect2(x + 12, 158, 60, 60))
 		_label(str(amount), Rect2(x + 69, 151, 93, 69), 32, Art.GOLD)
+	var boxes: int = payout.get("boxes",0)
+	if boxes:
+		var loot := "선택 상자 %d개" % mini(boxes,2) + ("  ·  S 상자 1개" if boxes >= 3 else "")
+		_label("장비 탭   ·   " + loot,Rect2(54,226,612,46),27,Art.CYAN)
 	if win:
 		_action("구간 보상 확인", Rect2(85, 308, 265, 110), host.reward_requested.emit, "key_sky")
 	if account.chapter_reward_claimed and win:

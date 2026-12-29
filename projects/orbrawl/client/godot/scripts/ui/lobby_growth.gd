@@ -1,6 +1,21 @@
 extends "res://scripts/ui/menu_screen.gd"
 
+func _growth_data() -> Dictionary:
+	var stats := []
+	for i in rack.ATTRIBUTES.size():
+		var key: String = rack.ATTRIBUTES[i]
+		var level: int = rack.trained[key]
+		var delta: int = rack.TRAIN[i] if level < rack.LIMIT else 0
+		stats.append({"level":level, "increase":delta, "next":roundi(profile.get(key))+delta,
+			"cost":rack.price(key).x, "revision":rack.revision})
+	var milestones := []
+	var last := float(rack.GOALS.back())
+	for goal in rack.GOALS:
+		milestones.append({"label":"%d회" % goal, "progress":goal/last, "icon":rack.BOXES[int(goal==last)]})
+	return {"stats":stats, "milestones":milestones, "progress":rack.total_training()/last}
+
 func _populate() -> void:
+	if rack: catalog = _growth_data()
 	var preview := catalog.has("stats")
 	var compact := scroll.size.y < 975
 	var band := 178.0 if compact else 229.0
@@ -45,8 +60,13 @@ func _rewards(y: float, compact: bool) -> void:
 	for milestone in catalog.milestones:
 		if catalog.progress >= milestone.progress:
 			count += 1
-	_text(box, "누적 성장 보상", 27, 3, 392, 49, 32, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(box, "%d / %d" % [count, catalog.milestones.size()], 456, 6, 206, 46, 30, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	var heading := "누적 성장 보상"
+	var status := "%d / %d" % [count, catalog.milestones.size()]
+	if rack:
+		heading = "누적 강화  %d회" % rack.total_training()
+		status = "모두 획득" if count == rack.GOALS.size() else "다음  %d회 · %s" % [rack.GOALS[count], "S 선택 상자" if count == rack.GOALS.size()-1 else "선택 상자"]
+	_text(box, heading, 27, 3, 300, 49, 31, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(box, status, 332, 5, 335, 47, 27, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	var track_y := 76 if compact else 99
 	var width := 69 if compact else 98
 	refs.growth_progress_fill = _track(box, 32, track_y, 610, catalog.progress)
@@ -73,10 +93,14 @@ func _stat_card(def: Array, data: Dictionary, x: float, y: float) -> void:
 		_plate(b, "key_sky", 17, 354, 186, 81, 26)
 		_text(b, "상세", 17, 360, 186, 58, 30)
 		return
+	if rack and data.increase == 0:
+		_text(b,"Lv.%d" % data.level,8,289,204,60,31,BROWN,HORIZONTAL_ALIGNMENT_CENTER,0)
+		refs.growth_card_upgrade_buttons.append(_key(b,"최고 레벨","slate",16,374,188,68,Callable(),27))
+		return
 	_text(b, "Lv.%d   +%d" % [data.level, data.increase], 7, 284, 206, 43, 28, Color("#066156"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	_icon(b, "currency_coin", 35, 332, 41, 41)
 	_text(b, _num(data.cost), 79, 329, 115, 44, 28, BROWN if profile.gold >= data.cost else Color("#b2161c"), HORIZONTAL_ALIGNMENT_LEFT, 0)
-	var upgrade := _key(b, "강화" if profile.gold >= data.cost else "골드 부족", "slate", 16, 374, 188, 68, Callable(), 27)
+	var upgrade := _key(b, "강화" if profile.gold >= data.cost else "골드 부족", "sun" if rack and profile.gold >= data.cost else "slate", 16, 374, 188, 68, Callable(), 27)
 	upgrade.mouse_filter = MOUSE_FILTER_IGNORE
 	refs.growth_card_upgrade_buttons.append(upgrade)
 
@@ -89,7 +113,27 @@ func _stat_detail(def: Array, data: Dictionary) -> void:
 		return
 	var row := _block(body, 189)
 	_plate(row, "paper", 0, 0, 608, 189)
+	if rack and data.increase == 0:
+		_paper_line(row,"현재 단계","최고 레벨",66)
+		_close_action()
+		return
 	_paper_line(row, "강화 후", "%d   (+%d)" % [data.next, data.increase], 23)
 	_paper_line(row, "필요 골드", _num(data.cost), 98)
+	if rack:
+		var can: bool = profile.gold >= data.cost
+		_key(refs.popup_footer,"취소","sky",2,4,230,94,_close_popup)
+		refs.growth_upgrade_button = _key(refs.popup_footer,"영구 강화" if can else "골드 부족","sun" if can else "slate",244,4,362,94,_train.bind(def,data) if can else Callable())
+		return
 	refs.growth_upgrade_button = _key(refs.popup_footer, "강화 불가", "slate", 2, 4, 283, 94)
 	_key(refs.popup_footer, "확인", "sun", 303, 4, 303, 94, _close_popup)
+
+func _train(def: Array, data: Dictionary) -> void:
+	if not profile.change_gear("train",def[0],0,data.revision):
+		show_notice("골드와 저장 상태를 확인하세요")
+		return
+	_close_popup()
+	_rebuild()
+	if rack.total_training() in rack.GOALS:
+		show_notice("선택 상자 획득 · 장비 탭 확인")
+	else:
+		show_notice("%s  +%d" % [def[1],data.increase])

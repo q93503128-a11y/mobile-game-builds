@@ -77,24 +77,20 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 		_check(ui.modal_root.get_child_count() > 0, "campaign rewards open existing route")
 		await _click_control(_find_button(ui.modal_root, "닫기"))
 	elif section == "gear":
-		_check(live.rack != null and live.refs.inventory_item_buttons.size() == 34, "loan rack without fixture")
-		_check(live.rack.equipped == {"weapon":"dawn"}, "default loan")
+		_check(live.rack != null and live.refs.inventory_item_buttons.size() == profile.armory.pieces.size(), "owned inventory")
+		_check(live.rack.equipped.has("weapon"), "persistent weapon")
 		await _click_control(live.refs.gear_slots.weapon)
 		_check_popup_geometry(live, "live slot")
 		await _capture("live-gear-detail", viewport_size)
 		await _click_control(live.refs.popup_close)
-		var weapon: Control = live.refs.inventory_item_buttons[5]
-		live.refs.scroll.ensure_control_visible(weapon)
-		await _settle()
-		await _click_control(weapon)
-		var equip := _find_button(live, "장착")
-		_check(equip != null and not equip.disabled, "weapon loan action")
-		if equip:
-			await _click_control(equip)
-			_check(main_scene.armory.equipped.weapon == "vesper", "switch loan from the inventory")
-			await _capture("loan-equipped",viewport_size)
+		await _click_control(live.refs.box_buttons[1])
+		_check(live.refs.choices.has("vesper"), "S selection catalog")
+		await _click_control(live.refs.choices.vesper)
+		_check(_find_button(live, "체험") != null, "rewardless preview action")
+		await _capture("gear-preview",viewport_size)
+		await _click_control(live.refs.popup_close)
 	elif section == "growth":
-		_check(live.refs.growth_card_upgrade_buttons.is_empty(), "no live upgrade transactions")
+		_check(live.refs.growth_card_upgrade_buttons.size()==3, "three permanent stats")
 		await _click_control(live.refs.growth_cards[1])
 		_check_popup_geometry(live, "live stat")
 		await _capture("live-growth-detail", viewport_size)
@@ -420,10 +416,10 @@ func _review_short_layout() -> void:
 				_check(last.get_global_rect().end.y <= refs.shop_subnav.get_global_rect().position.y + 1, name + " last product clears the fixed rail")
 			elif section == "gear" and not preview:
 				var gear_scroll: ScrollContainer = refs.scroll
-				_check(gear_scroll.clip_contents and gear_scroll.get_global_rect().end.y <= nav_y + 1, "loan rack clips above navigation")
+				_check(gear_scroll.clip_contents and gear_scroll.get_global_rect().end.y <= nav_y + 1, "inventory clips above navigation")
 				gear_scroll.scroll_vertical = ceili(gear_scroll.get_v_scroll_bar().max_value)
 				await _settle()
-				_check(refs.inventory_item_buttons.back().get_global_rect().end.y <= nav_y + 1, "last loan scrolls fully above navigation")
+				_check(refs.inventory_item_buttons.back().get_global_rect().end.y <= nav_y + 1, "last item scrolls fully above navigation")
 			elif section != "home":
 				_check(view.canvas.get_global_rect().end.y <= nav_y + 1, name + " content clears navigation")
 			else:
@@ -443,9 +439,9 @@ func _review_amounts_and_input() -> void:
 	data.gems = 999999
 	data.gold = 999999999
 	data.parts = 1234567890
-	data.attack = 999999999
-	data.defense = 123456789
-	data.max_hp = 99999999
+	data.base_attack = 999999999
+	data.base_defense = 123456789
+	data.base_hp = 99999999
 	data.reward_eligible_through = 3
 	for section in ["home", "shop", "gear", "adventure", "growth"]:
 		ui.show_section(section, data, main.chapter)

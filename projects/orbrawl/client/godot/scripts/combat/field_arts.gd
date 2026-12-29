@@ -71,6 +71,11 @@ func start(items: Array) -> void:
 func has(id: String) -> bool:
 	return id in gear or id in cards
 
+# Ring and charm slots hold distinct pieces. Scale the effect once per
+# copy without running contact, healing or projectile callbacks twice.
+func copies(id: String) -> int:
+	return mini(gear.count(id),2)
+
 func grant(flag: String, until: int) -> void:
 	conditions[flag] = until
 
@@ -150,7 +155,7 @@ func wide() -> bool:
 	return (first_cycle and live("first")) or forge_extra
 
 func arrow_speed() -> float:
-	return 1.24 if has("wind") else 1.0
+	return 1.0 + 0.24 * copies("wind")
 
 func next_cycle() -> void:
 	arena.power.next_action()
@@ -158,7 +163,7 @@ func next_cycle() -> void:
 	first_cycle = false
 	forge_extra = false
 	special_healed = false
-	tempo = 1.3 if missed and has("crescent") else 1.0
+	tempo = 1.0 + 0.3 * copies("crescent") if missed else 1.0
 	if missed and live("second") and not flags.get("forged",false):
 		tempo = 1.24
 		forge_extra = true
@@ -167,7 +172,7 @@ func next_cycle() -> void:
 	rear_hit = false
 
 func guard(fraction: float) -> void:
-	var target := minf(repair_left, hero.max_hp * fraction * (1.38 if has("amber") else 1))
+	var target := minf(repair_left, hero.max_hp * fraction * (1.0 + 0.38 * copies("amber")))
 	repair_left -= maxf(target - shield,0)
 	shield = maxf(shield,target)
 
@@ -175,7 +180,7 @@ func heal(value: float) -> float:
 	var paid := minf(healing_left,value)
 	healing_left -= paid
 	if has("heart"):
-		reserves = minf(hero.max_hp * 0.06,reserves + maxf(0,hero.hp + paid - hero.max_hp))
+		reserves = minf(hero.max_hp * 0.06 * copies("heart"),reserves + maxf(0,hero.hp + paid - hero.max_hp))
 	return paid
 
 func defend(amount: float, impulse: Vector2) -> float:
@@ -232,7 +237,7 @@ func special() -> void:
 		guard(0.029)
 
 func connected() -> void:
-	if has("silver"): hero.restore_health_fraction(0.012)
+	if has("silver"): hero.restore_health_fraction(0.012 * copies("silver"))
 
 func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := true, back := false, sequence := 0) -> void:
 	if not target.is_active or not active_room: return
@@ -241,7 +246,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 	var before_cast: int = arena.power.procs
 	impulse = arena.power.strike(target,impulse,head,sequence)
 	var angle := impulse.normalized()
-	if has("whet") and not hit_cycle and weapon in ["dagger","sword","hammer"]: damage *= 1.28
+	if has("whet") and not hit_cycle and weapon in ["dagger","sword","hammer"]: damage *= 1.0 + 0.28 * copies("whet")
 	if not hit_cycle and forge_extra and weapon == "dagger": sharp = 0.95
 	hit_cycle = true
 	rear_hit = rear_hit or back
@@ -250,7 +255,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 		reserves = 0
 	if has("seal"):
 		if marked.has(id):
-			damage *= 1.45
+			damage *= 1.0 + 0.45 * copies("seal")
 			marked.erase(id)
 		elif stamp_ready:
 			marked[id] = true
@@ -265,7 +270,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 	if has("pouch"): target.set_meta("fed",true)
 	if gild:
 		gild = false
-		fan(at,angle,5,0.14)
+		fan(at,angle,5,0.14 * copies("gilt"))
 	if has("shuttle"): paths.launch(at,angle)
 	if has("seed") or has("burr") or has("balsam"):
 		if seeds.has(id): blossom(target,false)
@@ -276,7 +281,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 				if has("vesper"):
 					var launched: bool = arena.power.procs != before_cast and arena.power.status == "stone"
 					bell(at,"vesper",id if launched else 0)
-				else: fissures[id] = clock + 2.47 * (1.4 if has("knot") else 1.0)
+				else: fissures[id] = clock + 2.47 * (1.0 + 0.4 * copies("knot"))
 				arena.audio.play("maul")
 				arena.fx.flash("rift_stone",at,144,impulse.angle(),0.28)
 				arena.fx.burst(at,Art.GOLD,1.41)
@@ -287,7 +292,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 				if stitch.repeat: arena.resonance.mark(arena,"seam","연속 재단",at,"scissors","surge")
 				var resew := has("seam") and not bool(stitch.repeat)
 				stitch.clear()
-				paths.slash(start,at,has("reverb"))
+				paths.slash(start,at,copies("reverb"))
 				damage *= 1.55
 				special()
 				connected()
@@ -310,13 +315,17 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 
 func sew(side: int,id: int,at: Vector2,repeat: bool) -> void:
 	var laps := 1 + int(has("stitch")) + int(live("repair"))
-	var span: float = (float(laps) * TAU / 8 + 0.22 * (int(has("spool")) + int(has("knot")))) / hero.weapon_rig.speed_scale
+	var span: float = (float(laps) * TAU / 8 + 0.22 * (copies("spool") + copies("knot"))) / hero.weapon_rig.speed_scale
 	stitch = {"side":side,"id":id,"at":at,"until":clock+span,"repeat":repeat}
 
 func dead(target: Node2D) -> void:
 	fissures.erase(target.get_instance_id())
 	seeds.erase(target.get_instance_id())
-	if target.has_meta("fed"): sprout(target.position)
+	if target.has_meta("fed"):
+		sprout(target.position)
+		if copies("pouch") == 2:
+			var offset := Vector2.RIGHT if target.position.x < 0 else Vector2.LEFT
+			sprout(target.position + offset*52)
 	if stitch and stitch.id == target.get_instance_id() and not has("tailor"): stitch.clear()
 
 func collide(a: Node2D,b: Node2D) -> void:
@@ -363,7 +372,7 @@ func rail(actor: Node2D,at: Vector2) -> void:
 		elif shard == -1: shard = wall
 	paths.rail(at,wall)
 	if has("lantern") and phantom and prev_wall >= 0 and prev_wall != wall:
-		fire(prev_at,prev_at.direction_to(Vector2.ZERO),"ghost",0.26)
+		fire(prev_at,prev_at.direction_to(Vector2.ZERO),"ghost",0.26 * copies("lantern"))
 		phantom = false
 	stamp_ready = true
 	honey = true
@@ -389,7 +398,7 @@ func fan(at: Vector2, dir: Vector2, count: int, factor: float, except_id := 0, s
 
 func shoot(dir: Vector2,speed: float, sequence: int) -> void:
 	var at: Vector2 = hero.position + dir * 45
-	var radius := 13.0 if weapon == "staff" or has("eye") else 8.0
+	var radius := 13.0 if weapon == "staff" else 8.0 + 5.0 * copies("eye")
 	if wide() or (live("tail") and room>int(conditions.get("kite",0)) and first_cycle): radius *= 1.52
 	var arrow := fire(at,dir,"arrow" if weapon == "bow" else "seed",0.195 * hero.weapon_rig.damage_scale,speed,radius)
 	if not arrow: return
@@ -458,7 +467,7 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 				arena.resonance.mark(arena,"cross","회마 연격",at,"scissors","surge")
 			connected()
 		"ink":
-			if marked.erase(id): shot.damage *= 1.5
+			if marked.erase(id): shot.damage *= 1.0 + 0.5 * copies("seal")
 			if seeds.has(id) and has("inkflower"):
 				arena.resonance.mark(arena,"inkflower","먹꽃",at,"peony","shower","print",true)
 				blossom(target,false)
@@ -547,7 +556,7 @@ func blossom(target: Node2D, wall: bool) -> void:
 		pending.append_array(sprouts)
 		sprouts.clear()
 		seeds.clear()
-	explode(at,96 * wide_bloom,0.195)
+	explode(at,96 * wide_bloom,0.195 * maxi(1,copies("burr")))
 	fan(at,at.direction_to(Vector2.ZERO),3,0.11,target.get_instance_id())
 
 func bell(at: Vector2,kind: String, launched_id := 0) -> void:
@@ -599,7 +608,7 @@ func explode(at: Vector2, radius: float, factor: float, kind := "", launched_id 
 			if has("double"): wave.returning = []
 	if kind in ["hammer","vesper","moon","tower"]:
 		arena.audio.play("chime")
-		if has("brass") and prev_at.is_finite(): explode(prev_at,104,0.22)
+		if has("brass") and prev_at.is_finite(): explode(prev_at,104,0.22 * copies("brass"))
 
 func _ring_radius(wave: Dictionary) -> float:
 	if wave.has("returning") and wave.age > 0.30:
@@ -667,7 +676,7 @@ func _physics_process(delta: float) -> void:
 		if entry.due <= clock:
 			bells.erase(entry)
 			var radius := 130.0 if entry.kind == "hammer" else (150.0 if live("late") and entry.kind == "tower" else 99.0)
-			if entry.kind in ["hammer","vesper"]: radius *= special_width() * (1.26 if has("reverb") else 1.0)
+			if entry.kind in ["hammer","vesper"]: radius *= special_width() * (1.0 + 0.26 * copies("reverb"))
 			explode(entry.at,radius,0.51 if entry.kind in ["hammer","vesper"] else 0.24,entry.kind,entry.launched)
 	for wave in rings.duplicate():
 		_advance_ring(wave,delta)

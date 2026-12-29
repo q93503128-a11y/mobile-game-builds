@@ -97,10 +97,23 @@ func _go() -> void:
 	scene = load("res://scenes/Main.tscn").instantiate()
 	root.add_child(scene)
 	for i in 4: await process_frame
-	scene.armory.equip("weapon",key)
+	# Seed pieces only in this isolated profile. Use real slots and bonuses
+	# even for a pair of identical rings, without writing before a trial.
+	var kit := [key]
 	if "gear" in args:
-		for slot in ["armor","ring_1","ring_2","charm_1","charm_2"]:
-			scene.armory.equip(slot,args[args.find("gear")+1+Armory.SLOTS.find(slot)-1])
+		var start := args.find("gear")+1
+		kit.append_array(Array(args.slice(start,start+5)))
+		check(kit.size()==6,"full test loadout")
+	for i in kit.size():
+		var slot: String = Armory.SLOTS[i]
+		var id: String = kit[i]
+		if scene.armory.equipped.get(slot) == id: continue
+		if not Armory.ITEMS.has(id):
+			check(false,"invalid item "+id)
+			continue
+		var uid: int = scene.armory._give(id)
+		check(scene.armory.apply("equip",slot,uid,Vector2i.ZERO)==Vector2i.ZERO,"equip "+slot)
+	check(scene.armory.equipped.values()==kit,"complete loadout")
 	if pictures or recording:
 		scene._navigate("gear")
 		for i in (95 if recording else 24): await process_frame

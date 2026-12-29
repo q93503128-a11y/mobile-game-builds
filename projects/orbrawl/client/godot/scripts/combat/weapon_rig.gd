@@ -220,7 +220,7 @@ func _touches(point: Vector2, heading: float, radius: float) -> bool:
 	var width := 6.0 if weapon_id == "spear" else (5.0 if weapon_id == "hammer" else 9.0)
 	if orb == arena.player and arena.arts.wide(): width += 4
 	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"):
-		width += 4
+		width += 4 * arena.arts.copies("eye")
 	if weapon_id == "hammer" and _hammer_head(p,radius):
 		return true
 	var nearest := Vector2(clampf(p.x, grip, reach - width), 0)
@@ -273,7 +273,7 @@ func _draw() -> void:
 	var sprite := Art.sprite("shaft") if tip_in_flight else texture
 	var height := length * sprite.get_height() / sprite.get_width()
 	if orb == arena.player and weapon_id in ["sword","dagger","staff"]: height *= 1.19
-	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"): height *= 1.20
+	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"): height *= 1.0 + 0.20 * arena.arts.copies("eye")
 	var box := Rect2(start, -height * 0.5, length, height)
 	var tint := weapon_tint()
 	var rotating := weapon_id == "sword" or weapon_id == "hammer" or weapon_id == "dagger"

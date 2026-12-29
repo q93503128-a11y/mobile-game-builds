@@ -5,6 +5,7 @@ extends Control
 signal nav_requested(section: String)
 signal start_requested
 signal trial_requested(id: String, rank: int)
+signal gear_trial_requested(loadout: Dictionary)
 signal reward_requested
 signal offer_requested
 

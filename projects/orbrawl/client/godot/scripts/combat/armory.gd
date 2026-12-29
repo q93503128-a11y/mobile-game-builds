@@ -1,8 +1,8 @@
 extends RefCounted
-## The chapter loan rack lives in the lobby. Only a snapshot enters the arena.
+## Shared item definitions. Slot state belongs to the player's inventory.
 const SLOTS := ["weapon", "armor", "ring_1", "ring_2", "charm_1", "charm_2"]
 const STATS := {"weapon":"ATK", "armor":"HP", "ring":"ATK + DEF", "charm":"HP + DEF"}
-# All loans have their first intrinsic effect. S denotes a family, not a rank.
+# All epic items have their first intrinsic effect. S denotes a family, not a rank.
 const ITEMS := {
 	"dawn":["새벽의 검","sword",false,"벽에 튕기거나 화살을 쳐서 맞히면 검기가 찹니다."],
 	"mirror":["물그림자","sword",true,"빗나간 검기가 첫 벽에서 발사 지점으로 돌아옵니다."],
@@ -40,7 +40,6 @@ const ITEMS := {
 	"pouch":["씨주머니","charm",true,"직접타를 맞고 죽은 적의 자리에 싹이 남습니다."]
 }
 const WEAPONS := ["sword","spear","hammer","dagger","bow","staff"]
-var equipped := {"weapon":"dawn"}
 
 static func kind(id: String) -> String:
 	var group: String = ITEMS[id][1]
@@ -54,18 +53,3 @@ static func item(id: String) -> Dictionary:
 	var group := kind(id)
 	return {"id":id, "kind":group, "name":row[0], "rare":row[2], "rarity":"영웅",
 		"stats":STATS[group], "effect":row[3], "icon":"res://assets/combat/gear/" + id + ".svg"}
-
-func catalog() -> Dictionary:
-	var slots := {}
-	for slot in equipped:
-		slots[slot] = item(equipped[slot])
-	return {"slots":slots, "inventory":ITEMS.keys().map(item)}
-
-func equip(slot: String, id: String) -> void:
-	if slot not in SLOTS or not ITEMS.has(id) or slot.get_slice("_",0) != kind(id):
-		return
-	var previous = equipped.find_key(id)
-	if previous != null:
-		equipped.erase(previous)
-	if slot != previous or slot == "weapon":
-		equipped[slot] = id

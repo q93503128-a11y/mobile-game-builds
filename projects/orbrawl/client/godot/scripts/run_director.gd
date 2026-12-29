@@ -174,7 +174,7 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 			if not trial:
 				ProfileStore.roster.note_checkpoint()
 				earned_gold += int(reward.gold)
-				earned_gems += int(reward.gems)
+				if not ProfileStore.has_claimed_stage_reward(checkpoint): earned_gems += int(reward.gems)
 				earned_parts += int(reward.parts)
 				ProfileStore.mark_stage_cleared(checkpoint)
 		arena.arts.ending()
@@ -325,7 +325,7 @@ func _finish_run(victory: bool) -> void:
 		return
 	state = RunState.FINISHED
 	get_tree().paused = false
-	if not trial: ProfileStore.finish_run(checkpoint, victory, retained_rewards_on_defeat)
+	var payout := {} if trial else ProfileStore.finish_run(checkpoint, victory, retained_rewards_on_defeat)
 	var summary := {
 		"victory": victory,
 		"trial":trial, "character":arena.power.kind, "stars":arena.power.rank,
@@ -337,6 +337,7 @@ func _finish_run(victory: bool) -> void:
 		"stage_index": current_stage,
 		"stage_count": chapter.size(),
 		"checkpoints": checkpoint,
+		"payout": payout,
 		"best_stage": best_stage,
 		"elapsed_seconds": floori(elapsed_seconds),
 		"skills": selected_skill_names.duplicate(),
@@ -349,7 +350,7 @@ func _finish_run(victory: bool) -> void:
 	run_finished.emit(summary)
 
 func _result_reward_text(victory: bool) -> String:
-	if trial: return "캐릭터 체험에서는 기록과 보상이 저장되지 않아요."
+	if trial: return "체험에서는 기록과 보상이 저장되지 않아요."
 	if victory:
 		var chapter_reward := {"gold":ProfileStore.CHAPTER_REWARD_GOLD, "gems":ProfileStore.CHAPTER_REWARD_GEMS}
 		return "구간 보상 금화 %s  ·  완주 보상 금화 %s · 수정 %s" % [earned_gold, int(chapter_reward.gold), int(chapter_reward.gems)]

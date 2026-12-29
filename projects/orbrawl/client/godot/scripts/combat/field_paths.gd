@@ -66,9 +66,9 @@ func needle(at: Vector2) -> void:
 	else:
 		arts.fire(at,d,"needle",0.16)
 
-func slash(start: Vector2,end: Vector2,broad: bool) -> void:
+func slash(start: Vector2,end: Vector2,broad: int) -> void:
 	var at := (start+end)*0.5
-	var wide := 66.0 if broad else 39.0
+	var wide := 39.0 + 27.0 * broad
 	streaks.append([start,end,0.20])
 	for orb: Node2D in arts.arena.get_opponents("player"):
 		var near := Geometry2D.get_closest_point_to_segment(orb.position,start,end)
@@ -87,7 +87,7 @@ func _fly(at: Vector2,dir: Vector2) -> void:
 	flight = dir * 465
 	history.append(at)
 	bounced = false
-	flight_left = 2.2 + (0.50 if arts.has("silk") or arts.has("spool") else 0.0)
+	flight_left = 2.2 + 0.5 * maxi(int(arts.has("silk")),arts.copies("spool"))
 
 func contact(at: Vector2) -> void:
 	if arts.has("meet") and bird.distance_to(at)<31 and bounced and saves<2:
@@ -136,7 +136,7 @@ func tick(delta: float) -> void:
 		if bounced or flight_left<=0:
 			if saves == 2 and arts.has("festival"):
 				arts.arena.resonance.mark(arts.arena,"festival","백중놀이",history[2],"scissors","surge","shuttle",true)
-				for i in 3: slash(history[i],history[i+1] if i<2 else bird,true)
+				for i in 3: slash(history[i],history[i+1] if i<2 else bird,1)
 			bird = Vector2.INF
 			return
 		bounced = true

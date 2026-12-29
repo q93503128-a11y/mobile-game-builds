@@ -1,6 +1,6 @@
 extends Node2D
 
-var armory := preload("res://scripts/combat/armory.gd").new()
+@onready var armory := ProfileStore.armory
 var arena: Node2D
 var run_director: Node
 var ui: Control
@@ -27,7 +27,6 @@ func _ready() -> void:
 	run_director.set_script(load("res://scripts/run_director.gd"))
 	add_child(run_director)
 	run_director.call("configure", arena)
-	run_director.equipped = armory.equipped
 	run_director.set("retained_rewards_on_defeat", true)
 
 	var canvas := CanvasLayer.new()
@@ -42,6 +41,7 @@ func _ready() -> void:
 
 	ui.start_requested.connect(_start_chapter)
 	ui.trial_requested.connect(_start_chapter)
+	ui.gear_trial_requested.connect(_try_equipment)
 	ui.reward_requested.connect(_open_rewards)
 	ui.offer_requested.connect(_open_offer)
 	ui.purchase_requested.connect(_purchase_offer)
@@ -110,7 +110,12 @@ func _capture_image(path: String, quit_after: bool = false) -> void:
 	if quit_after:
 		get_tree().quit()
 
-func _start_chapter(preview := "", stars := 0) -> void:
+func _try_equipment(loadout: Dictionary) -> void:
+	var cast := ProfileStore.roster
+	_start_chapter(cast.active, cast.rank_of(cast.active), loadout)
+
+func _start_chapter(preview := "", stars := 0, loadout := {}) -> void:
+	run_director.equipped = (armory.equipped if loadout.is_empty() else loadout).duplicate()
 	current_view = "battle"
 	arena.visible = true
 	run_director.call("start_chapter",preview,stars)

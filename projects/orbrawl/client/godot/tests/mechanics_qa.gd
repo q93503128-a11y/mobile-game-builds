@@ -29,6 +29,7 @@ func _run() -> void:
 	_catalog()
 	_chapter_data()
 	_cards_and_visits()
+	_duplicate_gear()
 	_contacts()
 	_rooms()
 	_combat_feedback()
@@ -46,20 +47,19 @@ func _run() -> void:
 	quit(int(not failures.is_empty()))
 
 func _catalog() -> void:
-	var rack := Rack.new()
-	check(rack.catalog().inventory.size()==34,"loan count")
+	var rack := preload("res://scripts/progression.gd").new()
+	check(Rack.ITEMS.size()==34,"catalog size")
 	for id in Rack.ITEMS:
 		var item := Rack.item(id)
 		check(ResourceLoader.exists(item.icon),"missing icon " + id)
 		if item.kind=="weapon":
 			check(Art.sprite(Rack.weapon_art(id))!=null,"missing weapon " + id)
-	rack.equip("ring_1","seal")
-	rack.equip("ring_2","seal")
-	check(not rack.equipped.has("ring_1") and rack.equipped.ring_2=="seal","duplicate loan")
-	rack.equip("ring_1","fault")
-	rack.equip("weapon","dawn")
-	check(rack.equipped.weapon=="dawn" and not rack.equipped.has("ring_1"),"slot type")
-	rack.equip("ring_2","seal")
+	var uid := rack._give("seal")
+	var none := Vector2i.ZERO
+	check(rack.apply("equip","ring_2",uid,none)==none,"equip ring")
+	check(rack.apply("equip","ring_1",uid,none).x<0,"duplicate instance")
+	check(rack.apply("equip","armor",uid,none).x<0,"slot type")
+	rack.apply("remove","ring_2",uid,none)
 	check(rack.equipped.size()==1,"unequip")
 
 func _start(items: Array, index := 2) -> void:
@@ -199,6 +199,39 @@ func _contacts() -> void:
 	var shots: int = field.projectiles.size()
 	arts.rail(field.player,Vector2.LEFT*312)
 	check(arts.paths.stamps.is_empty() and field.projectiles.size()==shots+4,"four stamps replace normal cast")
+
+func _duplicate_gear() -> void:
+	var arts = field.arts
+	for count in 3:
+		var items := ["hall","mail"]
+		for i in count: items.append("eye")
+		for i in count: items.append("wind")
+		_start(items)
+		check(is_equal_approx(arts.arrow_speed(),1.0+0.24*count),"wind x%d" % count)
+		arts.shoot(Vector2.RIGHT,420,1)
+		check(field.projectiles.front().radius==8+5*count,"arrow x%d" % count)
+	_start(["heron","mail","eye","eye","amber","amber"])
+	var rig: Node2D = field.player.weapon_rig
+	rig.reach = 180
+	check(rig._touches(Vector2(123,13),0,0) and not rig._touches(Vector2(123,15),0,0),"two eyes")
+	arts.shield = 0
+	arts.guard(0.025)
+	check(is_equal_approx(arts.shield,field.player.max_hp*0.044),"two amber")
+	_start(["fault","keeper","reverb","reverb","silver","silver"])
+	field.player.hp -= 100
+	var hp: float = field.player.hp
+	arts.connected()
+	check(is_equal_approx(field.player.hp-hp,field.player.max_hp*0.024),"two silver")
+	arts.bell(Vector2.ZERO,"hammer")
+	arts._physics_process(0.16)
+	check(arts.rings.size()==1 and is_equal_approx(arts.rings[0].radius,130*1.52),"one amplified ring")
+	_start(["shears","keeper","knot","knot","spool","spool"])
+	arts.paths.launch(Vector2.ZERO,Vector2.RIGHT)
+	check(is_equal_approx(arts.paths.flight_left,3.2),"two spool")
+	var target = field.enemies.front()
+	arts.direct(target,1,Vector2.RIGHT)
+	arts.direct(target,1,Vector2.LEFT,1)
+	check(arts.paths.streaks.size()==1,"one amplified cut")
 
 func _rooms() -> void:
 	var arts = field.arts

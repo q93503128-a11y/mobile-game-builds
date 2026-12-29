@@ -65,7 +65,7 @@ func _capture_and_assert(result: Dictionary) -> void:
 	var stage_one_claimable := bool(profile.call("can_claim_stage_reward", 1))
 	var stage_two_claimable := bool(profile.call("can_claim_stage_reward", 2))
 	var chapter_reward_pending := bool(profile.get("chapter_reward_pending"))
-	var passed := not bool(result.get("victory", true)) and after_checkpoint and best_stage == 3 and eligible_through == 1 and stage_one_claimable and not stage_two_claimable and not chapter_reward_pending and capture_error == OK
+	var passed: bool = not bool(result.get("victory", true)) and after_checkpoint and best_stage == 3 and eligible_through == 1 and stage_one_claimable and not stage_two_claimable and not chapter_reward_pending and capture_error == OK and profile.armory.boxes == [6,0] and profile.gold == 13800
 	print("QA_DEFEAT pass=%s result=%s eligible_through=%d stage1_claimable=%s stage2_claimable=%s chapter_reward_pending=%s capture_error=%d" % [passed, JSON.stringify(result), eligible_through, stage_one_claimable, stage_two_claimable, chapter_reward_pending, capture_error])
 	quit(0 if passed else 2)
 
