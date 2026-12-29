@@ -119,6 +119,8 @@ func _go() -> void:
 		stars = int(args[pos+2])
 		scene.arena.power.beat.connect(func(_id: String, step: String, _at: Vector2) -> void:
 			contacts[step] = int(contacts.get(step,0))+1
+			if step=="burn" and scene.arena.enemy_count()>=2:
+				contacts["multi_start"] = int(contacts.get("multi_start",0))+1
 		)
 	seed(value)
 	scene._start_chapter(preview,stars)
@@ -269,6 +271,9 @@ func _go() -> void:
 		check(not account.roster.available() and account.highest_stage_reached==0 and not account.chapter_reward_pending,"trial unlock")
 		check(not FileAccess.file_exists("user://orbrawl_profile.cfg"),"trial wrote profile")
 		check(int(contacts.get("pair",0))<=int(contacts.get("link",0)),"receipt without interaction")
+		if preview=="danhong":
+			var blasts := int(contacts.get("backfire",0))
+			check(blasts<=int(contacts.get("multi_start",0)) and (stars==5 or blasts==0),"second pierce requires two foes and five stars")
 		print("CAST ",preview," stars=",stars," events=",contacts)
 	print("HOLDS ",holds)
 	print("LINKS ",seen_links)

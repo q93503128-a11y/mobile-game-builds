@@ -7,6 +7,9 @@ const NORMALS := [Vector2.DOWN,Vector2.LEFT,Vector2.UP,Vector2.RIGHT]
 # Measure the outbound leg along the actual trajectory. A glancing approach
 # must not make the round trip take twice as long as a square contact.
 const REBOUND := 27.0
+# The hot part of fuse.png ends at the bright tip (90% across).
+const FLAME_WIDTH := 200.0
+const FLAME_TAIL := FLAME_WIDTH * 0.9
 var membrane_depth := 0.0
 signal beat(id: String, step: String, where: Vector2)
 var arena: Node2D
@@ -401,11 +404,19 @@ func _phase(hero: Node2D) -> void:
 		_start("slip",origin,1.45)
 		return
 
+func _tail_lit() -> bool:
+	return rank == 5 and impacted.size() == 1
+
 func _burn(delta: float) -> void:
 	var tip := origin.move_toward(point,1040*delta)
+	# Only an actual first pierce lights the visible tail. Sweep its previous
+	# position through this tick, never the full path or a predicted target.
+	var lit := _tail_lit()
+	var tail := origin.move_toward(from_wall,FLAME_TAIL) if lit else origin
 	for foe in arena.get_opponents("player"):
 		if impacted.has(foe.get_instance_id()): continue
-		var nearest := Geometry2D.get_closest_point_to_segment(foe.position,origin,tip)
+		var start := tail if lit and impacted.size()==1 else origin
+		var nearest := Geometry2D.get_closest_point_to_segment(foe.position,start,tip)
 		if foe.position.distance_to(nearest) <= foe.radius+12:
 			impacted[foe.get_instance_id()] = true
 			if impacted.size()==1:
@@ -482,10 +493,14 @@ func _draw_fuse() -> void:
 	# Reveal the head first, clipping the tail at the wall. The bright tip
 	# of fuse.png lies at 90% of its width.
 	var flame := Art.sprite("burst/fuse")
-	var tail := minf(length,180.0)
-	var scale_px := flame.get_width()/200.0
-	var source := Rect2((180.0-tail)*scale_px,0,(tail+20.0)*scale_px,flame.get_height())
-	draw_texture_rect_region(flame,Rect2(-tail,-120,tail+20.0,240),source)
+	var tail := minf(length,FLAME_TAIL)
+	if _tail_lit():
+		draw_texture_rect(Art.GLOW,Rect2(-tail,-40,tail,80),false,Color("#ff8d24ac"))
+		draw_texture_rect(Art.WAKE,Rect2(-tail,-22,tail,44),false,Color("#ffdf76"))
+	var width := tail + (FLAME_WIDTH - FLAME_TAIL)
+	var scale_px := flame.get_width()/FLAME_WIDTH
+	var source := Rect2((FLAME_TAIL-tail)*scale_px,0,width*scale_px,flame.get_height())
+	draw_texture_rect_region(flame,Rect2(-tail,-120,width,240),source)
 	draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:

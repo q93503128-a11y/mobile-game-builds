@@ -298,6 +298,25 @@ func _fuse() -> void:
 		check(flares==([WALL] if stars==5 else []),"one wall flare at five stars only")
 		check(powers.pending.size()==(2 if stars==5 else 1) and powers.pending.back()[0]==MARK,"finish at mark")
 		if stars==5: check(powers.pending.front()[0]==WALL,"second pierce ignites original rail")
+	# A late crosser enters behind the tip. No first hit, expired tail or
+	# lower rank can turn that crossing into a second pierce.
+	for sample in [[5,true,-155,2],[4,true,-155,1],[5,false,-155,0],[5,true,-295,1]]:
+		_enter("danhong","goose",sample[0])
+		flares.clear()
+		var first = arena.enemies[0]
+		var second = arena.enemies[1]
+		first.position = MARK
+		powers.knots = 2
+		powers.strike(first,Vector2.RIGHT,true,1)
+		powers.rail(arena.player,WALL)
+		first.position = Vector2(-155,0 if sample[1] else -170)
+		second.position = Vector2(0,160)
+		for tick in 15: powers._burn(1.0/60)
+		check(flares.is_empty(),"no repeat on first body")
+		second.position = Vector2(sample[2],0)
+		for tick in 10: powers._burn(1.0/60)
+		check(powers.impacted.size()==sample[3],"lit tail contact "+str(sample))
+		check(flares==([WALL] if sample[3]==2 else []),"only one return blast "+str(sample))
 	powers.beat.disconnect(observe)
 
 func _contacts() -> void:
