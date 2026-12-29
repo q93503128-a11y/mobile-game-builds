@@ -11,8 +11,24 @@ var quiet_until := 0.0
 var priority := 0
 var next := {}
 var badge := {}
+# The weapon rack has its own timer. Equipment must never delay a skill pick
+# or displace the cast / skill banner (which controls the impact hold).
+var gear_cue := {}
+var gear_left := 0.0
+var gear_serial := 0
+
+func show_gear(arts: Node2D, id: String, detail: String) -> void:
+	var count: int = arts.copies(id)
+	if not count or not arts.active_room or arts.arena.transitioning: return
+	# Ignore bursts of repeated hits. Leave enough time to read the first cue.
+	if gear_left > 0.0 and (id == gear_cue.id or gear_left > 0.68): return
+	gear_serial += 1
+	gear_left = 1.30
+	gear_cue = {"serial":gear_serial,"id":id,"count":count,"detail":detail}
 
 func reset() -> void:
+	gear_left = 0.0
+	gear_cue = {}
 	remaining = 0.0
 	quiet_until = 0.0
 	caption = ""
@@ -21,6 +37,9 @@ func reset() -> void:
 	next.clear()
 
 func tick(delta: float) -> void:
+	if gear_left > 0:
+		gear_left -= delta
+		if gear_left <= 0: gear_cue = {}
 	if remaining <= 0: return
 	remaining -= delta
 	if remaining <= 0: badge = {}

@@ -37,6 +37,8 @@ func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: fl
 	ordinary = parryable and not source.is_boss and not source.rush
 	origin = position
 	match kind:
+		"wave": head = Art.sprite("moonwake")
+		"ghost": head = Art.sprite("lantern_flight")
 		"seed": head = Art.sprite("seed")
 		"bird": head = Art.sprite("courier")
 		"petal": head = Art.sprite("petal")
@@ -108,6 +110,16 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, velocity.angle())
+	if kind == "wave":
+		var span := 104.0 * radius / 17.0
+		# Keep the crescent's bright nose at the collision point and
+		# its streamers behind the moving projectile on both passes.
+		var hue := Color(1.0,0.74,1.0) if bounces else Color.WHITE
+		draw_texture_rect(head,Rect2(radius-span,-span*0.375,span,span*0.75),false,hue)
+		return
+	if kind == "ghost":
+		draw_texture_rect(head,Rect2(radius-88,-27.5,88,55),false)
+		return
 	if kind == "comet" or (kind == "needle" and grown):
 		var span := 162 if kind == "comet" else 110
 		draw_texture_rect(head,Rect2(radius - span,-span * 0.5,span,span),false)

@@ -514,11 +514,19 @@ func _draw() -> void:
 			var length := trail.length()+25
 			draw_texture_rect(Art.WAKE,Rect2(-22,-30,length,60),false,Color(tint,launch*2.7))
 			draw_set_transform(Vector2.ZERO)
+			if extra:
+				# Two curls follow the actual exit from the second rebound.
+				var normal := trail.normalized().orthogonal()
+				for side in [-1,1]:
+					var edge: Vector2 = stream_origin.lerp(p,0.45) + normal*side*26
+					_stamp("jelly",edge,64,trail.angle()+side*PI/2,launch*2.9)
 	match status:
 		"out":
 			var distance: float = (arena.player.position-origin).dot(heading)
 			var tension := clampf(distance/membrane_depth,0.0,1.0)
 			_stamp("jelly",point,114+34*tension,heading.angle()-PI/2)
+			if extra:
+				_stamp("jelly",point+heading*18,80+34*tension,heading.angle()-PI/2,0.76)
 		"slip","echo":
 			_stamp("wisp",origin,134,heading.angle(),0.72)
 			if status=="slip":

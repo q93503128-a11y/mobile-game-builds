@@ -35,6 +35,7 @@ func _populate() -> void:
 	else:
 		_overview(stage_h, compact)
 	refs.growth_cards = []
+	refs.growth_emblems = {}
 	refs.growth_card_upgrade_buttons = []
 	for i in 3:
 		var def: Array = STATS[i]
@@ -72,11 +73,12 @@ func _rewards(y: float, compact: bool) -> void:
 	refs.growth_progress_fill = _track(box, 32, track_y, 610, catalog.progress)
 	var labels := _area(box, 0, h - (50 if compact else 61), 696, 43)
 	refs.growth_milestone_labels = labels
+	refs.growth_prizes = []
 	for milestone in catalog.milestones:
 		var x := 38 + float(milestone.progress) * 581
 		if milestone == catalog.milestones[mini(count, catalog.milestones.size() - 1)]:
 			_art(box, "halo", x - 60, track_y - 41, 120, 102)
-		_icon(box, milestone.icon, x - width * 0.5, track_y + 11 - width * 0.43, width, width * 0.86)
+		refs.growth_prizes.append(_icon(box, milestone.icon, x - width * 0.5, track_y + 11 - width * 0.43, width, width * 0.86))
 		if catalog.progress >= milestone.progress:
 			_art(box, "tick", x + 14, track_y + 9, 39, 33)
 		_text(labels, milestone.label, x - 65, 0, 130, 43, 27)
@@ -86,7 +88,7 @@ func _stat_card(def: Array, data: Dictionary, x: float, y: float) -> void:
 	refs.growth_cards.append(b)
 	_art(b, "stat_" + str(def[0]), 0, 0, 220, 460)
 	_text(b, def[1], 4, 8, 212, 63, 36)
-	_icon(b, def[2], 45, 91, 130, 116)
+	refs.growth_emblems[def[0]] = _icon(b, def[2], 45, 91, 130, 116)
 	_text(b, _short(roundi(profile.get(def[0]))), 11, 208, 198, 72, 47, INK, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if data.is_empty():
 		_text(b, "현재 수치", 6, 293, 208, 56, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER, 0)
@@ -133,7 +135,10 @@ func _train(def: Array, data: Dictionary) -> void:
 		return
 	_close_popup()
 	_rebuild()
-	if rack.total_training() in rack.GOALS:
-		show_notice("선택 상자 획득 · 장비 탭 확인")
-	else:
-		show_notice("%s  +%d" % [def[1],data.increase])
+	_celebrate(refs.growth_emblems[def[0]])
+	var notice := "%s +%d" % [def[1], data.increase]
+	var prize: int = rack.GOALS.find(rack.total_training())
+	if prize >= 0:
+		_celebrate(refs.growth_prizes[prize])
+		notice += "  ·  " + ("S 선택 상자" if prize == rack.GOALS.size() - 1 else "선택 상자") + " 획득"
+	show_notice(notice)

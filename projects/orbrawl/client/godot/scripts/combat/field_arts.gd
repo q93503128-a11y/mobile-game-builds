@@ -237,7 +237,15 @@ func special() -> void:
 		guard(0.029)
 
 func connected() -> void:
-	if has("silver"): hero.restore_health_fraction(0.012 * copies("silver"))
+	if not has("silver"): return
+	# Match the displayed HP. Full health, overheal and the room cap are
+	# distinct from health actually recovered.
+	var before := ceili(hero.hp)
+	hero.restore_health_fraction(0.012 * copies("silver"))
+	var gained := ceili(hero.hp) - before
+	if gained > 0:
+		arena.fx.recover(hero.position,gained)
+		arena.resonance.show_gear(self,"silver","특수 공격으로 체력 회복")
 
 func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := true, back := false, sequence := 0) -> void:
 	if not target.is_active or not active_room: return
@@ -257,6 +265,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 		if marked.has(id):
 			damage *= 1.0 + 0.45 * copies("seal")
 			marked.erase(id)
+			arena.resonance.show_gear(self,"seal","직격으로 먹점 폭발")
 		elif stamp_ready:
 			marked[id] = true
 			stamp_ready = false
@@ -372,7 +381,10 @@ func rail(actor: Node2D,at: Vector2) -> void:
 		elif shard == -1: shard = wall
 	paths.rail(at,wall)
 	if has("lantern") and phantom and prev_wall >= 0 and prev_wall != wall:
-		fire(prev_at,prev_at.direction_to(Vector2.ZERO),"ghost",0.26 * copies("lantern"))
+		var ghost := fire(prev_at,prev_at.direction_to(Vector2.ZERO),"ghost",0.26 * copies("lantern"))
+		if ghost:
+			arena.resonance.show_gear(self,"lantern","이전 벽에서 잔상 발사")
+			arena.fx.accent("wisp",prev_at,110,ghost.velocity.normalized()*24,ghost.velocity.angle(),0.22)
 		phantom = false
 	stamp_ready = true
 	honey = true
@@ -467,7 +479,9 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 				arena.resonance.mark(arena,"cross","회마 연격",at,"scissors","surge")
 			connected()
 		"ink":
-			if marked.erase(id): shot.damage *= 1.0 + 0.5 * copies("seal")
+			if marked.erase(id):
+				shot.damage *= 1.0 + 0.5 * copies("seal")
+				arena.resonance.show_gear(self,"seal","먹칼날로 먹점 폭발")
 			if seeds.has(id) and has("inkflower"):
 				arena.resonance.mark(arena,"inkflower","먹꽃",at,"peony","shower","print",true)
 				blossom(target,false)
@@ -480,6 +494,8 @@ func projectile_wall(shot: Node2D) -> bool:
 		"wave":
 			if has("mirror") and shot.bounces == 0:
 				shot.velocity = at.direction_to(shot.origin) * shot.velocity.length()
+				arena.resonance.show_gear(self,"mirror","검기가 출발점으로 돌아옵니다")
+				arena.fx.accent("wisp",at,130,shot.velocity.normalized()*32,shot.velocity.angle(),0.21)
 			else: return false
 		"arrow":
 			if has("goose") and shot.pierced.is_empty(): feather = at
@@ -593,6 +609,9 @@ func explode(at: Vector2, radius: float, factor: float, kind := "", launched_id 
 	elif not danger:
 		arena.fx.flash("crush",at,radius*1.55)
 	var wave := {"at":at,"radius":radius,"color":tint,"age":0.0,"resonant":kind in ["hammer","vesper"]}
+	if wave.resonant and has("reverb"):
+		wave.echoes = copies("reverb")
+		arena.resonance.show_gear(self,"reverb","파동 범위 확대")
 	rings.append(wave)
 	for actor: Node2D in arena.get_opponents("enemy" if danger else "player"):
 		if actor.position.distance_to(at) <= radius + actor.radius and actor.is_active:
@@ -714,7 +733,18 @@ func _draw() -> void:
 		if entry.kind != "hammer": paint("bell",entry.at,60,tint)
 	for wave in rings:
 		var r := _ring_radius(wave)
-		paint("wave",wave.at,r*2,Color(wave.color,clampf(1.2-wave.age*2,0,1)))
+		var fade := clampf(1.2-wave.age*2,0,1)
+		if not wave.has("echoes"):
+			paint("wave",wave.at,r*2,Color(wave.color,fade))
+			continue
+		# The bright crest follows the exact combat radius on both legs.
+		# The counter-rotating second overtone is cosmetic, never another hit.
+		var returning: bool = wave.has("returning") and wave.age > 0.30
+		var spin: float = 1.35 * (0.6-wave.age if returning else wave.age)
+		var opacity := clampf((0.58-wave.age)*5,0,1) if returning else fade
+		paint("chorus",wave.at,r*2.10,Color(1,1,1,opacity),spin)
+		if wave.echoes == 2:
+			paint("overtone",wave.at,r*1.83,Color(1,1,1,opacity),-spin)
 
 func hint() -> String:
 	if live("pot"): return "9번 방부터 파편 보호막을 얻습니다" if flags.pot else "적이 항아리 벽에 닿으면 금이 갑니다"

@@ -215,7 +215,11 @@ func _hud() -> void:
 	y += pad
 	_icon("rack", Rect2(22, y, 676, 164))
 	refs.flare = _icon("glow", Rect2(40, y + 8, 144, 144))
-	_icon(snapshot.weapon_art, Rect2(58, y + 24, 111, 111))
+	refs.weapon_pic = _icon(snapshot.weapon_art, Rect2(58, y + 24, 111, 111))
+	refs.source = _icon("dormant",Rect2(58,y+27,105,105))
+	refs.source.pivot_offset = refs.source.size*0.5
+	refs.source_count = _label("",Rect2(101,y+84,69,50),30,Art.GOLD)
+	refs.source_serial = -1
 	refs.blade = _label("검기", Rect2(167, y + 15, 207, 55), 32, Art.CYAN)
 	refs.charges = []
 	if snapshot.weapon != "sword":
@@ -251,6 +255,27 @@ func _show_link(badge: Dictionary) -> void:
 	var pop: Tween = refs.link.create_tween()
 	pop.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS if snapshot.state==Run.RunState.IMPACT_BEAT else Tween.TWEEN_PAUSE_STOP)
 	pop.tween_property(refs.link,"scale",Vector2.ONE,0.19).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _weapon_rack(data: Dictionary) -> void:
+	var cue: Dictionary = data.get("gear_cue",{})
+	var lit := not cue.is_empty()
+	if refs.source.visible and not lit:
+		refs.blade.add_theme_color_override("font_color",Art.CYAN)
+	refs.source.visible = lit
+	refs.source_count.visible = lit and cue.count > 1
+	refs.weapon_pic.visible = not lit
+	if not lit:
+		refs.blade.text = _signature(data.weapon) if data.pulse > 0 else data.weapon_name
+		return
+	if refs.source_serial == cue.serial: return
+	refs.source_serial = cue.serial
+	refs.source.texture = Art.sprite("gear/" + cue.id)
+	refs.source_count.text = "×%d" % cue.count
+	refs.blade.text = "검기 회귀" if cue.id == "mirror" else Armory.ITEMS[cue.id][0]
+	refs.blade.add_theme_color_override("font_color",Art.GOLD)
+	var arrival: Tween = refs.source.create_tween()
+	arrival.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	arrival.tween_property(refs.source,"scale",Vector2.ONE,0.19).from(Vector2.ONE*0.66).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func refresh(data: Dictionary) -> void:
 	snapshot = data
@@ -307,7 +332,7 @@ func refresh(data: Dictionary) -> void:
 	var shown_xp := mini(data.xp, data.xp_next)
 	refs.exp.value = float(shown_xp) / data.xp_next
 	refs.xp.text = "레벨 업!" if data.state == Run.RunState.IMPACT_BEAT else "EXP   %d / %d" % [shown_xp, data.xp_next]
-	refs.blade.text = _signature(data.weapon) if data.pulse > 0 else data.weapon_name
+	_weapon_rack(data)
 	if refs.has("armor"):
 		refs.armor.text = "보호막  %d" % ceili(data.shield) if data.shield>0 else "스킬  %d" % data.skills.size()
 	refs.flare.modulate = Color(Art.CYAN, 0.14 + 0.14 * data.charge + data.pulse)
@@ -346,6 +371,8 @@ func refresh(data: Dictionary) -> void:
 		refs.hint.add_theme_color_override("font_color",refs.halo.modulate if not prompt.is_empty() else SOFT)
 		if not prompt.is_empty():
 			refs.hint.text = prompt
+		elif not data.get("gear_cue",{}).is_empty():
+			refs.hint.text = data.gear_cue.detail
 		elif streak and not data.last_skill.is_empty():
 			refs.hint.text = Deck.CARDS[data.last_skill][0] + "  ·  연계 적중"
 		else:
@@ -464,7 +491,7 @@ func _book() -> void:
 				var item := Armory.item(id)
 				var part: String = {"weapon":"무기","armor":"갑옷","ring":"반지","charm":"장신구"}[item.kind]
 				entries.append({"name":item.name,"icon":Armory.weapon_art(id) if item.kind == "weapon" else "gear/"+id,"description":item.effect,
-					"rank":3 if item.rare else 1,"tag":("S계열 · " if item.rare else "") + part})
+					"rank":3 if item.rare else 1,"tag":("S계열 · " if item.rare else "") + part + (" · 2중첩" if gear.count(id)==2 else "")})
 		2: entries.assign(logbook)
 		3:
 			var id: String = snapshot.get("character","rowan")

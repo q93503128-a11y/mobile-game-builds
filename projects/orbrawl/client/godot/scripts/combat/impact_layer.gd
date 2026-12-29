@@ -75,6 +75,18 @@ func burst(at: Vector2, tint: Color, power: float, angle := 0.0) -> void:
 func word(label: String, at: Vector2, color := Art.CYAN) -> void:
 	_caption(label, at, -1, 0, color, false)
 
+func recover(at: Vector2, amount: int) -> void:
+	# Several special hits in one beat share one green readout.
+	if amount <= 0: return
+	for old in effects:
+		if old.get("recovery",false) and old.time < JOIN_WINDOW:
+			old.label = "+" + str(int(old.label) + amount)
+			old.time = 0.0
+			return
+	if effects.size() >= 56: return
+	word("+%d" % amount,at,Color("#7bffb3"))
+	effects.back().recovery = true
+
 func parry(at: Vector2) -> void:
 	flash("parry",at,183)
 	_caption("반격", at, -1, 0, Art.CYAN, false)
@@ -192,6 +204,9 @@ func _draw_captions() -> void:
 			captions.draw_set_transform(center, 0.0, Vector2.ONE * (1 + 0.12 * sin(minf(1, t * 3) * PI)))
 			var opacity := minf(1, (1 - t) * 4)
 			var left := Vector2(-float(fx.width)*0.5,13)
+			if fx.get("recovery",false):
+				captions.draw_texture_rect(Art.sprite("gear/silver"), Rect2(-59,-20,38,38), false, Color(1,1,1,opacity))
+				left.x += 18
 			captions.draw_string_outline(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, 10, Color(Art.INK, opacity))
 			captions.draw_string(font, left, fx.label, HORIZONTAL_ALIGNMENT_CENTER, fx.width, size, Color(fx.tint, opacity))
 

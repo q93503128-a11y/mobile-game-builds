@@ -1,5 +1,9 @@
 # 초록의 회랑 전투 그래픽과 사운드 출처
 
+## 2026-12-30 · 장비 반응
+
+`client/godot/assets/combat/`의 `chorus.svg`는 메아리 고리의 파동 외곽, `overtone.svg`는 두 개 장착 시 안쪽 빛결, `moonwake.svg`는 검기, `lantern_flight.svg`는 주마등 잔상으로 사용한다. ORBRAWL 전용으로 직접 작성한 벡터 원본이다. 외부 게임 자산이나 추가 라이선스 의존성은 없다. 회복 수치 옆 은방울은 기존 `gear/silver.svg`를 사용한다.
+
 ## 2026-12-29 · 단홍의 도화선
 
 `client/godot/assets/combat/kindle.svg`는 불씨의 고정 위치, `wildfire.svg`는 폭발 범위를 보여준다. 두 SVG는 ORBRAWL 전용으로 직접 그렸다. 이동 중인 불길은 기존 `burst/fuse.png`와 `wake.svg`를 조합한다. 출발점 폭발에는 기존 `burst` 효과음을 낮은 음높이로 재생한다. 외부 그래픽과 음원은 추가하지 않았다.

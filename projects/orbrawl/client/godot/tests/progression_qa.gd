@@ -27,6 +27,12 @@ func press(title: String) -> void:
 		return
 	await tap(b)
 
+func verify_receipt(view: Control, title: String, amount: String) -> void:
+	var labels := []
+	for line: Label in view.refs.popup_panel.find_children("*","Label",true,false):
+		if line.is_visible_in_tree(): labels.append(line.text)
+	check(title in labels and amount in labels, "receipt " + title + " " + amount)
+
 func _verify() -> void:
 	if FileAccess.file_exists(Save.SAVE_PATH):
 		push_error("Use a clean isolated profile")
@@ -54,6 +60,8 @@ func _verify() -> void:
 	capture("hammer")
 	var stale: int = rack.revision
 	await press("상자 1개로 획득")
+	capture("acquired")
+	verify_receipt(view, "장비 획득", "공격 +8")
 	check(rack.boxes[0]==4 and rack.pieces.size()==3,"one choice")
 	check(not profile.change_gear("choose","fault",0,stale),"stale request")
 	await press("무기 교체")
@@ -65,15 +73,21 @@ func _verify() -> void:
 	capture("upgrade")
 	var gold: int = profile.gold
 	await tap(view.refs.popup_footer.get_child(1))
+	capture("upgraded")
+	verify_receipt(view, "슬롯 강화 성공", "공격 +10")
 	check(profile.gold==gold-150 and profile.parts==178 and profile.attack==73,"paid slot upgrade")
 	await tap(view.refs.popup_close)
 	await tap(view.refs.inventory_item_buttons[1])
 	await press("합성")
 	capture("forge")
 	await press("장비 합성")
+	capture("forged")
+	verify_receipt(view, "합성 성공", "공격 +10")
 	check(rack.pieces.size()==2 and rack.pieces[2].step==1,"fusion")
 	await press("합성 되돌리기")
 	await tap(view.refs.popup_footer.get_child(1))
+	capture("returned")
+	verify_receipt(view, "재료 반환", "공격 +8")
 	check(rack.pieces.size()==3 and rack.pieces[2].step==0,"split")
 	await press("합성")
 	await press("장비 합성")
@@ -96,6 +110,7 @@ func _verify() -> void:
 		await tap(view.refs.growth_cards[i])
 		if i == 1: capture("training")
 		await press("영구 강화")
+		capture("trained%d"%i)
 	check(rack.boxes[0]==5 and profile.gold==gold-1050,"training reward paid once")
 	await wait_frames(110)
 	capture("growth")

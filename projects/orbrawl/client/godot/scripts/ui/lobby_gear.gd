@@ -252,6 +252,9 @@ func _headline(body: Control, item: Dictionary, subtitle: String) -> void:
 	var grade: String = ("S 계열   " if item.rare else "") + item.get("grade","에픽")
 	_text(head,grade,223,21,380,67,36,color,HORIZONTAL_ALIGNMENT_LEFT)
 	_text(head,subtitle,223,92,380,66,29,MINT,HORIZONTAL_ALIGNMENT_LEFT)
+	_effect(body, item)
+
+func _effect(body: Control, item: Dictionary) -> void:
 	var info := _block(body, 179)
 	_plate(info, "paper", 0, 0, 608, 179)
 	_text(info, "고유 효과", 27, 13, 554, 50, 30, BROWN, HORIZONTAL_ALIGNMENT_LEFT, 0)
@@ -288,15 +291,41 @@ func _stats(value: Vector3i) -> String:
 func _slot_name(slot: String) -> String:
 	return SLOT_DATA[rack.SLOTS.find(slot)].name
 
-func _owned(uid: int) -> void:
+func _prize(body: Control, entry: Dictionary, level: int, receipt: Dictionary) -> void:
+	var head := _block(body, 274)
+	_art(head, "prism", 0, 0, 608, 274)
+	_celebrate(_tier(head, entry, 42, 39, 184))
+	_glint(head, 51, 35, 0.11)
+	_glint(head, 189, 181, 0.43)
+	_text(head, entry.name, 236, 14, 334, 70, 39, GOLD)
+	var grade: String = ("S 계열   " if entry.rare else "") + entry.grade
+	if receipt.action == "upgrade":
+		grade = "슬롯  Lv.%d  →  Lv.%d" % [receipt.level, level]
+	elif receipt.has("grade"):
+		grade = receipt.grade + "  →  " + entry.grade
+	_text(head, grade, 236, 81, 334, 53, 29, RANK_COLOR[entry.rarity])
+	var stats := _stats(rack.contribution(entry.uid, level))
+	if receipt.has("stats"):
+		_text(head, receipt.stats, 230, 145, 354, 48, 27, SOFT)
+		var after := Color("#ffb59e") if receipt.action == "split" else MINT
+		_text(head, stats, 230, 192, 354, 59, 32, after)
+	else:
+		_text(head, stats, 230, 160, 354, 72, 34, MINT)
+	_effect(body, entry)
+
+func _owned(uid: int, receipt := {}) -> void:
 	var entry: Dictionary = rack.describe(uid)
 	var worn := entry.slot != null
-	var body := _dialog(entry.name, 690, _owned.bind(uid))
+	var title: String = receipt.get("title", entry.name)
+	var body := _dialog(title, 690 if receipt.is_empty() else 756, _owned.bind(uid, receipt))
 	var level: int = rack.levels[entry.slot] if worn else 0
-	_headline(body,entry,_stats(rack.contribution(uid,level)))
+	if receipt.is_empty():
+		_headline(body, entry, _stats(rack.contribution(uid, level)))
+	else:
+		_prize(body, entry, level, receipt)
 	var sub := _block(body, 139)
 	var label := _slot_name(entry.slot) + "   Lv.%d" % level if worn else "미장착  ·  슬롯 레벨 적용 전"
-	if entry.kind in ["ring","charm"] and rack.equipped.values().count(entry.id)>1:
+	if worn and entry.kind in ["ring","charm"] and rack.equipped.values().count(entry.id)>1:
 		label += "   ·   효과 2중첩"
 	_text(sub,label,0,4,608,54,31,GOLD)
 	var legend_bonus := "전설 해금" if entry.step >= rack.LEGEND else "전설 도달 시"
@@ -406,17 +435,22 @@ func _forge(uid: int, undo: bool) -> void:
 	_confirm(uid,label if ready else "재료 부족",_change.bind("split" if undo else "fuse","",uid,rack.revision) if ready else Callable())
 
 func _change(action: String, key: String, uid: int, expected: int) -> void:
+	var receipt := {}
+	if action == "choose":
+		receipt = {"action":action, "title":"장비 획득"}
+	elif action in ["fuse","split","upgrade"] and rack.pieces.has(uid):
+		var previous: Dictionary = rack.describe(uid)
+		var level: int = rack.levels.get(previous.slot, 0)
+		var title: String = {"fuse":"합성 성공","split":"재료 반환","upgrade":"슬롯 강화 성공"}[action]
+		receipt = {"action":action, "title":title, "level":level, "grade":previous.grade,
+			"stats":_stats(rack.contribution(uid, level))}
 	if not profile.change_gear(action,key,uid,expected):
 		show_notice("저장 상태를 확인해 주세요")
 		return
 	_close_popup()
 	if action == "choose": inventory_filter = "전체"
 	_rebuild()
-	if action == "choose":
-		_owned(rack.serial)
-		show_notice("장비 획득")
-	elif action in ["fuse","split","upgrade"]:
-		_owned(uid)
-		show_notice({"fuse":"합성 성공","split":"재료 반환","upgrade":"슬롯 강화 성공"}[action])
+	if not receipt.is_empty():
+		_owned(rack.serial if action == "choose" else uid, receipt)
 	else:
 		show_notice("장착 완료" if action == "equip" else "장착 해제")

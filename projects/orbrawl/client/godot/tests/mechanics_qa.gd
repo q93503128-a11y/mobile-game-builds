@@ -30,6 +30,7 @@ func _run() -> void:
 	_chapter_data()
 	_cards_and_visits()
 	_duplicate_gear()
+	_equipment_feedback()
 	_contacts()
 	_rooms()
 	_combat_feedback()
@@ -218,20 +219,60 @@ func _duplicate_gear() -> void:
 	arts.guard(0.025)
 	check(is_equal_approx(arts.shield,field.player.max_hp*0.044),"two amber")
 	_start(["fault","keeper","reverb","reverb","silver","silver"])
+	var cues = field.resonance
+	var serial: int = cues.serial
+	arts.connected()
+	check(cues.gear_cue.is_empty(),"no recovery cue at full health")
 	field.player.hp -= 100
 	var hp: float = field.player.hp
 	arts.connected()
 	check(is_equal_approx(field.player.hp-hp,field.player.max_hp*0.024),"two silver")
+	check(cues.gear_cue.get("id")=="silver" and cues.gear_cue.count==2,"effective recovery shows both charms")
+	cues.tick(1.4)
+	check(cues.gear_cue.is_empty(),"equipment cue expires")
 	arts.bell(Vector2.ZERO,"hammer")
 	arts._physics_process(0.16)
 	check(arts.rings.size()==1 and is_equal_approx(arts.rings[0].radius,130*1.52),"one amplified ring")
+	check(cues.gear_cue.get("id")=="reverb" and cues.gear_cue.count==2,"one pulse with both rings")
+	check(cues.serial==serial and cues.badge.is_empty(),"no link banner or combat hold for gear")
 	_start(["shears","keeper","knot","knot","spool","spool"])
+	check(cues.gear_cue.is_empty(),"no previous gear cue after restart")
 	arts.paths.launch(Vector2.ZERO,Vector2.RIGHT)
 	check(is_equal_approx(arts.paths.flight_left,3.2),"two spool")
 	var target = field.enemies.front()
 	arts.direct(target,1,Vector2.RIGHT)
 	arts.direct(target,1,Vector2.LEFT,1)
 	check(arts.paths.streaks.size()==1,"one amplified cut")
+
+func _equipment_feedback() -> void:
+	_start(["mirror","keeper","seal","whet","lantern","silver"])
+	var arts = field.arts
+	var cues = field.resonance
+	var target = field.enemies.front()
+	field.player.hp -= 1
+	arts.connected()
+	check(field.fx.effects.back().get("label") == "+1","overheal excluded from displayed amount")
+	cues.tick(1.4)
+	arts.healing_left = 0
+	field.player.hp -= 20
+	arts.connected()
+	check(cues.gear_cue.is_empty(),"room healing cap suppresses recovery")
+	arts.rail(field.player,Vector2(312,0))
+	arts.rail(field.player,Vector2(312,-22))
+	check(cues.gear_cue.is_empty(),"same wall does not fire lantern")
+	arts.rail(field.player,Vector2(0,-312))
+	check(cues.gear_cue.get("id")=="lantern" and field.projectiles.back().kind=="ghost","lantern launch")
+	cues.tick(1.4)
+	arts.direct(target,1,Vector2.RIGHT)
+	check(cues.gear_cue.is_empty(),"stamp alone does not announce a hit")
+	arts.direct(target,1,Vector2.RIGHT)
+	check(cues.gear_cue.get("id")=="seal","stamp consumed")
+	cues.tick(1.4)
+	var wave = arts.fire(Vector2.ZERO,Vector2.RIGHT,"wave",1)
+	wave.position = Vector2(312,0)
+	check(arts.projectile_wall(wave) and wave.velocity.x<0 and cues.gear_cue.get("id")=="mirror","returning wave")
+	cues.tick(1.4)
+	check(not arts.projectile_wall(wave) and cues.gear_cue.is_empty(),"no second mirror return")
 
 func _rooms() -> void:
 	var arts = field.arts

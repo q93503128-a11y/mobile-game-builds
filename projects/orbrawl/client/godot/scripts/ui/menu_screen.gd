@@ -57,3 +57,21 @@ func _power(parent: Control, x: float, y: float) -> void:
 	_icon(parent, "weapon_swords", x + 39, y + 14, 62, 62)
 	_text(parent, "전투력", x + 101, y + 20, 87, 50, 28, WHITE)
 	_text(parent, _short(profile.combat_power()), x + 189, y + 10, 137, 68, 40, GOLD)
+
+# One short response to a committed change. It never holds a button or
+# carries an action callback, even if the player taps through immediately.
+func _celebrate(emblem: Control) -> void:
+	if _relayout: return
+	var center := emblem.position + emblem.size * 0.5
+	var span := emblem.size.x * 1.55
+	var holder := emblem.get_parent()
+	var glow := _art(holder, "radiance", center.x - span/2, center.y - span/2, span, span)
+	holder.move_child(glow, emblem.get_index())
+	glow.pivot_offset = glow.size * 0.5
+	emblem.pivot_offset = emblem.size * 0.5
+	var burst := emblem.create_tween().set_parallel().set_ease(Tween.EASE_OUT)
+	burst.tween_property(emblem, "scale", Vector2.ONE, 0.37).from(Vector2.ONE * 0.62).set_trans(Tween.TRANS_BACK)
+	burst.tween_property(emblem, "rotation", 0.0, 0.33).from(-0.14).set_trans(Tween.TRANS_BACK)
+	burst.tween_property(glow, "rotation", 0.95, 0.90).set_trans(Tween.TRANS_QUAD)
+	burst.tween_property(glow, "modulate:a", 0.0, 0.54).set_delay(0.36)
+	burst.chain().tween_callback(glow.queue_free)
