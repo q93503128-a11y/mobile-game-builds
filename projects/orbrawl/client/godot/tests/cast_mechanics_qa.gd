@@ -43,6 +43,7 @@ func _go() -> void:
 	_bloom_clock()
 	_knots()
 	_contacts()
+	_fuse()
 	arena.audio.silence()
 	arena.queue_free()
 	for n in 14:
@@ -270,6 +271,34 @@ func _knots() -> void:
 		var fx: Dictionary = arena.fx.effects.back()
 		var width: float = arena.fx.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,33).x
 		check(fx.width>=width and absf(fx.at.x)+width*0.56<=312,"ability name fits "+name)
+
+func _fuse() -> void:
+	const WALL := Vector2(-312,0)
+	const MARK := Vector2(220,0)
+	var flares := []
+	var observe := func(id: String, step: String, at: Vector2) -> void:
+		if id=="danhong" and step=="backfire": flares.append(at)
+	powers.beat.connect(observe)
+	for stars in [3,5]:
+		_enter("danhong","goose",stars)
+		flares.clear()
+		var foe = arena.enemies[0]
+		foe.position = MARK
+		powers.knots = 2
+		powers.strike(foe,Vector2.RIGHT,true,1)
+		check(powers.point==MARK and not powers.hint().is_empty(),"stationary ember until rail")
+		powers.rail(arena.player,WALL)
+		foe.position = Vector2(-155,0)
+		arena.enemies[1].position = Vector2(110,0)
+		for tick in 15: powers._burn(1.0/60)
+		check(powers.impacted.size()==1 and flares.is_empty() and powers.pending.is_empty(),"no early wall flare")
+		for tick in 25:
+			if powers.status=="burn": powers._burn(1.0/60)
+		check(powers.impacted.size()==2 and powers.knots==0,"each body once without recharge")
+		check(flares==([WALL] if stars==5 else []),"one wall flare at five stars only")
+		check(powers.pending.size()==(2 if stars==5 else 1) and powers.pending.back()[0]==MARK,"finish at mark")
+		if stars==5: check(powers.pending.front()[0]==WALL,"second pierce ignites original rail")
+	powers.beat.disconnect(observe)
 
 func _contacts() -> void:
 	_enter("rowan","heron")

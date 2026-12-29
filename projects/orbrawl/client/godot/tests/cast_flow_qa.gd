@@ -114,7 +114,15 @@ func _run() -> void:
 	await wait_frames()
 	v = scene.ui._lobby()
 	await tap(v.refs.cast_button)
+	# In a short viewport the last action can be behind the fixed footer.
+	v.refs.popup_scroll.ensure_control_visible(v.refs.weekly)
+	await process_frame
+	check(v.refs.popup_scroll.get_global_rect().has_point(v.refs.weekly.get_global_rect().get_center()),"weekly action visible")
 	await tap(v.refs.weekly)
+	if not v.refs.has("accept_cast"):
+		push_error("weekly confirmation did not open")
+		quit(1)
+		return
 	await snap("weekly")
 	await tap(v.refs.accept_cast)
 	check(not profile.roster.available() and profile.roster.pieces[0]==Cast.WEEKLY[0],"weekly receipt")

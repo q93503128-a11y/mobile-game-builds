@@ -84,7 +84,7 @@ func _start(move: String, at: Vector2, duration := 2.0) -> void:
 	beat.emit(kind,move,at)
 	if kind != "rico":
 		arena.audio.play(Cast.EFFECTS[index])
-		arena.fx.accent(Cast.EFFECTS[index],at,129)
+		if move != "ember": arena.fx.accent(Cast.EFFECTS[index],at,129)
 		arena.fx.burst(at,tint,0.66)
 
 func _payoff(at: Vector2, pair := "") -> void:
@@ -111,9 +111,11 @@ func stone_chime(at: Vector2) -> void:
 	arena.audio.play("peal",0.86)
 
 func _splash(at: Vector2, radius: float, scale: float) -> void:
-	if kind != "rico":
+	if kind == "danhong":
+		arena.fx.accent("wildfire",at,radius*2.2,Vector2.ZERO,heading.angle(),0.28)
+	elif kind != "rico":
 		var drift := Vector2.UP*44 if kind=="boreum" else Vector2.ZERO
-		arena.fx.accent(Cast.EFFECTS[index],at,radius*2.2,drift,heading.angle() if kind in ["areun","danhong"] else 0.0)
+		arena.fx.accent(Cast.EFFECTS[index],at,radius*2.2,drift,heading.angle() if kind=="areun" else 0.0)
 	# Process after direct hits / contact callbacks. Do not recurse through
 	# collision monitors, or pass a blast across the door into another room.
 	pending.append([at,radius,scale])
@@ -211,6 +213,7 @@ func defend(source: Node2D, ordinary: bool) -> float:
 
 func hint() -> String:
 	if not arena.arts.active_room: return ""
+	if status == "ember": return "도화선  ·  다음 벽에서 불씨로"
 	if status in ["exit","repeat"]:
 		return "한 번 더  ·  다른 벽으로" if status=="repeat" else "직격 후 다른 벽에서 한 번 더!"
 	if knots != 2: return ""
@@ -409,7 +412,15 @@ func _burn(delta: float) -> void:
 				_payoff(nearest,"불길 꿰기" if arena.arts.weapon=="bow" else "")
 				arena.fx.accent("fuse",nearest,180,heading*68,heading.angle(),0.26)
 				arena.audio.play("fuse",1.4)
-			if rank==5 and impacted.size()==2: _splash(from_wall,96,0.24)
+			if rank==5 and impacted.size()==2:
+				_splash(from_wall,96,0.24)
+				# The extra blast is back at the rail, not on the second foe.
+				beat.emit(kind,"backfire",from_wall)
+				arena.fx.burst(from_wall,tint,1.3,heading.angle())
+				for arc in [-0.52,0.52]:
+					var jet := heading.rotated(arc)
+					arena.fx.accent("fuse",from_wall,156,jet*86,jet.angle(),0.28)
+				arena.audio.play("burst",0.88)
 			_damage(foe,nearest,0.42)
 	origin = tip
 	if origin == point:
@@ -458,6 +469,25 @@ func _stamp(key: String, at: Vector2, size: float, angle := 0.0, alpha := 1.0) -
 	draw_texture_rect(Art.sprite("burst/"+key),Rect2(-size/2,-size/2,size,size),false,Color(1,1,1,alpha))
 	draw_set_transform(Vector2.ZERO)
 
+# The mark is a stationary destination. Only the travelling flame can pierce.
+func _draw_fuse() -> void:
+	var waiting := status == "ember"
+	var size := 78.0 + 5.0*sin(remaining*10) if waiting else 60.0
+	draw_texture_rect(Art.sprite("kindle"),Rect2(point-Vector2.ONE*size/2,Vector2.ONE*size),false)
+	if waiting: return
+	var length := minf(origin.distance_to(from_wall),270.0)
+	if length < 1.0: return
+	draw_set_transform(origin,heading.angle())
+	draw_texture_rect(Art.WAKE,Rect2(-length,-24,length,48),false,Color("#ff7324aa"))
+	# Reveal the head first, clipping the tail at the wall. The bright tip
+	# of fuse.png lies at 90% of its width.
+	var flame := Art.sprite("burst/fuse")
+	var tail := minf(length,180.0)
+	var scale_px := flame.get_width()/200.0
+	var source := Rect2((180.0-tail)*scale_px,0,(tail+20.0)*scale_px,flame.get_height())
+	draw_texture_rect_region(flame,Rect2(-tail,-120,tail+20.0,240),source)
+	draw_set_transform(Vector2.ZERO)
+
 func _draw() -> void:
 	if not arena.arts.active_room: return
 	# Short wakes follow the real displacement, never a predicted target.
@@ -483,14 +513,4 @@ func _draw() -> void:
 		"stone":
 			if is_instance_valid(contact): _stamp("crag",contact.position,128,remaining,0.64)
 		"plant","open": _stamp("mooncap",point,(104 if status=="open" else 67)+6*sin(remaining*8))
-		"ember":
-			_stamp("fuse",point,88+12*sin(remaining*10),-PI/2)
-			_stamp("fuse",point+Vector2(10,4),48,-1.04,0.90)
-		"burn":
-			_stamp("fuse",point,62,-PI/2)
-			var distance := origin.distance_to(from_wall)
-			# Keep the head on the actual sweep and leave a fading wake.
-			for step in 3:
-				var behind := step*87.0
-				if behind > distance: break
-				_stamp("fuse",origin-heading*(behind+74),187,heading.angle(),1-step*0.32)
+		"ember","burn": _draw_fuse()

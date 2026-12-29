@@ -303,8 +303,10 @@ func refresh(data: Dictionary) -> void:
 	if data.rivals.is_empty():
 		refs.enemy_hp.text = "완주" if stage == data.stage_count else "다음 방으로"
 	refs.level.text = "Lv. %d" % data.level
-	refs.exp.value = float(data.xp) / data.xp_next
-	refs.xp.text = "EXP   %d / %d" % [data.xp, data.xp_next]
+	# During the impact hold the director still owns the unspent XP.
+	var shown_xp := mini(data.xp, data.xp_next)
+	refs.exp.value = float(shown_xp) / data.xp_next
+	refs.xp.text = "레벨 업!" if data.state == Run.RunState.IMPACT_BEAT else "EXP   %d / %d" % [shown_xp, data.xp_next]
 	refs.blade.text = _signature(data.weapon) if data.pulse > 0 else data.weapon_name
 	if refs.has("armor"):
 		refs.armor.text = "보호막  %d" % ceili(data.shield) if data.shield>0 else "스킬  %d" % data.skills.size()

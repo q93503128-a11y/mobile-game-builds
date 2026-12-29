@@ -1,5 +1,9 @@
 # 초록의 회랑 전투 그래픽과 사운드 출처
 
+## 2026-12-29 · 단홍의 도화선
+
+`client/godot/assets/combat/kindle.svg`는 불씨의 고정 위치, `wildfire.svg`는 폭발 범위를 보여준다. 두 SVG는 ORBRAWL 전용으로 직접 그렸다. 이동 중인 불길은 기존 `burst/fuse.png`와 `wake.svg`를 조합한다. 출발점 폭발에는 기존 `burst` 효과음을 낮은 음높이로 재생한다. 외부 그래픽과 음원은 추가하지 않았다.
+
 ## 2026-12-28 · 출전 캐릭터
 
 [캐릭터와 고유 능력](CHARACTERS.md)에 사용한 신규 원화는 승인된 ORBRAWL B안을 바탕으로 OpenAI 이미지 생성으로 제작하고 Godot에서 개별 투명 PNG로 분리했다. 경로 기준은 `client/godot/assets/combat`이다.

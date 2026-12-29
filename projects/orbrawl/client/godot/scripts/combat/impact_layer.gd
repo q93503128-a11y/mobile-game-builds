@@ -61,7 +61,8 @@ func _draw_light() -> void:
 # An opaque, moving sprite keeps its own color against additive weapon hits.
 func accent(key: String, at: Vector2, span: float, drift := Vector2.ZERO, angle := 0.0, life := 0.30) -> void:
 	if effects.size() >= 56: return
-	effects.append({"ink": Art.sprite("burst/"+key), "at": at, "time": 0.0, "life": life,
+	var ink := Art.sprite(key if key=="wildfire" else "burst/"+key)
+	effects.append({"ink": ink, "at": at, "time": 0.0, "life": life,
 		"angle": angle, "size": span, "drift": drift, "key": key})
 	queue_redraw()
 
@@ -173,6 +174,8 @@ func _accent(fx: Dictionary) -> void:
 			size *= 1.0 + 0.18*sin(t*PI)
 		"whip":
 			angle += travel*1.65 - 0.8
+		"wildfire":
+			angle += travel * 0.95
 		"wisp","fuse":
 			size.y *= 1.0 - travel*0.53
 		"mooncap":

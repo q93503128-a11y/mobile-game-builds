@@ -130,7 +130,9 @@ func _go() -> void:
 			var current := [run.player.position,run.player.hp,run.run_xp,run.elapsed_seconds]
 			if held.is_empty():
 				holds += 1
-				held = {"state":current,"start":steps}
+				held = {"state":current,"start":steps,"carry":run.run_xp-run.xp_to_next,"level":run.run_level}
+				var hud: Dictionary = scene.ui.field.refs
+				check(held.carry>=0 and hud.exp.value==1.0 and hud.xp.text=="레벨 업!","full XP on impact")
 				check(scene.ui.field.refs.link.visible and scene.ui.field.refs.pause.disabled,"visible impact before choice")
 				check(scene.arena.fx.can_process() and scene.arena.audio.can_process(),"effects continue on hit")
 			check(paused and not run.player.can_process() and held.state==current,"no progress during hit hold")
@@ -140,6 +142,8 @@ func _go() -> void:
 			if not held.is_empty():
 				check(steps-held.start>=12 and run.state==run.RunState.SKILL_PICK,"short hold then exactly one skill pick")
 				check(not scene.arena.fx.can_process() and not scene.arena.audio.can_process(),"effect pause restored")
+				check(run.run_level==held.level+1 and run.run_xp==held.carry,"carry excess XP exactly once")
+				check(scene.ui.field.refs.xp.text=="EXP   %d / %d" % [held.carry,run.xp_to_next],"show carried XP")
 				held.clear()
 			var event: bool = run.state == run.RunState.EVENT
 			choice_wait += 1
