@@ -265,7 +265,7 @@ func _weapon_rack(data: Dictionary) -> void:
 	refs.source_count.visible = lit and cue.count > 1
 	refs.weapon_pic.visible = not lit
 	if not lit:
-		refs.blade.text = _signature(data.weapon) if data.pulse > 0 else data.weapon_name
+		refs.blade.text = _signature(data) if data.pulse > 0 else data.weapon_name
 		return
 	if refs.source_serial == cue.serial: return
 	refs.source_serial = cue.serial
@@ -402,8 +402,10 @@ func _prose(label: Label, caption: String) -> void:
 				lines[i] = line + ("\n"+lines[j+1] if j+1<n else "")
 	label.text = lines[0]
 
-func _signature(weapon: String) -> String:
-	return {"sword":"검기","spear":"장창","hammer":"파동","dagger":"실 끊기","bow":"깃화살","staff":"개화"}[weapon]
+func _signature(data: Dictionary) -> String:
+	if "marlin" in data.gear: return "창촉 발사"
+	if "magpie" in data.gear: return "꽃잎 사격"
+	return {"sword":"검기","spear":"장창","hammer":"파동","dagger":"실 끊기","bow":"깃화살","staff":"개화"}[data.weapon]
 
 func _plate(parent: Control, key: String, box: Rect2, shade: Color) -> void:
 	_icon("skill_rim",box,parent).modulate = shade

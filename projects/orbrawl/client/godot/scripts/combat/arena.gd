@@ -348,7 +348,10 @@ func hit_feedback(actor: Node2D, dir: Vector2, tint: Color, amount: int, defeate
 	else:
 		if hurt: audio.play("hurt")
 		elif origin == "sword": audio.play("blade")
-		elif origin in ["spear","tip"]: audio.play("pierce")
+		elif origin == "tip": audio.play("pierce",1.16)
+		elif origin == "spear":
+			var rig = player.weapon_rig
+			audio.play("pierce",0.85 if rig.back or rig.boost or rig.loaded else 1.0)
 		elif origin in ["bolt","needle","salvo","petal","kick","wheel","shuttle","fort","ink","edge","return","side"]:
 			audio.play("scatter",1.1 if origin in ["needle","petal"] else 0.92)
 		elif origin not in ["hammer","dagger","seam","seed_burst","bell"]:

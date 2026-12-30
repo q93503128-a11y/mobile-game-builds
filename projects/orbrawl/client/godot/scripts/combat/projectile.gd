@@ -132,6 +132,15 @@ func _draw() -> void:
 		draw_texture_rect(Art.sprite("slipstream"),Rect2(radius-length*0.47-tail,-height*0.46,tail,height*0.92),false,hue)
 		draw_texture_rect(head,Rect2(radius-length,-height/2,length,height),false)
 		return
+	if kind == "tip":
+		var width := maxf(46,radius*3.25)
+		var span := width*2.2
+		draw_texture_rect(Art.sprite("tide"),Rect2(radius-span*2.1,-width*0.72,span*1.86,width*1.44),false)
+		draw_texture_rect(head,Rect2(radius-span,-width/2,span,width),false)
+		return
+	if kind in ["seed","petal","bird"]:
+		_draw_floral()
+		return
 	if kind == "wave":
 		var span := 104.0 * radius / 17.0
 		# Keep the crescent's bright nose at the collision point and
@@ -157,3 +166,27 @@ func _segment_distance(point: Vector2, start: Vector2, finish: Vector2) -> float
 	var segment := finish - start
 	var weight := clampf((point - start).dot(segment) / maxf(segment.length_squared(), 0.001), 0.0, 1.0)
 	return point.distance_to(start + segment * weight)
+
+func _draw_floral() -> void:
+	if kind == "bird":
+		# Mirror across the flight axis so the belly stays below the wing.
+		var mirror := Vector2(1,-1 if velocity.x < 0 else 1)
+		var heading := velocity.angle()
+		draw_set_transform(Vector2.ZERO,heading,mirror)
+		draw_texture_rect(head,Rect2(radius-96,-28,96,56),false)
+		var shoulder := (Vector2(radius-43,4)*mirror).rotated(heading)
+		var flap := 0.12 + sin(ttl*29)*0.69
+		draw_set_transform(shoulder,heading+mirror.y*flap,mirror)
+		draw_texture_rect(Art.sprite("flightwing"),Rect2(-48,-40,52,46),false)
+		return
+	var petal := kind == "petal"
+	var span := 41.0 if petal else radius*3.8
+	var height := span * (0.58 if petal else 0.73)
+	var hue := Art.GOLD if grown else Color("#ff7398")
+	draw_texture_rect(Art.sprite("slipstream"),Rect2(radius-span*1.92,-height/2,span*1.54,height),false,hue)
+	if grown:
+		var size := span*1.65
+		draw_set_transform(Vector2.ZERO,ttl*6)
+		draw_texture_rect(Art.sprite("pinflare"),Rect2(-size/2,-size/2,size,size),false)
+		draw_set_transform(Vector2.ZERO,velocity.angle())
+	draw_texture_rect(head,Rect2(radius-span,-height/2,span,height),false)

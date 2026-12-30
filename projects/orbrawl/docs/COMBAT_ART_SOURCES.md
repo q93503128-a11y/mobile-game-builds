@@ -1,5 +1,20 @@
 # 초록의 회랑 전투 그래픽과 사운드 출처
 
+## 2026-12-30 · 창과 지팡이
+
+`client/godot/assets/combat/`에 ORBRAWL 전용 SVG 8종을 추가하고 11종을 다시 그렸다. 원본은 각 SVG에 포함한다. 외부 에셋과 라이선스를 추가하지 않았다.
+
+| 파일 | 용도 |
+|---|---|
+| `plumage.svg`, `tide.svg`, `retort.svg` | 백로 깃털, 돛새치 물결, 회마창의 후방 창날 |
+| `bud.svg`, `sprig.svg`, `calyx.svg`, `rosette.svg` | 적에게 붙은 봉오리, 바닥의 싹, 씨탄을 키우는 꽃받침, 개화 범위 |
+| `flightwing.svg` | 까치의 어깨를 축으로 움직이는 날개 |
+| `fin.svg`, `seed.svg`, `petal.svg`, `courier.svg` | 날아가는 창촉, 씨탄, 꽃잎, 씨를 문 까치 본체를 교체 |
+| `gear/heron.svg`, `gear/marlin.svg`, `gear/balsam.svg`, `gear/magpie.svg` | 전투 무기와 같은 모티프의 개별 아이콘으로 교체 |
+| `gear/burr.svg`, `gear/pouch.svg`, `gear/silver.svg` | 까끄라기, 씨주머니, 은방울 아이콘 교체 |
+
+기존 `pinflare`와 `slipstream`을 섬광과 궤적에 재사용한다. 창의 강화·후방 적중과 날아간 창촉은 기존 `pierce` 음색의 높이를 달리했다. 음원 추가는 없다.
+
 ## 2026-12-30 · 실 끊기와 깃화살
 
 `client/godot/assets/combat/`에 ORBRAWL 전용 SVG를 직접 작성했다. 원본 포함, 외부 리소스와 추가 라이선스 의존성은 없다.

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="616" height="248" viewBox="0 0 308 124">
+<defs>
+  <radialGradient id="glow">
+    <stop offset="0.000" stop-color="#ffffed"/>
+    <stop offset="0.500" stop-color="#f8c35b" stop-opacity=".63"/>
+    <stop offset="1.000" stop-color="#ff8437" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="alongMist" x1="0" x2="1" y2="0">
+    <stop offset="0.000" stop-color="#ff7436" stop-opacity="0"/>
+    <stop offset="0.333" stop-color="#ff833c" stop-opacity=".7"/>
+    <stop offset="0.667" stop-color="#ffc954" stop-opacity=".85"/>
+    <stop offset="1.000" stop-color="#fffff1"/>
+  </linearGradient>
+  <linearGradient id="alongWing" x1="0" x2="1" y2="0">
+    <stop offset="0.000" stop-color="#ffd848" stop-opacity=".2"/>
+    <stop offset="0.333" stop-color="#fff6c2"/>
+    <stop offset="0.667" stop-color="#ffffec"/>
+    <stop offset="1.000" stop-color="#ffd55c"/>
+  </linearGradient>
+  <linearGradient id="frost" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#fffde2"/>
+    <stop offset="0.333" stop-color="#fffef8"/>
+    <stop offset="0.667" stop-color="#ffd880"/>
+    <stop offset="1.000" stop-color="#fe7544"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="162" cy="62" rx="146" ry="48" fill="url(#glow)"/>
+<path d="M4 9Q74 48 201 46L160 35Q244 39 296 62Q236 87 145 87L167 79Q84 82 5 111L94 76L38 83L112 62L48 37L81 41Z" fill="url(#alongMist)"/>
+<g fill="url(#alongWing)">
+<path d="M27 8Q101 26 178 38C91 43 50 23 27 8M75 10Q153 27 218 41Q125 30 75 10M65 120L111 97L211 83Q121 103 65 120"/>
+<path d="M0 99L112 77L69 92ZM22 27L118 49L66 46ZM76 53L258 54L298 62L185 70L86 68L149 63Z"/>
+</g>
+<g fill="url(#frost)" stroke="#774025" stroke-width="1.8">
+<path d="M28 10C133 74 183 23 244 52Q225 35 190 36L201 31Q120 31 28 10Z"/>
+<path d="M90 109C149 98 199 102 237 76L210 80L238 68Q156 72 90 109Z"/>
+</g>
+<path d="M42 17L134 39L215 43Q131 53 42 17M118 100L195 84L221 78L183 88Z" fill="#fff"/>
+<path d="M174 17L181 26L212 31L181 29ZM232 14L235 24L246 27L235 30L231 44L228 30L218 27L228 24ZM48 86L54 94L67 96L54 99L50 110L46 99L33 96L45 94Z" fill="#fffde1"/>
+</g>
+</svg>

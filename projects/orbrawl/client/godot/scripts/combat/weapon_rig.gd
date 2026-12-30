@@ -193,6 +193,8 @@ func _swing(previous: float, cooldown: float, force: float, strength: float) -> 
 				var damage := float(orb.attack_power) * (0.35 if orb == arena.player else 0.275) * damage_scale * strength
 				if orb == arena.player:
 					var head := weapon_id != "hammer" or _hammer_head(point.rotated(-heading),target.radius)
+					if weapon_id == "spear" and arena.arts.has("eye") and not _touches(point,heading,target.radius,false):
+						arena.resonance.show_gear(arena.arts,"eye","넓어진 창날로 가장자리 적중")
 					if weapon_id == "hammer":
 						since_hammer = 0.0
 						recovery = 0.10 if head else 0.035
@@ -213,13 +215,13 @@ func _hammer_head(local: Vector2, radius: float) -> bool:
 	var head := Rect2(_grip() + length * 0.6, -length * 0.24, length * 0.34, length * 0.48)
 	return local.distance_to(local.clamp(head.position,head.end)) <= radius
 
-func _touches(point: Vector2, heading: float, radius: float) -> bool:
+func _touches(point: Vector2, heading: float, radius: float, include_eye := true) -> bool:
 	# Same local space as the sprite. The hammer head is much wider than its shaft.
 	var p := point.rotated(-heading)
 	var grip := _grip()
 	var width := 6.0 if weapon_id == "spear" else (5.0 if weapon_id == "hammer" else 9.0)
 	if orb == arena.player and arena.arts.wide(): width += 4
-	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"):
+	if include_eye and orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"):
 		width += 4 * arena.arts.copies("eye")
 	if weapon_id == "hammer" and _hammer_head(p,radius):
 		return true
@@ -270,10 +272,13 @@ func _draw() -> void:
 		return
 	var start := _grip()
 	var length := reach - start
-	var sprite := Art.sprite("shaft") if tip_in_flight else texture
-	var height := length * sprite.get_height() / sprite.get_width()
-	if orb == arena.player and weapon_id in ["sword","dagger","staff"]: height *= 1.19
-	if orb == arena.player and weapon_id == "spear" and arena.arts.has("eye"): height *= 1.0 + 0.20 * arena.arts.copies("eye")
+	if weapon_id == "spear" and orb == arena.player:
+		_draw_lance(start,length)
+		return
+	var height := length * texture.get_height() / texture.get_width()
+	var staff: bool = orb == arena.player and weapon_id == "staff"
+	if orb == arena.player and weapon_id in ["sword","dagger"]: height *= 1.19
+	if staff: height *= 1.63
 	var box := Rect2(start, -height * 0.5, length, height)
 	var tint := weapon_tint()
 	var rotating := weapon_id == "sword" or weapon_id == "hammer" or weapon_id == "dagger"
@@ -298,9 +303,39 @@ func _draw() -> void:
 			var windup := 1.0 - shot_cooldown / 0.32
 			draw_texture_rect(Art.WAKE, Rect2(reach + 130, 13, -162, -26), false, Color(tint, windup * 0.75))
 			draw_texture_rect(Art.GLOW, Rect2(reach - 36, -36, 72, 72), false, Color(tint, windup))
-		draw_texture_rect(sprite, box, false)
-		if back:
-			draw_set_transform(Vector2.ZERO, PI)
-			draw_texture_rect(sprite, box, false, Color(0.7,0.92,1,0.85))
+		if staff:
+			# Show the flower or the perched bird even at phone size.
+			# Shorten the handle in texture space so the muzzle stays fixed.
+			var size := texture.get_size()
+			draw_texture_rect_region(texture,box,Rect2(size.x*0.29,0,size.x*0.71,size.y))
+		else:
+			draw_texture_rect(texture, box, false)
 		if echo:
 			draw_texture_rect(Art.GLOW, Rect2(reach - 46, -18, 36, 36), false, Color("#ffffc7cc"))
+
+# Rear uses the return stroke's reach. A detached point cannot also be
+# present on the front of the shaft while the counterstrike is live.
+func _draw_lance(start: float, length: float) -> void:
+	var sea: bool = arena.arts.has("marlin")
+	var charged := loaded or boost
+	var width: float = 1.0 + 0.16 * arena.arts.copies("eye")
+	var span := 92.0 - start if tip_in_flight else length
+	var blade := Art.sprite("shaft") if tip_in_flight else texture
+	var height := span * blade.get_height() / blade.get_width()
+	if not tip_in_flight:
+		height = clampf(height,32,65) * width
+		var flare := thrust * (1.0 if charged else 0.67)
+		if flare > 0.05:
+			var wing := (62 + 78*flare) * width
+			draw_texture_rect(Art.sprite("tide" if sea else "plumage"),Rect2(start-14,-wing/2,length+14,wing),false,Color(Color.WHITE,flare))
+	var grip_crop := 0.0 if tip_in_flight else 0.25 * (1.0-smoothstep(65,142,span))
+	var size := blade.get_size()
+	var region := Rect2(size.x*grip_crop,0,size.x*(1.0-grip_crop),size.y)
+	draw_texture_rect_region(blade,Rect2(start,-height/2,span,height),region)
+	if charged and not tip_in_flight:
+		var light := 46 + 58*thrust
+		draw_texture_rect(Art.sprite("pinflare"),Rect2(reach-10-light/2,-light/2,light,light),false)
+	if back:
+		draw_set_transform(Vector2.ZERO,PI)
+		var fan := (35 + 24*sin(PI*(cycle-0.48)/0.2))*width
+		draw_texture_rect(Art.sprite("retort"),Rect2(start,-fan/2,length,fan),false)

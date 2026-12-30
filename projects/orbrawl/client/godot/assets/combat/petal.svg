@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="60" viewBox="0 0 96 60"><defs></defs><g stroke-linejoin="round" stroke-linecap="round"><path d="M4 48Q28 -4 91 7Q75 70 4 48Z" fill="#ff6c95" stroke="#090f2a" stroke-width="5"/><path d="M17 42L75 15L39 39Z" fill="#fff" stroke="none" stroke-width="3"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="144" viewBox="0 0 124 72">
+<defs>
+  <linearGradient id="alongBud" x1="0" x2="1" y2="0">
+    <stop offset="0.000" stop-color="#fffcd7"/>
+    <stop offset="0.333" stop-color="#ff6796"/>
+    <stop offset="0.667" stop-color="#f62569"/>
+    <stop offset="1.000" stop-color="#ffca3b"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M5 31Q28 1 59 11Q82 12 119 35Q83 64 48 65Q15 65 6 51L27 38Z" fill="url(#alongBud)" stroke="#51123a" stroke-width="7"/>
+<path d="M16 29Q36 4 87 26L46 23ZM25 52L104 35Q76 58 25 52Z" fill="#fff0c1"/>
+<path d="M71 33L111 35L89 40Z" fill="#ffef78"/>
+</g>
+</svg>

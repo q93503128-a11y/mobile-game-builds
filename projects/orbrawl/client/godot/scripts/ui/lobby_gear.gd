@@ -15,7 +15,9 @@ const FILTERS := ["전체", "무기", "방어구", "장신구"]
 const PAIRS := {
 	"dagger": {"spool":"실밥 연장", "knot":"실밥 연장", "reverb":"절단 확대"},
 	"bow": {"eye":"화살 확대", "wind":"화살 가속"},
-	"spear": {"eye":"창끝 확대"},
+	"spear": {"eye":"창날 확대", "silver":"특수 회복"},
+	"balsam": {"silver":"개화 회복", "pouch":"처치 시 싹"},
+	"magpie": {"burr":"씨앗 부착", "pouch":"처치 시 싹"},
 	"hammer": {"reverb":"파동 확대"},
 	"fault": {"knot":"균열 연장"}
 }

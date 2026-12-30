@@ -105,6 +105,7 @@ func enter(index: int) -> void:
 	flags.thread_used = false
 	flags.wide_bolt = false
 	flags.wind_shown = false
+	flags.burr_shown = false
 	phantom = true
 	feather = Vector2.INF
 	calyx = Vector2.INF
@@ -284,7 +285,11 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 	if has("shuttle"): paths.launch(at,angle)
 	if has("seed") or has("burr") or has("balsam"):
 		if seeds.has(id): blossom(target,false)
-		else: seeds[id] = {"orb":target, "natural":true}
+		else:
+			seeds[id] = {"orb":target, "natural":true}
+			if has("burr") and not has("balsam") and not has("seed") and not flags.get("burr_shown",false):
+				arena.resonance.show_gear(self,"burr","직접 타격으로 씨앗 부착")
+				flags.burr_shown = true
 	match weapon:
 		"hammer":
 			if head:
@@ -340,10 +345,11 @@ func dead(target: Node2D) -> void:
 	fissures.erase(target.get_instance_id())
 	seeds.erase(target.get_instance_id())
 	if target.has_meta("fed"):
-		sprout(target.position)
+		var planted := sprout(target.position)
 		if copies("pouch") == 2:
 			var offset := Vector2.RIGHT if target.position.x < 0 else Vector2.LEFT
-			sprout(target.position + offset*52)
+			if sprout(target.position + offset*52): planted = true
+		if planted: arena.resonance.show_gear(self,"pouch","쓰러진 자리에 싹 생성")
 	if stitch and stitch.id == target.get_instance_id() and not has("tailor"): stitch.clear()
 
 func collide(a: Node2D,b: Node2D) -> void:
@@ -490,7 +496,9 @@ func projectile_hit(shot: Node2D,target: Node2D) -> bool:
 		"parry":
 			if has("dawn"): arena.charge_blade()
 		"wave","tip":
-			if shot.kind == "tip": impulse = arena.power.strike(target,impulse,true,shot.volley_id)
+			if shot.kind == "tip":
+				impulse = arena.power.strike(target,impulse,true,shot.volley_id)
+				arena.fx.accent("pinflare",at,125,shot.velocity.normalized()*34,shot.velocity.angle(),0.21)
 			if shot.kind == "wave" and has("echo"):
 				arena.resonance.mark(arena,"echo","쌍월참",at,"scissors","surge")
 			elif shot.kind == "tip" and has("cross") and hero.weapon_rig.boost:
@@ -522,6 +530,7 @@ func projectile_wall(shot: Node2D) -> bool:
 			if has("balsam"): sprout(at)
 			else:
 				if has("calyx"): calyx = at
+				arena.fx.accent("pinflare",at,116,at.direction_to(Vector2.ZERO)*34,shot.velocity.angle(),0.23)
 				fan(at,at.direction_to(Vector2.ZERO),5,0.17 * special_width(),0,true)
 				special()
 			return false
@@ -537,6 +546,7 @@ func projectile_wall(shot: Node2D) -> bool:
 func interact(shot: Node2D) -> bool:
 	if shot.kind == "bird": return false
 	if shot.kind == "seed" and calyx.distance_to(shot.position) < 49:
+		arena.fx.accent("pinflare",calyx,113,shot.velocity.normalized()*26,shot.velocity.angle(),0.23)
 		calyx = Vector2.INF
 		shot.radius *= 1.58
 		shot.grown = true
@@ -565,11 +575,12 @@ func _charge_needle(shot: Node2D) -> void:
 	shot.tint = Art.GOLD
 	arena.fx.flash("brass_ring",shot.position,89,0,0.22)
 
-func sprout(at: Vector2) -> void:
+func sprout(at: Vector2) -> bool:
 	for point: Vector2 in sprouts:
-		if point.distance_to(at) < 35: return
+		if point.distance_to(at) < 35: return false
 	if sprouts.size() >= 5: sprouts.pop_front()
 	sprouts.append(at)
+	return true
 
 func blossom(target: Node2D, wall: bool) -> void:
 	var old: Dictionary = seeds.get(target.get_instance_id(),{})
@@ -590,6 +601,7 @@ func blossom(target: Node2D, wall: bool) -> void:
 		pending.append_array(sprouts)
 		sprouts.clear()
 		seeds.clear()
+	if copies("burr") == 2: arena.resonance.show_gear(self,"burr","씨앗 폭발 피해 2배")
 	explode(at,96 * wide_bloom,0.195 * maxi(1,copies("burr")))
 	fan(at,at.direction_to(Vector2.ZERO),3,0.11,target.get_instance_id())
 
@@ -627,6 +639,7 @@ func explode(at: Vector2, radius: float, factor: float, kind := "", launched_id 
 	elif not danger:
 		arena.fx.flash("crush",at,radius*1.55)
 	var wave := {"at":at,"radius":radius,"color":tint,"age":0.0,"resonant":kind in ["hammer","vesper"]}
+	if weapon == "staff" and kind.is_empty(): wave.flower = true
 	if wave.resonant and has("reverb"):
 		wave.echoes = copies("reverb")
 		arena.resonance.show_gear(self,"reverb","파동 범위 확대")
@@ -732,7 +745,7 @@ func _draw() -> void:
 	if kite.is_finite(): paint("events/kite",kite,65)
 	if live("lights"):
 		for at in flags.lights: paint("events/lights",at,63)
-	if calyx.is_finite(): paint("petal",calyx,48)
+	if calyx.is_finite(): paint("calyx",calyx,98,Color.WHITE,clock*0.9)
 	if shard >= 0: paint("moon",Vector2.UP.rotated(shard*PI/2)*(arena.bounds.end-Vector2.ONE*23),46)
 	if delivery_wall >= 0 and not flags.pot:
 		paint("events/pot",Vector2.UP.rotated(delivery_wall*PI/2)*(arena.bounds.end-Vector2.ONE*26),57)
@@ -740,9 +753,14 @@ func _draw() -> void:
 		var id := actor.get_instance_id()
 		if float(fissures.get(id,0)) > clock:
 			paint("gear/fault",(actor.position+Vector2.UP*(actor.radius+13)).clamp(arena.bounds.position+Vector2.ONE*21,arena.bounds.end-Vector2.ONE*21),41)
-		if seeds.has(id): paint("seed",actor.position+Vector2.UP*actor.radius,41)
+		if seeds.has(id):
+			var bud: Vector2 = actor.position + Vector2.UP*(actor.radius+12)
+			if bud.y < arena.bounds.position.y+21: bud.y = actor.position.y+actor.radius+12
+			paint("bud",bud,46)
 		if marked.has(id): paint("ink",actor.position+Vector2.RIGHT*actor.radius,34)
-	for at in sprouts: paint("seed",at,53)
+	for at: Vector2 in sprouts:
+		# Inset the art at a rail without moving the trigger.
+		paint("sprig",at.clamp(arena.bounds.position+Vector2.ONE*19,arena.bounds.end-Vector2.ONE*19),57)
 	for entry in bells:
 		var tint := Color("#ff677a") if entry.kind == "danger" else Art.GOLD
 		paint("wave",entry.at,80+sin(clock*16)*16,tint)
@@ -750,6 +768,10 @@ func _draw() -> void:
 	for wave in rings:
 		var r := _ring_radius(wave)
 		var fade := clampf(1.2-wave.age*2,0,1)
+		if wave.has("flower"):
+			var turn: float = wave.age * (-1.8 if wave.radius < 80 else 1.8)
+			paint("rosette",wave.at,r*2,Color(1,1,1,1.0-smoothstep(0.16,0.35,wave.age)),turn)
+			continue
 		if not wave.has("echoes"):
 			paint("wave",wave.at,r*2,Color(wave.color,fade))
 			continue

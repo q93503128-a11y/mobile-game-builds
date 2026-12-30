@@ -32,6 +32,7 @@ func _run() -> void:
 	_duplicate_gear()
 	_equipment_feedback()
 	_blades_and_arrows()
+	_lance_and_bloom()
 	_contacts()
 	_rooms()
 	_combat_feedback()
@@ -317,6 +318,73 @@ func _blades_and_arrows() -> void:
 	check(arts.feather==Vector2(312,12),"miss leaves wall feather")
 	field.arts.clear_field()
 	check(not arts.stitch and arts.paths.streaks.is_empty(),"no stitch after clearing")
+
+func _lance_and_bloom() -> void:
+	var arts = field.arts
+	var cues = field.resonance
+	for graze in [false,true]:
+		_start(["heron","mail","eye"])
+		var lance = field.player.weapon_rig
+		var target = field.enemies.front()
+		field.player.position = Vector2.ZERO
+		target.position = Vector2(110,target.radius+8 if graze else 0)
+		lance.angle = 0
+		lance.cycle = 0.35
+		lance._physics_process(0.001)
+		check(arts.hit_cycle and (cues.gear_cue.get("id")=="eye")==graze,"spear shaft lateral contact only")
+		lance.cycle = 0.99
+		lance._physics_process(0.02)
+		lance.cycle = 0.35
+		lance._physics_process(0.001)
+		check(lance.loaded and lance.reach>300,"short hit extends heron")
+	_start(["marlin","keeper","eye","eye"])
+	arts.cards.assign(["rear","cross"])
+	var rig = field.player.weapon_rig
+	rig.shot_count = 1
+	rig.cycle = 0.32
+	rig.angle = 0
+	field.player.position = Vector2.ZERO
+	field.enemies.front().position = Vector2(-105,0)
+	rig._physics_process(0.02)
+	check(rig.tip_in_flight and field.projectiles.size()==1 and field.projectiles.front().kind=="tip","detached point")
+	check(field.projectiles.front().radius==14,"eye does not widen the detached point")
+	rig.cycle = 0.55
+	rig._physics_process(0.001)
+	check(rig.back and arts.rear_hit and field.projectiles.size()==1,"returning shaft does not fire again")
+	rig.cycle = 0.99
+	rig._physics_process(0.02)
+	check(rig.boost and not rig.back,"counter readies another long attack")
+	_start(["balsam","keeper","burr","burr"])
+	arts.cards.assign(["calyx","bloom"])
+	var enemy = field.enemies.front()
+	arts.direct(enemy,1,Vector2.LEFT)
+	check(arts.seeds.size()==1 and cues.gear_cue.is_empty(),"balsam has its own seed")
+	arts.rail(enemy,Vector2(312,12))
+	check(arts.seeds.is_empty() and arts.calyx.is_finite() and cues.gear_cue.get("count")==2,"two rings amplify one bloom")
+	var pod = arts.fire(arts.calyx,Vector2.UP,"seed",0.1,488,13)
+	arts.interact(pod)
+	arts.interact(pod)
+	check(pod.grown and is_equal_approx(pod.radius,13*1.58) and not arts.calyx.is_finite(),"socket consumed once")
+	arts.projectile_hit(pod,enemy)
+	check(arts.rings.size()==3 and arts.rings.all(func(w: Dictionary) -> bool: return w.get("flower",false)),"bloom displays both radii")
+	_start(["magpie","keeper","burr","crescent","pouch"])
+	enemy = field.enemies.front()
+	pod = arts.fire(enemy.position,Vector2.UP,"seed",0.1,488,13)
+	pod.pierced[enemy.get_instance_id()] = true
+	arts.projectile_hit(pod,enemy)
+	var bird = field.projectiles.back()
+	check(bird.kind=="bird" and cues.gear_cue.get("id")=="burr","courier and attached burr")
+	bird.position = Vector2(0,-313)
+	arts.projectile_wall(bird)
+	check(field.projectiles.size()==7 and field.projectiles.back().kind=="petal","bird fans into five")
+	cues.tick(1.4)
+	arts.dead(enemy)
+	check(arts.sprouts.size()==1 and cues.gear_cue.get("id")=="pouch","pouch plants on defeat")
+	cues.tick(1.4)
+	arts.dead(enemy)
+	check(arts.sprouts.size()==1 and cues.gear_cue.is_empty(),"duplicate sprout stays silent")
+	arts.clear_field()
+	check(not arts.seeds and not arts.sprouts and not arts.rings,"clear planting effects")
 
 func _rooms() -> void:
 	var arts = field.arts

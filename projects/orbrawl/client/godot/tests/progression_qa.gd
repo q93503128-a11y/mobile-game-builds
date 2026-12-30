@@ -33,6 +33,13 @@ func verify_receipt(view: Control, title: String, amount: String) -> void:
 		if line.is_visible_in_tree(): labels.append(line.text)
 	check(title in labels and amount in labels, "receipt " + title + " " + amount)
 
+func verify_pairs(view: Control, ids: Array) -> void:
+	for id in ids:
+		await tap(view.refs.choices[id])
+		capture("pair_"+id)
+		check(view.refs.popup_scroll.get_v_scroll_bar().max_value <= view.refs.popup_scroll.size.y+1,"visible pairing "+id)
+		await press("목록")
+
 func _verify() -> void:
 	if FileAccess.file_exists(Save.SAVE_PATH):
 		push_error("Use a clean isolated profile")
@@ -56,11 +63,7 @@ func _verify() -> void:
 	capture("inventory")
 	await tap(view.refs.box_buttons[0])
 	capture("choose")
-	for id in ["shears","hall","spool","eye"]:
-		await tap(view.refs.choices[id])
-		capture("pair_"+id)
-		check(view.refs.popup_scroll.get_v_scroll_bar().max_value <= view.refs.popup_scroll.size.y+1,"visible pairing "+id)
-		await press("목록")
+	await verify_pairs(view,["shears","hall","spool","eye","heron","balsam","silver"])
 	await tap(view.refs.choices.fault)
 	capture("hammer")
 	var stale: int = rack.revision
@@ -100,6 +103,7 @@ func _verify() -> void:
 	await press("장착")
 	check(profile.attack==75 and rack.levels.weapon==1,"transfer slot level")
 	await tap(view.refs.box_buttons[1])
+	await verify_pairs(view,["marlin","magpie","burr","pouch"])
 	await tap(view.refs.choices.vesper)
 	check(button("상자 부족").disabled,"no S chest")
 	var disk := FileAccess.get_file_as_string(Save.SAVE_PATH)
@@ -152,6 +156,8 @@ func _verify() -> void:
 	check(view._partners("reverb").all(func(p: Array) -> bool: return not p[3]),"sword has no reverb interaction")
 	check(view._partners("shears").back()[3],"equipped partner for dagger")
 	check(view._partners("hall").back()[3],"equipped partner for bow")
+	check(view._partners("balsam").map(func(p: Array): return p[0]) == ["silver","pouch"],"no redundant seed")
+	check(view._partners("burr").front()[0]=="magpie" and view._partners("pouch").size()==2,"staff links")
 	check(view._partners("vesper").size()==1 and view._partners("fault").size()==2,"knot extends only fault")
 	await tap(view.refs.popup_close)
 	await tap(view.refs.box_buttons[0])
