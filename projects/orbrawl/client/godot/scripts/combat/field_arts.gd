@@ -104,6 +104,7 @@ func enter(index: int) -> void:
 	flags.forged = false
 	flags.thread_used = false
 	flags.wide_bolt = false
+	flags.wind_shown = false
 	phantom = true
 	feather = Vector2.INF
 	calyx = Vector2.INF
@@ -296,10 +297,15 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 				arena.fx.burst(at,Art.GOLD,1.41)
 			else: arena.audio.play("anvil",1.34)
 		"dagger":
-			if stitch and stitch.side != side and (has("tailor") or id == stitch.id):
+			var cutting: bool = not stitch.is_empty() and stitch.side != side and (has("tailor") or id == stitch.id)
+			if cutting:
 				var start: Vector2 = stitch.at
 				if stitch.repeat: arena.resonance.mark(arena,"seam","연속 재단",at,"scissors","surge")
 				var resew := has("seam") and not bool(stitch.repeat)
+				if clock > stitch.regular_until:
+					arena.resonance.show_gear(self,"spool" if has("spool") else "knot","실밥 연장으로 절단 성공")
+				elif has("reverb"):
+					arena.resonance.show_gear(self,"reverb","단검 절단 범위 확대")
 				stitch.clear()
 				paths.slash(start,at,copies("reverb"))
 				damage *= 1.55
@@ -312,7 +318,7 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 				if resew and active_room and target.is_active:
 					sew(side,id,at,true)
 			elif not stitch: sew(side,id,at,false)
-			arena.audio.play("slice",1.22)
+			arena.audio.play("slice",0.84 if cutting else 1.22)
 		"spear":
 			if not back and hero.weapon_rig.boost and hero.weapon_rig.reach > 187:
 				arena.resonance.mark(arena,"cross","회마 연격",at,"scissors","surge")
@@ -324,8 +330,11 @@ func direct(target: Node2D, damage: float, impulse: Vector2, side := 0, head := 
 
 func sew(side: int,id: int,at: Vector2,repeat: bool) -> void:
 	var laps := 1 + int(has("stitch")) + int(live("repair"))
-	var span: float = (float(laps) * TAU / 8 + 0.22 * (copies("spool") + copies("knot"))) / hero.weapon_rig.speed_scale
-	stitch = {"side":side,"id":id,"at":at,"until":clock+span,"repeat":repeat}
+	var regular := float(laps) * TAU / 8
+	var speed: float = hero.weapon_rig.speed_scale
+	var span: float = (regular + 0.22 * (copies("spool") + copies("knot"))) / speed
+	stitch = {"side":side,"id":id,"at":at,"until":clock+span,"repeat":repeat,
+		"regular_until":clock+regular/speed}
 
 func dead(target: Node2D) -> void:
 	fissures.erase(target.get_instance_id())
@@ -410,12 +419,16 @@ func fan(at: Vector2, dir: Vector2, count: int, factor: float, except_id := 0, s
 
 func shoot(dir: Vector2,speed: float, sequence: int) -> void:
 	var at: Vector2 = hero.position + dir * 45
-	var radius := 13.0 if weapon == "staff" else 8.0 + 5.0 * copies("eye")
-	if wide() or (live("tail") and room>int(conditions.get("kite",0)) and first_cycle): radius *= 1.52
+	var base := 13.0 if weapon == "staff" else 8.0
+	var radius := base if weapon == "staff" else base + 5.0 * copies("eye")
+	if wide() or (live("tail") and room>int(conditions.get("kite",0)) and first_cycle):
+		radius *= 1.52
+		base *= 1.52
 	var arrow := fire(at,dir,"arrow" if weapon == "bow" else "seed",0.195 * hero.weapon_rig.damage_scale,speed,radius)
 	if not arrow: return
 	arrow.volley_id = sequence
 	if weapon != "bow": return
+	arrow.plain_radius = base
 	var second: Node2D
 	if feather.is_finite():
 		# A wall feather has a different launch point and flight time. Predict
@@ -423,6 +436,11 @@ func shoot(dir: Vector2,speed: float, sequence: int) -> void:
 		var feather_speed := speed * (1.19 if has("hall") else 1.0)
 		var bearing: Vector2 = arena.volley.intercept(feather,feather_speed)
 		second = fire(feather,bearing,"feather",0.145,feather_speed,10.0*special_width())
+		if second:
+			arena.fx.accent("pinflare",feather,116,bearing*28,bearing.angle(),0.22)
+			if has("wind") and not flags.wind_shown:
+				arena.resonance.show_gear(self,"wind","기본 화살과 깃화살 가속")
+				flags.wind_shown = true
 		feather = Vector2.INF
 		special()
 	elif has("branch"):
@@ -711,7 +729,6 @@ func _draw() -> void:
 	paths.render()
 	if shield > 0: paint("wave",hero.position,hero.radius*2.75,Art.CYAN)
 	if decoy.is_finite(): paint("knight",decoy,66,Color(0.6,0.8,1,0.57))
-	if feather.is_finite(): paint("gear/wind",feather,46)
 	if kite.is_finite(): paint("events/kite",kite,65)
 	if live("lights"):
 		for at in flags.lights: paint("events/lights",at,63)
@@ -719,7 +736,6 @@ func _draw() -> void:
 	if shard >= 0: paint("moon",Vector2.UP.rotated(shard*PI/2)*(arena.bounds.end-Vector2.ONE*23),46)
 	if delivery_wall >= 0 and not flags.pot:
 		paint("events/pot",Vector2.UP.rotated(delivery_wall*PI/2)*(arena.bounds.end-Vector2.ONE*26),57)
-	if stitch: paint("events/repair",stitch.at,40)
 	for actor: Node2D in arena.enemies:
 		var id := actor.get_instance_id()
 		if float(fissures.get(id,0)) > clock:

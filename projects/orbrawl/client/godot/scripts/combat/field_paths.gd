@@ -69,7 +69,7 @@ func needle(at: Vector2) -> void:
 func slash(start: Vector2,end: Vector2,broad: int) -> void:
 	var at := (start+end)*0.5
 	var wide := 39.0 + 27.0 * broad
-	streaks.append([start,end,0.20])
+	streaks.append([start,end,0.20,wide])
 	for orb: Node2D in arts.arena.get_opponents("player"):
 		var near := Geometry2D.get_closest_point_to_segment(orb.position,start,end)
 		if orb.position.distance_to(near) < orb.radius+wide:
@@ -152,9 +152,47 @@ func render() -> void:
 	for mark in stamps.values(): arts.paint("ink",mark[0]*0.91,44,Color.WHITE,mark[1].angle())
 	if wheel.is_finite(): arts.paint("hoop",wheel,59,Color.WHITE,arts.clock*9)
 	if bird.is_finite(): arts.paint("shuttle",bird,57,Color.WHITE,flight.angle()-1.57)
+	if arts.stitch: _thread()
+	if arts.feather.is_finite(): _fletching()
 	for edge in streaks:
 		var v: Vector2 = edge[1]-edge[0]
-		var length := v.length()+75
+		var opacity: float = clampf(edge[2]*6.5,0.0,1.0)
+		var width: float = edge[3]
+		var length := v.length()+width*1.7
+		var height := width*(2.2-opacity*0.52)
 		arts.draw_set_transform((edge[0]+edge[1])/2,v.angle())
-		arts.draw_texture_rect(arts.Art.sprite("cut"),Rect2(-length/2,-32,length,64),false,Color(0.4,1,1,edge[2]*5))
+		var rect := Rect2(-length/2,-height/2,length,height)
+		arts.draw_texture_rect(arts.Art.sprite("selvage"),rect,false,Color(1,1,1,opacity))
 		arts.draw_set_transform(Vector2.ZERO)
+		arts.paint("pinflare",edge[0],72*opacity,Color(1,0.69,0.33,opacity),-edge[2]*4)
+		arts.paint("pinflare",edge[1],102*opacity,Color(1,0.97,0.7,opacity),edge[2]*4)
+
+func _thread() -> void:
+	# The loose stitch is a guide, not the damage segment. Only a real
+	# contact with the opposite blade resolves the cut.
+	var stitch: Dictionary = arts.stitch
+	var rig: Node2D = arts.hero.weapon_rig
+	var angle: float = rig.angle + (PI if stitch.side==0 else 0.0)
+	var tip: Vector2 = arts.hero.position + Vector2.from_angle(angle)*rig.reach
+	var thread: Vector2 = tip - stitch.at
+	var fade := clampf((stitch.until-arts.clock)*6.0,0.0,1.0)
+	if thread.length_squared() > 900:
+		arts.draw_set_transform(stitch.at,thread.angle())
+		var sag := clampf(thread.length()*0.22,30,96)
+		arts.draw_texture_rect(arts.Art.sprite("filament"),Rect2(0,-sag*0.5,thread.length(),sag),false,Color(1,1,1,0.86*fade))
+		arts.draw_set_transform(Vector2.ZERO)
+	var gleam := Color(1,0.94,0.36,fade) if stitch.repeat else Color(1,0.55,0.65,fade)
+	arts.paint("tack",stitch.at,69 if stitch.repeat else 58,Color(1,1,1,fade),0.12*sin(arts.clock*9))
+	arts.paint("pinflare",tip,49 if stitch.repeat else 36,gleam,angle)
+	if stitch.repeat: arts.paint("pinflare",stitch.at,37,gleam,arts.clock*3)
+
+func _fletching() -> void:
+	# Keep the socket on the contact point, including at the wall.
+	var draw := 1.0 - smoothstep(0.0,0.32,arts.hero.weapon_rig.shot_cooldown)
+	var size := 60.0+draw*22
+	var anchor: Vector2 = arts.feather
+	var tilt := 0.09*sin(arts.clock*7)
+	if anchor.y < arts.arena.bounds.position.y + size*0.68: tilt += PI
+	arts.paint("flight_pin",anchor-Vector2(0,size*0.20).rotated(tilt),size,Color.WHITE,tilt)
+	if draw>0.0:
+		arts.paint("pinflare",anchor,48+draw*29,Color(0.67,1,1,draw),draw*0.9)

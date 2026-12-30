@@ -11,6 +11,9 @@ var target_team: String = "enemy"
 var velocity: Vector2 = Vector2.RIGHT * 420.0
 var damage: float = 10.0
 var radius: float = 7.0
+# Counterfactual width for feedback only. The real collision still uses radius.
+var plain_radius := 0.0
+var wind := 0
 var knockback: float = 65.0
 var tint: Color = Color("#b9f5dd")
 var ttl: float = 2.2
@@ -45,7 +48,10 @@ func configure(arena_node: Node2D, source: Node2D, direction: Vector2, speed: fl
 		"tip": head = Art.sprite("fin")
 		"ink": head = Art.sprite("echo")
 		"bank": head = source.weapon_rig.texture
-		"arrow","feather","side","kick": head = ARROW
+		"arrow","feather":
+			head = Art.sprite("plumeshot" if kind == "feather" else "heartwood")
+			wind = arena.arts.copies("wind")
+		"side","kick": head = ARROW
 	if kind == "comet": energize()
 	velocity = direction.normalized() * speed
 	damage = hit_damage
@@ -92,7 +98,14 @@ func _physics_process(delta: float) -> void:
 	for orb: Node2D in arena.get_active_orbs():
 		if kind == "bird" or orb.team != target_team or pierced.has(orb.get_instance_id()):
 			continue
-		if _segment_distance(orb.position, previous_position, position) <= float(orb.radius) + radius:
+		var gap := _segment_distance(orb.position, previous_position, position)
+		if gap <= float(orb.radius) + radius:
+			# A direct shot also reaches the front of the target sooner.
+			# Announce only lateral grazes beyond the unmodified arrow width.
+			if plain_radius > 0 and radius > plain_radius:
+				var offset := absf(velocity.normalized().cross(orb.position-position))
+				if offset > float(orb.radius) + plain_radius:
+					arena.resonance.show_gear(arena.arts,"eye","넓은 화살촉으로 가장자리 적중")
 			pierced[orb.get_instance_id()] = true
 			if target_team == "enemy":
 				if arena.arts.projectile_hit(self, orb):
@@ -110,6 +123,15 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, velocity.angle())
+	if kind in ["arrow","feather"]:
+		var extra := kind == "feather"
+		var height := maxf(27, radius*2.1)
+		var length := (81.0 if extra else 62.0) + radius*1.15
+		var tail := length * (0.95 + 0.38*wind)
+		var hue := Color("#79ffff") if extra else Color("#ffe065")
+		draw_texture_rect(Art.sprite("slipstream"),Rect2(radius-length*0.47-tail,-height*0.46,tail,height*0.92),false,hue)
+		draw_texture_rect(head,Rect2(radius-length,-height/2,length,height),false)
+		return
 	if kind == "wave":
 		var span := 104.0 * radius / 17.0
 		# Keep the crescent's bright nose at the collision point and

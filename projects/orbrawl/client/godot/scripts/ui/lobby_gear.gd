@@ -10,6 +10,18 @@ const SLOT_DATA := [
 ]
 const FILTERS := ["전체", "무기", "방어구", "장신구"]
 
+# Each recommendation describes the same interaction in both directions.
+# Use the individual hammer ID for a wall mark exclusive to Aftershock.
+const PAIRS := {
+	"dagger": {"spool":"실밥 연장", "knot":"실밥 연장", "reverb":"절단 확대"},
+	"bow": {"eye":"화살 확대", "wind":"화살 가속"},
+	"spear": {"eye":"창끝 확대"},
+	"hammer": {"reverb":"파동 확대"},
+	"fault": {"knot":"균열 연장"}
+}
+const FAMILIES := {"dagger":"단검", "bow":"활", "spear":"창", "hammer":"망치"}
+const PAIR_HEIGHT := 132
+
 var inventory_filter := "전체"
 var family := 0
 
@@ -260,10 +272,50 @@ func _effect(body: Control, item: Dictionary) -> void:
 	_text(info, "고유 효과", 27, 13, 554, 50, 30, BROWN, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	_text(info, item.effect, 27, 65, 554, 95, 28, INK, HORIZONTAL_ALIGNMENT_LEFT, 0).autowrap_mode = TextServer.AUTOWRAP_WORD
 
+func _partners(id: String) -> Array:
+	var list := []
+	var equipped: Array = rack.equipped.values()
+	var weapon: String = rack.equipped.weapon
+	var group: String = rack.ITEMS[id][1]
+	for family in PAIRS:
+		var effects: Dictionary = PAIRS[family]
+		if family == group or family == id:
+			for key in effects:
+				list.append([key, rack.ITEMS[key][0], effects[key], equipped.has(key)])
+		elif effects.has(id):
+			var matches: bool = family == weapon or family == rack.ITEMS[weapon][1]
+			var partner: String = weapon if matches else family
+			if not matches and FAMILIES.has(family):
+				for candidate in rack.ITEMS:
+					if rack.ITEMS[candidate][1] == family:
+						partner = candidate
+						break
+			list.append([partner, FAMILIES.get(family, rack.ITEMS[partner][0]), effects[id], matches])
+	return list
+
+func _pair_row(body: Control, partners: Array) -> void:
+	if partners.is_empty(): return
+	var row := _block(body, PAIR_HEIGHT-12)
+	var step := 608.0 / partners.size()
+	var ready := partners.any(func(p: Array) -> bool: return p[3])
+	_text(row, "추천 조합", 10, 0, 225, 44, 29, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	if ready:
+		_art(row, "tick", 454, 5, 36, 33)
+		_text(row, "장착 중", 490, 0, 107, 44, 26, MINT, HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in partners.size():
+		var link: Array = partners[i]
+		var x := step*i + (step-202)*0.5
+		_icon(row, rack.item(link[0]).icon, x, 52, 61, 61)
+		if link[3]: _art(row, "tick", x+32, 85, 34, 31)
+		_text(row, link[1], x+64, 39, 138, 43, 26, MINT if link[3] else WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(row, link[2], x+64, 79, 138, 41, 25, SOFT, HORIZONTAL_ALIGNMENT_LEFT)
+
 func _preview(id: String) -> void:
 	var item: Dictionary = rack.item(id)
-	var body := _dialog(item.name, 570, _preview.bind(id))
+	var partners := _partners(id)
+	var body := _dialog(item.name, 570 if partners.is_empty() else 570+PAIR_HEIGHT, _preview.bind(id))
 	_headline(body, item, _stats(rack.BASE[item.kind]))
+	_pair_row(body, partners)
 	var note := _block(body,160)
 	var box: String = "S 선택 상자" if item.rare else "장비 선택 상자"
 	var amount: int = rack.boxes[rack.family(id)]
@@ -317,12 +369,16 @@ func _owned(uid: int, receipt := {}) -> void:
 	var entry: Dictionary = rack.describe(uid)
 	var worn := entry.slot != null
 	var title: String = receipt.get("title", entry.name)
-	var body := _dialog(title, 690 if receipt.is_empty() else 756, _owned.bind(uid, receipt))
+	var partners := _partners(entry.id)
+	var size_y := 690 if receipt.is_empty() else 756
+	if not partners.is_empty(): size_y += PAIR_HEIGHT
+	var body := _dialog(title, size_y, _owned.bind(uid, receipt))
 	var level: int = rack.levels[entry.slot] if worn else 0
 	if receipt.is_empty():
 		_headline(body, entry, _stats(rack.contribution(uid, level)))
 	else:
 		_prize(body, entry, level, receipt)
+	_pair_row(body, partners)
 	var sub := _block(body, 139)
 	var label := _slot_name(entry.slot) + "   Lv.%d" % level if worn else "미장착  ·  슬롯 레벨 적용 전"
 	if worn and entry.kind in ["ring","charm"] and rack.equipped.values().count(entry.id)>1:

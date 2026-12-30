@@ -1,5 +1,20 @@
 # 초록의 회랑 전투 그래픽과 사운드 출처
 
+## 2026-12-30 · 실 끊기와 깃화살
+
+`client/godot/assets/combat/`에 ORBRAWL 전용 SVG를 직접 작성했다. 원본 포함, 외부 리소스와 추가 라이선스 의존성은 없다.
+
+| 파일 | 쓰임 |
+|---|---|
+| `tack.svg`, `filament.svg` | 실밥을 건 지점의 매듭과 반대 날을 잇는 실 |
+| `selvage.svg` | 단검 절단과 같은 절단 판정을 사용하는 백중놀이의 잔광 |
+| `flight_pin.svg` | 다음 깃화살의 발사점 |
+| `heartwood.svg`, `plumeshot.svg` | 기본 화살과 추가 깃화살 |
+| `slipstream.svg`, `pinflare.svg` | 가속 잔상과 실 끝·깃 발사 섬광 |
+| `gear/spool.svg`, `gear/knot.svg`, `gear/reverb.svg`, `gear/eye.svg`, `gear/wind.svg` | 실타래·붉은 매듭·메아리 고리·바늘눈·바람깃의 그림 교체. 보유 목록과 전투에서 같은 파일 사용 |
+
+기존 `slice`와 `bow`의 재생 음높이로 실을 거는 타격과 절단, 일반 발사와 깃을 동반한 발사를 구분한다. 음원 추가는 없다.
+
 ## 2026-12-30 · 장비 반응
 
 `client/godot/assets/combat/`의 `chorus.svg`는 메아리 고리의 파동 외곽, `overtone.svg`는 두 개 장착 시 안쪽 빛결, `moonwake.svg`는 검기, `lantern_flight.svg`는 주마등 잔상으로 사용한다. ORBRAWL 전용으로 직접 작성한 벡터 원본이다. 외부 게임 자산이나 추가 라이선스 의존성은 없다. 회복 수치 옆 은방울은 기존 `gear/silver.svg`를 사용한다.

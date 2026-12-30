@@ -273,7 +273,7 @@ func spawn_projectile(source: Node2D, direction: Vector2, speed: float, damage: 
 	if kind in ["wave","tip","bank","ink"]:
 		audio.play("swish",1.14 if kind=="ink" else 0.90)
 	elif kind=="arrow" or (not kind and source.weapon_id=="bow"):
-		audio.play("bow")
+		audio.play("bow",1.17 if kind=="arrow" and arts.feather.is_finite() else 1.0)
 	elif kind not in ["bird","petal","comet"]:
 		audio.play("bolt", 1.1 if hit_radius < 10 else 0.78)
 	projectiles.append(projectile)

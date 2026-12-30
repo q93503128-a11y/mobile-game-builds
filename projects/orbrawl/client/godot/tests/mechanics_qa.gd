@@ -31,6 +31,7 @@ func _run() -> void:
 	_cards_and_visits()
 	_duplicate_gear()
 	_equipment_feedback()
+	_blades_and_arrows()
 	_contacts()
 	_rooms()
 	_combat_feedback()
@@ -273,6 +274,49 @@ func _equipment_feedback() -> void:
 	check(arts.projectile_wall(wave) and wave.velocity.x<0 and cues.gear_cue.get("id")=="mirror","returning wave")
 	cues.tick(1.4)
 	check(not arts.projectile_wall(wave) and cues.gear_cue.is_empty(),"no second mirror return")
+
+func _blades_and_arrows() -> void:
+	var arts = field.arts
+	var cues = field.resonance
+	for extra in [false,true]:
+		_start(["tailor","keeper","knot","reverb","spool"])
+		var enemy = field.enemies.front()
+		arts.direct(enemy,1,Vector2.RIGHT)
+		arts.clock = arts.stitch.regular_until + (0.1 if extra else -0.1)
+		arts.direct(enemy,1,Vector2.LEFT)
+		check(not arts.stitch.is_empty() and cues.gear_cue.is_empty(),"same blade keeps pin")
+		arts.direct(enemy,1,Vector2.LEFT,1)
+		check(arts.stitch.is_empty() and arts.paths.streaks.size()==1,"opposite blade cuts once")
+		check(cues.gear_cue.get("id")==("spool" if extra else "reverb"),"time extension versus width")
+		arts.paths.tick(0.21)
+		check(arts.paths.streaks.is_empty(),"cut ends")
+	_start(["shears","mail","knot"])
+	arts.sew(0,field.enemies.front().get_instance_id(),Vector2.ZERO,false)
+	arts._physics_process(arts.stitch.until+0.01)
+	check(arts.stitch.is_empty() and cues.gear_cue.is_empty(),"expired stitch is silent")
+	for graze in [false,true]:
+		_start(["hall","mail","eye","eye","wind","wind"])
+		var target = field.enemies.front()
+		arts.shoot(Vector2.RIGHT,500.0,1)
+		var arrow = field.projectiles.front()
+		check(arrow.plain_radius==8 and arrow.radius==18 and arrow.wind==2,"width and tail use separate modifiers")
+		arrow.position = target.position + (Vector2.DOWN*(target.radius+13) if graze else Vector2.LEFT*(target.radius+13))
+		arrow._physics_process(0.001)
+		check(arts.feather.is_finite(),"hall leaves a pin")
+		check((cues.gear_cue.get("id")=="eye")==graze,"lateral hit only")
+		cues.tick(1.4)
+		arts.shoot(Vector2.RIGHT,500.0,2)
+		var extra_arrow = field.projectiles.back()
+		check(extra_arrow.kind=="feather" and extra_arrow.volley_id==2 and extra_arrow.plain_radius==0,"linked feather, no eye bonus")
+		check(cues.gear_cue.get("id")=="wind" and not arts.feather.is_finite(),"paired shot consumed pin")
+	_start(["goose"])
+	arts.shoot(Vector2.RIGHT,500.0,1)
+	var miss = field.projectiles.front()
+	miss.position = Vector2(313,12)
+	arts.projectile_wall(miss)
+	check(arts.feather==Vector2(312,12),"miss leaves wall feather")
+	field.arts.clear_field()
+	check(not arts.stitch and arts.paths.streaks.is_empty(),"no stitch after clearing")
 
 func _rooms() -> void:
 	var arts = field.arts
