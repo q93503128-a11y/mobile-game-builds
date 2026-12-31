@@ -1,8 +1,17 @@
 # ORBRAWL Godot 메뉴 UI 에셋 출처
 
+## 2026-12-31 장비 상세창
+
+`atlas_rpg/` 아래 독립 SVG 17개를 ORBRAWL용으로 직접 작성했다. 외부 이미지나 아이콘을 추출하지 않았고 추가 제3자 라이선스 의존성은 없다.
+
+- `folio.svg`는 높이가 변하는 종이 패널, `folio_epic.svg`와 `folio_legend.svg`는 이름과 등급 리본이다.
+- `folio_band.svg`와 `folio_row.svg`는 제목 띠와 채색 가능한 행이다. `folio_gem.svg`와 `folio_lock.svg`는 적용 상태와 잠긴 효과를 표시한다.
+- `folio_mark.svg` 위에 `folio_weapon.svg`, `folio_armor.svg`, `folio_ring.svg`, `folio_charm.svg` 중 하나를 배치해 부위를 구분한다.
+- `folio_water.svg`, `folio_lime.svg`, `folio_idle.svg`는 보조·주요·비활성 행동, `folio_close.svg`와 `folio_undo.svg`는 닫기와 합성 되돌리기다. 아이템과 재화는 기존 게임 에셋을 재사용한다.
+
 ## 2026-12-30 · 획득과 성장
 
-`atlas_rpg/prism.svg`는 장비 상세창의 결과 배경이다. `atlas_rpg/radiance.svg`는 획득한 장비, 강화한 능력, 새 누적 상자 뒤에 잠시 나타나는 빛살이다. 두 파일 모두 프로젝트용으로 직접 작성한 독립 SVG다. 제3자 원본과 별도 라이선스 의존성은 없다.
+`atlas_rpg/prism.svg`는 이전 버전 장비 상세창의 결과 배경이다. `atlas_rpg/radiance.svg`는 획득한 장비, 강화한 능력, 새 누적 상자 뒤에 잠시 나타나는 빛살이다. 두 파일 모두 프로젝트용으로 직접 작성한 독립 SVG다. 제3자 원본과 별도 라이선스 의존성은 없다.
 
 > 망치와 연계 타격용 [추가 그림 6개, 연계 배너와 5개 효과음의 원본·배합](../../../../docs/COMBAT_ART_SOURCES.md)을 별도로 기록했다.
 

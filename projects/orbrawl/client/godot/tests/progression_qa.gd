@@ -33,6 +33,65 @@ func verify_receipt(view: Control, title: String, amount: String) -> void:
 		if line.is_visible_in_tree(): labels.append(line.text)
 	check(title in labels and amount in labels, "receipt " + title + " " + amount)
 
+func check_sheet(view: Control, key: String) -> void:
+	var refs: Dictionary = view.refs
+	var scroll: ScrollContainer = refs.popup_scroll
+	var footer: Control = refs.popup_footer
+	var close: Control = refs.popup_close
+	check(scroll.get_v_scroll_bar().max_value <= scroll.size.y + 1, key + " all effects fit")
+	check(scroll.get_global_rect().end.y <= footer.get_global_rect().position.y, key + " fixed actions")
+	check(footer.get_global_rect().end.y < close.get_global_rect().position.y, key + " separate dismiss")
+	check(view.get_global_rect().encloses(refs.popup_panel.get_global_rect()), key + " safe bounds")
+	var overflow := []
+	var scale_x := float(root.size.x) / root.get_visible_rect().size.x
+	for label: Label in refs.popup_panel.find_children("*", "Label", true, false):
+		var allocated: Vector2 = label.get_meta("allocated")
+		var required := label.get_combined_minimum_size()
+		if label.get_theme_font_size("font_size") * scale_x * label.get_global_transform().get_scale().x < 11.99:
+			overflow.append("small " + label.text)
+		for peer in label.get_parent().get_children():
+			if peer is Label and peer.get_index() < label.get_index() and label.get_rect().intersects(peer.get_rect()):
+				overflow.append(label.text + " / " + peer.text)
+		if required.x > allocated.x + 1 or required.y > allocated.y + 1:
+			overflow.append("%s %s>%s" % [label.text,required,allocated])
+	check(overflow.is_empty(), key + " label overflow " + str(overflow))
+
+func verify_sheets(view: Control) -> void:
+	# No high-rank pieces, box grants or synthetic balances on the real rack.
+	var original = view.rack
+	var file := FileAccess.get_file_as_string(Save.SAVE_PATH)
+	var sample := preload("res://scripts/progression.gd").new()
+	view.rack = sample
+	for id in sample.ITEMS:
+		view._preview(id)
+		await wait_frames(20)
+		check_sheet(view, id)
+		if id == "hive":
+			await wait_frames()
+			capture("armor")
+	var ring := sample._give("burr", sample.STEPS.size()-1)
+	view._owned(ring)
+	await wait_frames()
+	capture("legend")
+	check_sheet(view, "S legend")
+	verify_receipt(view, "전설 +3", "전설 적용됨")
+	await press("반지 II 장착")
+	check_sheet(view, "empty slot")
+	capture("empty")
+	await press("돌아가기")
+	await press("합성")
+	check_sheet(view, "max grade")
+	check(button("합성 완료").disabled, "cannot exceed last recipe")
+	sample.levels.weapon = sample.LIMIT
+	view._owned(sample.worn.weapon)
+	await wait_frames()
+	await press("슬롯 강화")
+	check_sheet(view, "max level")
+	check(button("최고 레벨").disabled, "cannot exceed slot limit")
+	view._close_popup()
+	view.rack = original
+	check(file == FileAccess.get_file_as_string(Save.SAVE_PATH), "inspections do not write")
+
 func verify_pairs(view: Control, ids: Array) -> void:
 	for id in ids:
 		await tap(view.refs.choices[id])
@@ -61,6 +120,7 @@ func _verify() -> void:
 	await tap(scene.ui._lobby().refs.nav_buttons[1])
 	var view = scene.ui._lobby()
 	capture("inventory")
+	await verify_sheets(view)
 	await tap(view.refs.box_buttons[0])
 	capture("choose")
 	await verify_pairs(view,["shears","hall","spool","eye","heron","balsam","silver"])
@@ -68,34 +128,49 @@ func _verify() -> void:
 	capture("hammer")
 	var stale: int = rack.revision
 	await press("상자 1개로 획득")
+	check_sheet(view, "acquired")
 	capture("acquired")
-	verify_receipt(view, "장비 획득", "공격 +8")
+	verify_receipt(view, "장비 획득", "+8")
 	check(rack.boxes[0]==4 and rack.pieces.size()==3,"one choice")
 	check(not profile.change_gear("choose","fault",0,stale),"stale request")
 	await press("무기 교체")
+	check_sheet(view, "compare")
 	capture("compare")
 	await press("장착")
 	check(rack.equipped.weapon=="fault","equip hammer")
 	await tap(view.refs.gear_slots.weapon)
+	check_sheet(view, "worn")
+	capture("worn")
 	await press("슬롯 강화")
+	check_sheet(view, "upgrade")
 	capture("upgrade")
 	var gold: int = profile.gold
-	await tap(view.refs.popup_footer.get_child(1))
+	await press("슬롯 강화")
+	check_sheet(view, "upgraded")
 	capture("upgraded")
-	verify_receipt(view, "슬롯 강화 성공", "공격 +10")
+	verify_receipt(view, "슬롯 강화 성공", "+10")
+	verify_receipt(view, "변경 전  +8", "추천 조합")
 	check(profile.gold==gold-150 and profile.parts==178 and profile.attack==73,"paid slot upgrade")
 	await tap(view.refs.popup_close)
 	await tap(view.refs.inventory_item_buttons[1])
+	check_sheet(view, "bag")
+	capture("bag")
 	await press("합성")
+	check_sheet(view, "forge")
 	capture("forge")
 	await press("장비 합성")
+	check_sheet(view, "forged")
 	capture("forged")
-	verify_receipt(view, "합성 성공", "공격 +10")
+	verify_receipt(view, "합성 성공", "+10")
 	check(rack.pieces.size()==2 and rack.pieces[2].step==1,"fusion")
 	await press("합성 되돌리기")
-	await tap(view.refs.popup_footer.get_child(1))
+	check_sheet(view, "undo")
+	capture("undo")
+	await press("합성 되돌리기")
+	check_sheet(view, "returned")
 	capture("returned")
-	verify_receipt(view, "재료 반환", "공격 +8")
+	verify_receipt(view, "재료 반환", "+8")
+	verify_receipt(view, "변경 전  +10", "에픽")
 	check(rack.pieces.size()==3 and rack.pieces[2].step==0,"split")
 	await press("합성")
 	await press("장비 합성")
@@ -152,6 +227,7 @@ func _verify() -> void:
 	view = scene.ui._lobby()
 	capture("gear")
 	await tap(view.refs.gear_slots.ring_2)
+	check_sheet(view, "ring")
 	capture("ring")
 	check(view._partners("reverb").all(func(p: Array) -> bool: return not p[3]),"sword has no reverb interaction")
 	check(view._partners("shears").back()[3],"equipped partner for dagger")
@@ -162,6 +238,7 @@ func _verify() -> void:
 	await tap(view.refs.popup_close)
 	await tap(view.refs.box_buttons[0])
 	await tap(view.refs.choices.hall)
+	check_sheet(view, "pair_equipped")
 	capture("pair_equipped")
 	await tap(view.refs.popup_close)
 	await tap(view.refs.nav_buttons[2])

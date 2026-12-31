@@ -22,10 +22,8 @@ const PAIRS := {
 	"fault": {"knot":"균열 연장"}
 }
 const FAMILIES := {"dagger":"단검", "bow":"활", "spear":"창", "hammer":"망치"}
-const PAIR_HEIGHT := 132
 
 var inventory_filter := "전체"
-var family := 0
 
 func _populate() -> void:
 	if rack:
@@ -221,8 +219,7 @@ func _item_detail(slot: Dictionary, item: Dictionary) -> void:
 	_close_action()
 
 func _open_box(index: int, focus := "") -> void:
-	family = index
-	var title := "S 선택 상자" if family else "장비 선택 상자"
+	var title := "S 선택 상자" if index else "장비 선택 상자"
 	var body := _dialog(title, 904, _open_box.bind(index, focus))
 	var top := _block(body, 147)
 	_art(top,"halo",0,0,164,147)
@@ -246,7 +243,7 @@ func _open_box(index: int, focus := "") -> void:
 		for i in ids.size():
 			var item: Dictionary = rack.item(ids[i])
 			var x := (i % columns) * step
-			var b := _hit(grid,x,134*(line + floori(float(i)/columns)),step-2,132,_preview.bind(item.id),item.name)
+			var b := _hit(grid,x,134*(line + floori(float(i)/columns)),step-2,132,_preview.bind(item.id, focus),item.name)
 			_tier(b,item,step/2-49,0,96)
 			if item.rare: _text(b,"S",step/2-55,0,32,38,26,GOLD)
 			if rack.equipped.values().has(item.id): _art(b,"tick",step/2+13,54,40,40)
@@ -256,23 +253,7 @@ func _open_box(index: int, focus := "") -> void:
 	var guide := _block(body,55)
 	_text(guide,"장비를 눌러 효과를 확인하고 체험하세요",0,0,608,51,28,MINT)
 	for i in 2:
-		_key(refs.popup_footer,["일반 계열","S 계열"][i],"sun" if i == index else "slate",i*308,4,299,94,_open_box.bind(i))
-
-func _headline(body: Control, item: Dictionary, subtitle: String) -> void:
-	var head := _block(body, 190)
-	_art(head, "halo", 4, 0, 203, 189)
-	_tier(head, item, 25, 12, 164)
-	var color: Color = RANK_COLOR[item.rarity]
-	var grade: String = ("S 계열   " if item.rare else "") + item.get("grade","에픽")
-	_text(head,grade,223,21,380,67,36,color,HORIZONTAL_ALIGNMENT_LEFT)
-	_text(head,subtitle,223,92,380,66,29,MINT,HORIZONTAL_ALIGNMENT_LEFT)
-	_effect(body, item)
-
-func _effect(body: Control, item: Dictionary) -> void:
-	var info := _block(body, 179)
-	_plate(info, "paper", 0, 0, 608, 179)
-	_text(info, "고유 효과", 27, 13, 554, 50, 30, BROWN, HORIZONTAL_ALIGNMENT_LEFT, 0)
-	_text(info, item.effect, 27, 65, 554, 95, 28, INK, HORIZONTAL_ALIGNMENT_LEFT, 0).autowrap_mode = TextServer.AUTOWRAP_WORD
+		_key(refs.popup_footer,["일반 계열","S 계열"][i],"sun" if i == index else "slate",i*308,4,299,94,_open_box.bind(i,focus))
 
 func _partners(id: String) -> Array:
 	var list := []
@@ -295,38 +276,213 @@ func _partners(id: String) -> Array:
 			list.append([partner, FAMILIES.get(family, rack.ITEMS[partner][0]), effects[id], matches])
 	return list
 
-func _pair_row(body: Control, partners: Array) -> void:
-	if partners.is_empty(): return
-	var row := _block(body, PAIR_HEIGHT-12)
-	var step := 608.0 / partners.size()
-	var ready := partners.any(func(p: Array) -> bool: return p[3])
-	_text(row, "추천 조합", 10, 0, 225, 44, 29, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	if ready:
-		_art(row, "tick", 454, 5, 36, 33)
-		_text(row, "장착 중", 490, 0, 107, 44, 26, MINT, HORIZONTAL_ALIGNMENT_RIGHT)
+# Gear has a fixed reading order. Keep the price and actions clear of the
+# scroll surface even if the text becomes longer than the mobile artboard.
+const PAPER_INK := Color("#43271f")
+const AMETHYST := Color("#7931bf")
+const COPPER := Color("#a24712")
+const TINT := Color("#f1d3a6")
+const PALE := Color("#ffdfb2")
+const WEAPON_TYPE := {"sword":"검", "dagger":"단검", "hammer":"망치", "spear":"창", "bow":"활", "staff":"지팡이"}
+
+func _sheet(item: Dictionary, source: Callable, title := "", badge := "", body_height := 674) -> VBoxContainer:
+	if is_instance_valid(_notice):
+		_notice.hide()
+	var shell := _modal_shell(source)
+	var bottom := 322 + body_height
+	var panel := _area(shell, 40, (height - bottom - 104) * 0.5, 640, bottom + 104)
+	refs.popup_panel = panel
+	_plate(panel, "folio", 0, 28, 640, bottom - 26, 83)
+	var legend: bool = item.get("step", 0) >= rack.LEGEND
+	_art(panel, "folio_legend" if legend else "folio_epic", 20, 0, 600, 106)
+	_text(panel, item.name if title.is_empty() else title, 78, 0, 484, 63, 40, WHITE)
+	var grade: String = item.get("grade", rack.STEPS[0]) if badge.is_empty() else badge
+	_text(panel, grade, 244, 64, 152, 43, 27, GOLD if legend else Color("#f4d6ff"), HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var list := _scroller(panel, 22, 110, 596, body_height)
+	refs.popup_scroll = list
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 0)
+	list.add_child(body)
+	refs.popup_body = body
+	refs.popup_footer = _area(panel, 22, 114 + body_height, 596, 166)
+	var close := _hit(panel, 268, bottom, 104, 104, _close_popup, "닫기")
+	refs.popup_close = close
+	refs.popup_close_icon = _art(close, "folio_close", 9, 9, 86, 86)
+	_appear(panel)
+	return body
+
+func _print_on(parent: Control, value: String, x: float, y: float, w: float, h: float, pts := 27, color := PAPER_INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	return _text(parent, value, x, y, w, h, pts, color, align, 0)
+
+func _tint(parent: Control, x: float, y: float, w: float, h: float, color := TINT) -> void:
+	_plate(parent, "folio_row", x, y, w, h, 8).self_modulate = color
+
+func _band(parent: Control, title: String, note: String) -> void:
+	_art(parent, "folio_band", 0, 0, 596, 42)
+	_print_on(parent, title, 16, 0, 224, 42, 28, WHITE)
+	_print_on(parent, note, 244, 0, 336, 42, 27, Color("#ffdfa9"), HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _sheet_button(label: String, index: int, count: int, callback: Callable, primary := false, hint := "") -> void:
+	var step := 600.0 / count
+	var w := minf(222, step - 18)
+	var x := 298 + step * (index - (count - 1) * 0.5) - w * 0.5
+	var key := _hit(refs.popup_footer, x, 72, w, 94, callback, label if hint.is_empty() else hint)
+	var skin := "lime" if primary else "water"
+	_plate(key, "folio_idle" if key.disabled else "folio_" + skin, 0, 0, w, 94, 26)
+	var pts := 33 if label.length() < 5 else 28
+	_text(key, label, 4, 0, w - 8, 83, pts, WHITE if not key.disabled else Color("#e8dfe6"), HORIZONTAL_ALIGNMENT_CENTER, 5)
+
+func _gear_portrait(parent: Control, item: Dictionary, x: float, y: float, side: float) -> Control:
+	var tile := _tier(parent, item, x, y, side)
+	_art(tile, "folio_mark", -2, -2, 38, 38)
+	_art(tile, "folio_" + item.kind, 2, 2, 30, 30)
+	if item.rare:
+		_text(tile, "S", 0, side-50, 34, 50, 34, GOLD)
+	var grade: String = item.get("grade", "")
+	if "+" in grade:
+		_text(tile, "+" + grade.get_slice("+", 1), side-54, side-46, 50, 42, 27)
+	return tile
+
+func _identity(body: Control, item: Dictionary, level: int, receipt: Dictionary) -> void:
+	var box := _block(body, 145)
+	var tile := _gear_portrait(box, item, 0, 2, 132)
+	if not receipt.is_empty():
+		_celebrate(tile)
+		_glint(box, 5, 10, 0.11)
+		_glint(box, 98, 95, 0.43)
+	var worn := item.get("slot") != null
+	var type: String = _slot_name(item.slot) if worn else {"weapon":"무기","armor":"갑옷","ring":"반지","charm":"장신구"}[item.kind]
+	if item.kind == "weapon":
+		type += " · " + WEAPON_TYPE[rack.ITEMS[item.id][1]]
+	var slot_value := "%d / %d" % [level, rack.LIMIT] if worn else "적용 전"
+	_tint(box, 153, 10, 266, 43, Color("#342129"))
+	_icon(box, "weapon_swords", 143, 6, 54, 54)
+	_print_on(box, "내 전투력", 201, 10, 111, 43, 27, PALE)
+	_print_on(box, _short(profile.combat_power()), 315, 8, 94, 46, 28, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	if item.rare:
+		_print_on(box, "S 계열", 430, 8, 93, 44, 27, AMETHYST)
+	for i in 2:
+		var x := 150 + 179 * i
+		_tint(box, x, 61, 169, 75)
+		_print_on(box, ["슬롯 레벨", "종류"][i], x+9, 60, 152, 38, 27, BROWN)
+		_print_on(box, [slot_value, type][i], x+5, 98, 156, 38, 27, BROWN, HORIZONTAL_ALIGNMENT_RIGHT)
+	if item.get("step", 0) > 0:
+		var undo := _hit(box, 501, 41, 104, 100, _forge.bind(item.uid, true), "합성 되돌리기")
+		_art(undo, "folio_undo", 20, 0, 64, 64)
+		_print_on(undo, "되돌리기", 0, 62, 104, 38, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _attributes(body: Control, item: Dictionary, level: int, receipt: Dictionary) -> void:
+	var value: Vector3i = rack.contribution(item.uid, level) if item.has("uid") else rack.BASE[item.kind]
+	var rows := 2 if item.kind in ["ring","charm"] else 1
+	var info := _block(body, 50+44*rows)
+	var status := "장착 중" if item.get("slot") != null else ("미장착" if item.has("uid") else "미리보기")
+	if receipt.has("grade"):
+		status = (receipt.grade + " → " + item.grade) if receipt.action != "upgrade" else ("Lv.%d → Lv.%d" % [receipt.level,level])
+	_band(info, receipt.get("title", "기본 능력치"), status)
+	var previous: Vector3i = receipt.get("stats", Vector3i.ZERO)
+	var y := 42
+	for i in 3:
+		if not value[i]: continue
+		_tint(info, 0, y, 596, 44, PALE if y == 42 else TINT)
+		_print_on(info, ["공격력","방어력","체력"][i], 17, y, 98, 44)
+		var color := Color("#ffac87") if previous[i] > value[i] else Color("#c9fa5d")
+		_text(info, "+%d" % value[i], 120, y, 152, 44, 29, color, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		if previous[i]:
+			_print_on(info, "변경 전  +%d" % previous[i], 288, y, 292, 44, 27, BROWN, HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 44
+
+# Hangul can break on every syllable. Prefer punctuation, then a balanced
+# space when the actual font measurement needs two lines.
+func _effect_lines(value: String, width: int, pts: int) -> String:
+	if face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, pts).x <= width:
+		return value
+	var best := INF
+	var result := value
+	for i in value.length():
+		if value[i] != " ": continue
+		var left := value.left(i)
+		var right := value.substr(i+1)
+		var a := face.get_string_size(left, HORIZONTAL_ALIGNMENT_LEFT, -1, pts).x
+		var b := face.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, pts).x
+		var score := absf(a-b) - (width if left.ends_with(".") else 0)
+		if maxf(a,b) <= width and score < best:
+			best = score
+			result = left + "\n" + right
+	return result
+
+func _ability(body: Control, item: Dictionary) -> void:
+	var info := _block(body, 181)
+	var stacked: bool = item.get("slot") != null and rack.equipped.values().count(item.id) > 1
+	var note := "장착 시 적용" if item.has("uid") else "체험 시 효과만 적용"
+	_band(info, "장비 스킬", "효과 2중첩" if stacked else note)
+	_tint(info, 0, 42, 596, 132, PALE)
+	var color := COPPER if item.get("step", 0) >= rack.LEGEND else AMETHYST
+	var span := ceili(face.get_string_size(item.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x) + 3
+	_print_on(info, item.name, 14, 42, span, 45, 28, color)
+	var x := 32 + span
+	_tint(info, x, 47, 134, 37, Color("#d64445"))
+	_print_on(info, "고유 효과", x, 45, 134, 40, 27, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var line := _print_on(info, _effect_lines(item.effect, 564, 27), 14, 87, 568, 85, 27)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var bonuses := _block(body, 94)
+	var unlocked: bool = item.get("step", 0) >= rack.LEGEND
+	for i in 2:
+		var y := 47*i
+		var stat: Vector3i = rack.BASE[item.kind] if i else rack.STEP[item.kind]
+		var caption := "합성 단계당" if not i else ("전설 적용됨" if unlocked else "전설 해금 시")
+		_tint(bonuses, 0, y, 596, 47, TINT if i else PALE)
+		_art(bonuses, "folio_gem" if not i or unlocked else "folio_lock", 10, y+6, 34, 34)
+		var ink := AMETHYST if not i else (COPPER if unlocked else Color("#785746"))
+		_print_on(bonuses, caption, 54, y+1, 166, 44, 27, ink)
+		_print_on(bonuses, _stats(stat), 227, y+1, 355, 44, 27, ink)
+
+func _links(body: Control, item: Dictionary) -> void:
+	var partners := _partners(item.id)
+	var row := _block(body, 116)
+	if partners.is_empty():
+		_tint(row, 0, 0, 596, 106, PALE)
+		_print_on(row, "슬롯 강화  ·  레벨당  " + _stats(rack.STEP[item.kind]), 15, 3, 567, 47, 27, BROWN)
+		_print_on(row, "장비를 교체해도 슬롯 레벨은 유지됩니다", 15, 51, 567, 44, 27, BROWN)
+		return
+	_print_on(row, "추천 조합", 9, 0, 202, 40, 27, BROWN)
+	if partners.any(func(link: Array) -> bool: return link[3]):
+		_print_on(row, "장착 중", 405, 0, 175, 40, 27, Color("#226035"), HORIZONTAL_ALIGNMENT_RIGHT)
+	var step := 596.0 / partners.size()
 	for i in partners.size():
 		var link: Array = partners[i]
-		var x := step*i + (step-202)*0.5
-		_icon(row, rack.item(link[0]).icon, x, 52, 61, 61)
-		if link[3]: _art(row, "tick", x+32, 85, 34, 31)
-		_text(row, link[1], x+64, 39, 138, 43, 26, MINT if link[3] else WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-		_text(row, link[2], x+64, 79, 138, 41, 25, SOFT, HORIZONTAL_ALIGNMENT_LEFT)
+		var x := i*step
+		var ink := Color("#216042") if link[3] else PAPER_INK
+		_tint(row, x, 40, step-4, 76, Color("#caf2bc") if link[3] else TINT)
+		_icon(row, rack.item(link[0]).icon, x+4, 50, 52, 52)
+		if link[3]: _art(row, "tick", x+23, 80, 35, 32)
+		_print_on(row, link[1], x+59, 40, step-62, 38, 27, ink)
+		_print_on(row, link[2], x+59, 78, step-62, 38, 27, ink)
 
-func _preview(id: String) -> void:
+func _detail(item: Dictionary, source: Callable, receipt := {}) -> void:
+	var level: int = rack.levels.get(item.get("slot"), 0)
+	var body := _sheet(item, source)
+	_identity(body, item, level, receipt)
+	_attributes(body, item, level, receipt)
+	_ability(body, item)
+	_links(body, item)
+	_tint(refs.popup_footer, 0, 0, 596, 58, Color("#ead0b1"))
+
+func _preview(id: String, focus := "") -> void:
 	var item: Dictionary = rack.item(id)
-	var partners := _partners(id)
-	var body := _dialog(item.name, 570 if partners.is_empty() else 570+PAIR_HEIGHT, _preview.bind(id))
-	_headline(body, item, _stats(rack.BASE[item.kind]))
-	_pair_row(body, partners)
-	var note := _block(body,160)
-	var box: String = "S 선택 상자" if item.rare else "장비 선택 상자"
-	var amount: int = rack.boxes[rack.family(id)]
-	_key(note,"목록","slate",0,1,149,90,_open_box.bind(family),27)
-	_text(note,"%s  %d개 보유" % [box,amount],151,13,455,54,29,GOLD)
-	_text(note,"체험은 고유 효과만 바뀌며 보상이 없어요",0,99,608,55,28,SOFT)
-	_key(refs.popup_footer, "체험", "sky", 1,4,211,94,_try.bind(item))
+	_detail(item, _preview.bind(id, focus))
+	var footer: Control = refs.popup_footer
+	var index: int = rack.family(id)
+	var amount: int = rack.boxes[index]
+	_icon(footer, rack.BOXES[index], 8, 3, 56, 52)
+	_print_on(footer, "S 선택 상자" if item.rare else "장비 선택 상자", 70, 4, 173, 49, 27)
+	_text(footer, "%d / 1" % amount, 245, 3, 117, 49, 28, Color("#d1ff72" if amount else "#ff8983"), HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_print_on(footer, "체험은 보상 없음", 371, 4, 210, 49, 27, BROWN, HORIZONTAL_ALIGNMENT_RIGHT)
+	_sheet_button("목록", 0, 3, _open_box.bind(index, focus))
+	_sheet_button("체험", 1, 3, _try.bind(item))
 	var action := _change.bind("choose",id,0,rack.revision) if amount > 0 else Callable()
-	_key(refs.popup_footer,"상자 1개로 획득" if amount else "상자 부족","sun" if amount else "slate",224,4,383,94,action)
+	_sheet_button("1개로 획득" if amount else "상자 부족", 2, 3, action, true, "상자 1개로 획득" if amount else "")
 
 func _try(item: Dictionary) -> void:
 	var gear: Dictionary = rack.equipped.duplicate()
@@ -345,152 +501,136 @@ func _stats(value: Vector3i) -> String:
 func _slot_name(slot: String) -> String:
 	return SLOT_DATA[rack.SLOTS.find(slot)].name
 
-func _prize(body: Control, entry: Dictionary, level: int, receipt: Dictionary) -> void:
-	var head := _block(body, 274)
-	_art(head, "prism", 0, 0, 608, 274)
-	_celebrate(_tier(head, entry, 42, 39, 184))
-	_glint(head, 51, 35, 0.11)
-	_glint(head, 189, 181, 0.43)
-	_text(head, entry.name, 236, 14, 334, 70, 39, GOLD)
-	var grade: String = ("S 계열   " if entry.rare else "") + entry.grade
-	if receipt.action == "upgrade":
-		grade = "슬롯  Lv.%d  →  Lv.%d" % [receipt.level, level]
-	elif receipt.has("grade"):
-		grade = receipt.grade + "  →  " + entry.grade
-	_text(head, grade, 236, 81, 334, 53, 29, RANK_COLOR[entry.rarity])
-	var stats := _stats(rack.contribution(entry.uid, level))
-	if receipt.has("stats"):
-		_text(head, receipt.stats, 230, 145, 354, 48, 27, SOFT)
-		var after := Color("#ffb59e") if receipt.action == "split" else MINT
-		_text(head, stats, 230, 192, 354, 59, 32, after)
-	else:
-		_text(head, stats, 230, 160, 354, 72, 34, MINT)
-	_effect(body, entry)
-
 func _owned(uid: int, receipt := {}) -> void:
 	var entry: Dictionary = rack.describe(uid)
-	var worn := entry.slot != null
-	var title: String = receipt.get("title", entry.name)
-	var partners := _partners(entry.id)
-	var size_y := 690 if receipt.is_empty() else 756
-	if not partners.is_empty(): size_y += PAIR_HEIGHT
-	var body := _dialog(title, size_y, _owned.bind(uid, receipt))
-	var level: int = rack.levels[entry.slot] if worn else 0
-	if receipt.is_empty():
-		_headline(body, entry, _stats(rack.contribution(uid, level)))
-	else:
-		_prize(body, entry, level, receipt)
-	_pair_row(body, partners)
-	var sub := _block(body, 139)
-	var label := _slot_name(entry.slot) + "   Lv.%d" % level if worn else "미장착  ·  슬롯 레벨 적용 전"
-	if worn and entry.kind in ["ring","charm"] and rack.equipped.values().count(entry.id)>1:
-		label += "   ·   효과 2중첩"
-	_text(sub,label,0,4,608,54,31,GOLD)
-	var legend_bonus := "전설 해금" if entry.step >= rack.LEGEND else "전설 도달 시"
-	_text(sub,legend_bonus + "    " + _stats(rack.BASE[entry.kind]),0,67,608,51,28,MINT if entry.step >= rack.LEGEND else SOFT)
-	var actions := _block(body, 109)
-	var can_split: bool = entry.step > 0
-	_key(actions,"합성","sky",0,6,295,94,_forge.bind(uid,false))
-	_key(actions,"합성 되돌리기","sky" if can_split else "slate",306,6,302,94,_forge.bind(uid,true) if can_split else Callable(),28)
-	if worn:
-		var removable: bool = entry.slot != "weapon"
-		_key(refs.popup_footer,"해제" if removable else "장착 중","slate",0,4,216,94,_change.bind("remove",entry.slot,uid,rack.revision) if removable else Callable())
-		_key(refs.popup_footer,"슬롯 강화","sun",226,4,382,94,_upgrade.bind(uid))
-	else:
-		var slots := [entry.kind]
-		if entry.kind in ["ring","charm"]: slots = [entry.kind+"_1",entry.kind+"_2"]
-		var w := 608.0/slots.size()
-		for i in slots.size():
-			var slot: String = slots[i]
-			var verb := "교체" if rack.worn.has(slot) else "장착"
-			_key(refs.popup_footer,_slot_name(slot)+" "+verb,"sun",w*i,4,w-5,94,_compare.bind(slot,uid))
+	_detail(entry, _owned.bind(uid, receipt), receipt)
+	var footer: Control = refs.popup_footer
+	if entry.slot != null:
+		var slot: String = entry.slot
+		if rack.levels[slot] < rack.LIMIT:
+			_price_strip(slot)
+		else:
+			_print_on(footer, "슬롯 최고 레벨", 0, 3, 596, 51, 28, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+		var removable := slot != "weapon"
+		_sheet_button("해제" if removable else "장착 중", 0, 3, _change.bind("remove",slot,uid,rack.revision) if removable else Callable())
+		_sheet_button("합성", 1, 3, _forge.bind(uid, false), true)
+		_sheet_button("슬롯 강화", 2, 3, _upgrade.bind(uid), true)
+		return
+	var slots := [entry.kind]
+	if entry.kind in ["ring","charm"]: slots = [entry.kind+"_1",entry.kind+"_2"]
+	var hint := "장착할 슬롯을 선택하세요" if slots.size() == 2 else "장착 전에 능력치를 비교할 수 있어요"
+	_print_on(footer, hint, 0, 4, 596, 50, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in slots.size():
+		var slot: String = slots[i]
+		var verb := "교체" if rack.worn.has(slot) else "장착"
+		_sheet_button(_slot_name(slot)+" "+verb, i, slots.size()+1, _compare.bind(slot,uid))
+	_sheet_button("합성", slots.size(), slots.size()+1, _forge.bind(uid, false), true)
+
+func _price_strip(slot: String) -> void:
+	var footer: Control = refs.popup_footer
+	var cost: Vector2i = rack.price(slot)
+	_print_on(footer, "강화", 15, 4, 74, 50)
+	for i in 2:
+		var x := 93 + 265*i
+		var have: int = [profile.gold, profile.parts][i]
+		_icon(footer, ["currency_coin","currency_parts"][i], x, 5, 47, 47)
+		var ink := Color("#28561c" if have >= cost[i] else "#b12225")
+		_print_on(footer, "%s / %s" % [_short(have),_num(cost[i])], x+53, 5, 205 if not i else 178, 48, 27, ink)
 
 func _compare(slot: String, uid: int) -> void:
-	var before: int = rack.worn.get(slot,0)
+	var before: int = rack.worn.get(slot, 0)
 	var level: int = rack.levels[slot]
-	var body := _dialog(_slot_name(slot) + "   Lv.%d" % level, 529, _compare.bind(slot,uid))
-	for current in [before,uid]:
-		var row := _block(body,203)
-		_plate(row,"paper",0,0,608,203)
+	var entry: Dictionary = rack.describe(uid)
+	var body := _sheet(entry, _compare.bind(slot, uid), _slot_name(slot) + " 교체" if before else _slot_name(slot) + " 장착", "Lv.%d" % level, 522)
+	for current in [before, uid]:
+		var row := _block(body, 261)
+		var piece: Dictionary = rack.describe(current) if current else {}
+		var caption := ""
+		if current:
+			caption = ("S 계열   " if piece.rare else "") + piece.grade
+		_band(row, "장착 후" if current == uid else "현재", caption)
+		_tint(row, 0, 42, 596, 209, PALE if current == uid else TINT)
 		if not current:
-			_text(row,"빈 슬롯",0,66,608,72,34,BROWN,HORIZONTAL_ALIGNMENT_CENTER,0)
+			_print_on(row, "빈 슬롯", 0, 104, 596, 66, 34, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
 			continue
-		var piece: Dictionary = rack.describe(current)
-		_tier(row,piece,23,22,159)
-		_text(row, "장착 후" if current == uid else "현재",202,11,360,48,27,BROWN,HORIZONTAL_ALIGNMENT_LEFT,0)
-		_text(row,piece.name + "  ·  " + piece.grade,202,62,397,61,29,INK,HORIZONTAL_ALIGNMENT_LEFT,0)
-		_text(row,_stats(rack.contribution(current,level)),202,125,387,54,28,INK,HORIZONTAL_ALIGNMENT_LEFT,0)
-	var row := _block(body,79)
-	var id: String = rack.pieces[uid].id
-	var duplicate: bool = id in rack.equipped.values() and rack.equipped.get(slot) != id
-	var tip := "같은 장비의 능력치와 효과가 중첩됩니다" if duplicate else "교체해도 슬롯 강화는 유지됩니다"
-	_text(row,tip,0,5,608,65,29,GOLD if duplicate else MINT)
-	_confirm(uid,"장착",_change.bind("equip",slot,uid,rack.revision))
+		_gear_portrait(row, piece, 12, 53, 113)
+		_print_on(row, piece.name, 141, 49, 439, 53, 33)
+		_print_on(row, _stats(rack.contribution(current, level)), 141, 103, 439, 51, 29, Color("#23633a"))
+		_print_on(row, _effect_lines(piece.effect, 562, 27), 16, 164, 564, 84, 27)
+	var duplicate: bool = entry.id in rack.equipped.values() and rack.equipped.get(slot) != entry.id
+	var tip := "같은 장비의 능력치와 효과가 중첩됩니다" if duplicate else "교체해도 슬롯 레벨은 유지됩니다"
+	_confirm(uid, "장착", _change.bind("equip", slot, uid, rack.revision), tip)
 
-func _confirm(uid: int, label: String, callback: Callable) -> void:
-	_key(refs.popup_footer,"돌아가기","sky",0,4,238,94,_owned.bind(uid))
-	_key(refs.popup_footer,label,"sun" if callback.is_valid() else "slate",250,4,358,94,callback)
+func _confirm(uid: int, label: String, callback: Callable, tip: String, price_slot := "") -> void:
+	var footer: Control = refs.popup_footer
+	_tint(footer, 0, 0, 596, 58, TINT)
+	if not price_slot.is_empty():
+		_price_strip(price_slot)
+	else:
+		_print_on(footer, tip, 4, 3, 588, 52, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+	_sheet_button("돌아가기", 0, 2, _owned.bind(uid))
+	_sheet_button(label, 1, 2, callback, true)
+
+func _step_preview(body: Control, entry: Dictionary, level: int, step: int, next_level: int) -> void:
+	var top := _block(body, 238)
+	var fusion: bool = step != entry.step
+	for i in 2:
+		var x := i * 302
+		var rank: int = entry.step if not i else step
+		var piece := entry.duplicate()
+		piece.rarity = "전설" if rank >= rack.LEGEND else "영웅"
+		piece.grade = rack.STEPS[rank]
+		_tint(top, x, 0, 294, 230, TINT if not i else PALE)
+		_gear_portrait(top, piece, x+70, 12, 154)
+		var caption: String = piece.grade if fusion else "Lv.%d" % (next_level if i else level)
+		_print_on(top, caption, x, 172, 294, 50, 31, BROWN if not i else Color("#206b36"), HORIZONTAL_ALIGNMENT_CENTER)
+	_art(top, "arrow", 270, 74, 56, 72).flip_h = true
+	var info := _block(body, 166)
+	_band(info, "능력치 변화", entry.name)
+	for i in 2:
+		var y := 42 + 57*i
+		var rank: int = step if i else entry.step
+		var value: Vector3i = rack.contribution(entry.uid, next_level if i else level, rank)
+		_tint(info, 0, y, 596, 57, PALE if i else TINT)
+		_print_on(info, "변경 후" if i else "현재", 16, y, 154, 56, 28)
+		var ink := PAPER_INK if not i else (COPPER if step < entry.step else Color("#226c32"))
+		_print_on(info, _stats(value), 175, y, 403, 56, 30, ink, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _upgrade(uid: int) -> void:
 	var entry: Dictionary = rack.describe(uid)
 	var slot: String = entry.slot
 	var level: int = rack.levels[slot]
-	var body := _dialog(_slot_name(slot) + " 슬롯 강화",584,_upgrade.bind(uid))
-	var top := _block(body,196)
-	_tier(top,entry,34,12,169)
+	var body := _sheet(entry, _upgrade.bind(uid), _slot_name(slot) + " 슬롯 강화", "", 404)
 	var at_max: bool = level >= rack.LIMIT
-	_text(top,entry.name,211,22,380,63,37,GOLD)
-	_text(top,"Lv.%d   >   Lv.%d" % [level,level+1] if not at_max else "최고 레벨",211,99,380,52,31,MINT)
-	var row := _block(body,249)
-	_plate(row,"paper",0,0,608,249)
-	_paper_line(row,"현재",_stats(rack.contribution(uid,level)),24)
-	if not at_max: _paper_line(row,"강화 후",_stats(rack.contribution(uid,level+1)),96)
-	_paper_line(row,"보유 재료",_num(profile.parts),166)
+	_step_preview(body, entry, level, entry.step, mini(level+1, rack.LIMIT))
 	var cost: Vector2i = rack.price(slot)
-	var pay := _block(body,86)
-	if not at_max: _cost_row(pay,cost)
 	var can: bool = not at_max and profile.gold >= cost.x and profile.parts >= cost.y
 	var label := "최고 레벨" if at_max else ("슬롯 강화" if can else "재화 부족")
-	_confirm(uid,label,_change.bind("upgrade",slot,uid,rack.revision) if can else Callable())
-
-func _cost_row(pay: Control, cost: Vector2i) -> void:
-	_text(pay,"필요",14,13,113,58,30,SOFT)
-	for i in 2:
-		var x := 138 + i*240
-		_icon(pay,["currency_coin","currency_parts"][i],x,9,62,61)
-		var enough: bool = [profile.gold,profile.parts][i] >= cost[i]
-		_text(pay,_num(cost[i]),x+69,8,142,65,32,GOLD if enough else Color("#ff868c"),HORIZONTAL_ALIGNMENT_LEFT)
+	_confirm(uid, label, _change.bind("upgrade", slot, uid, rack.revision) if can else Callable(), "슬롯 최고 레벨입니다", "" if at_max else slot)
 
 func _forge(uid: int, undo: bool) -> void:
 	var entry: Dictionary = rack.describe(uid)
 	var step: int = entry.step
-	var next: int = step + (-1 if undo else 1)
+	var next := step + (-1 if undo else 1)
 	var label := "합성 되돌리기" if undo else "장비 합성"
-	var body := _dialog(label,566,_forge.bind(uid,undo))
-	if next >= rack.STEPS.size():
-		_headline(body,entry,"최고 합성 단계")
-		_close_action()
+	var body := _sheet(entry, _forge.bind(uid, undo), label, "", 492)
+	var level: int = rack.levels.get(entry.slot, 0)
+	var at_max: bool = next >= rack.STEPS.size()
+	_step_preview(body, entry, level, step if at_max else next, level)
+	var info := _block(body, 88)
+	if at_max:
+		_print_on(info, "최고 합성 단계", 0, 8, 596, 69, 30, COPPER, HORIZONTAL_ALIGNMENT_CENTER)
+		_confirm(uid, "합성 완료", Callable(), "더 이상 합성할 수 없습니다")
 		return
-	var top := _block(body, 273)
-	var level: int = rack.levels[entry.slot] if entry.slot != null else 0
-	for i in 2:
-		var x := i * 315
-		var grade: int = [step,next][i]
-		var item := entry.duplicate()
-		item.rarity = "전설" if grade >= rack.LEGEND else "영웅"
-		_art(top,"halo",x+12,4,268,207)
-		_tier(top,item,x+61,18,171)
-		_text(top,rack.STEPS[grade],x,196,293,62,33,MINT if i else WHITE)
-	var info := _block(body, 180)
-	_plate(info,"paper",0,0,608,180)
-	var required: int = rack.ingredient(mini(step,next))
-	_paper_line(info,"반환" if undo else "소모",entry.name + "  " + rack.STEPS[required] + "  1개",21)
-	_paper_line(info,"변경 후",_stats(rack.contribution(uid,level,next)),99)
+	var required: int = rack.ingredient(mini(step, next))
+	var part := entry.duplicate()
+	part.rarity = "전설" if required >= rack.LEGEND else "영웅"
+	_tier(info, part, 8, 0, 76)
+	_print_on(info, "반환" if undo else "소모", 98, 10, 84, 55, 28, BROWN)
+	_print_on(info, entry.name + "  " + rack.STEPS[required] + "  1개", 185, 10, 398, 55, 27, PAPER_INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	var ready: bool = undo or rack.material(uid) != 0
-	var note := _block(body,75)
 	var hint := "장착하지 않은 동일 장비가 필요합니다" if not ready else ("재료를 돌려받습니다" if undo else "장착 중인 장비는 재료로 쓰지 않아요")
-	_text(note,hint,0,6,608,57,28,MINT if ready else GOLD)
-	_confirm(uid,label if ready else "재료 부족",_change.bind("split" if undo else "fuse","",uid,rack.revision) if ready else Callable())
+	_confirm(uid, label if ready else "재료 부족", _change.bind("split" if undo else "fuse", "", uid, rack.revision) if ready else Callable(), hint)
 
 func _change(action: String, key: String, uid: int, expected: int) -> void:
 	var receipt := {}
@@ -501,7 +641,7 @@ func _change(action: String, key: String, uid: int, expected: int) -> void:
 		var level: int = rack.levels.get(previous.slot, 0)
 		var title: String = {"fuse":"합성 성공","split":"재료 반환","upgrade":"슬롯 강화 성공"}[action]
 		receipt = {"action":action, "title":title, "level":level, "grade":previous.grade,
-			"stats":_stats(rack.contribution(uid, level))}
+			"stats":rack.contribution(uid, level)}
 	if not profile.change_gear(action,key,uid,expected):
 		show_notice("저장 상태를 확인해 주세요")
 		return

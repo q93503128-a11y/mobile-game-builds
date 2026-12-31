@@ -443,7 +443,7 @@ func _tier(parent: Node, item: Dictionary, x: float, y: float, side: float) -> C
 	frame.set_meta("rank_icon", icon)
 	return frame
 
-func _dialog(title: String, body_height: float, source: Callable, switching := false) -> VBoxContainer:
+func _modal_shell(source: Callable, switching := false) -> Control:
 	_close_popup()
 	refs.dialog_source = source
 	popup = Control.new()
@@ -455,9 +455,13 @@ func _dialog(title: String, body_height: float, source: Callable, switching := f
 	_place(popup, dim, 0, 0, size.x, size.y)
 	if not _relayout and not switching:
 		dim.create_tween().tween_property(dim, "modulate:a", 1.0, 0.10).from(0.45)
-	var sheet_height := minf(height - 116, body_height + 240)
 	var shell := _area(popup, page.position.x, page.position.y, 720, height)
 	shell.scale = page.scale
+	return shell
+
+func _dialog(title: String, body_height: float, source: Callable, switching := false) -> VBoxContainer:
+	var shell := _modal_shell(source, switching)
+	var sheet_height := minf(height - 116, body_height + 240)
 	var panel := _area(shell, 32, (height - sheet_height) * 0.5, 656, sheet_height)
 	refs.popup_panel = panel
 	_plate(panel, "panel", 0, 24, 656, sheet_height - 24)
