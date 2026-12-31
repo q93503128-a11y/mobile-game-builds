@@ -1,5 +1,16 @@
 # ORBRAWL Godot 메뉴 UI 에셋 출처
 
+## 2026-12-31 장비 메인·성장·공용 탭
+
+`atlas_rpg/`의 ORBRAWL 자체 벡터 원화로, 외부 게임 픽셀이나 추가 라이선스 파일은 포함하지 않는다.
+
+|종류|파일과 용도|
+|---|---|
+|신규 6개|장비 배경 `gear_paper.svg`, 빈 슬롯 `pocket.svg`, 부위 표시 `stamp_weapon.svg`·`stamp_armor.svg`·`stamp_ring.svg`·`stamp_charm.svg`|
+|신규 6개|전투력 `crest.svg`, 능력치 바탕 `statbed.svg`, 바로가기 띠 `belt.svg`, 슬롯 강화 `upgrade.svg`, 가방 제목 `stash.svg`, 정렬·합성 버튼 `aqua.svg`|
+|신규 1개|성장 배경의 빛과 별 `growth_sky.svg`|
+|수정 5개|능력치 카드 `stat_max_hp.svg`·`stat_attack.svg`·`stat_defense.svg`, 선택·비선택 탭 `tab_lit.svg`·`tab_rest.svg`|
+
 ## 2026-12-31 장비 상세창
 
 `atlas_rpg/` 아래 독립 SVG 17개를 ORBRAWL용으로 직접 작성했다. 외부 이미지나 아이콘을 추출하지 않았고 추가 제3자 라이선스 의존성은 없다.

@@ -23,174 +23,263 @@ const PAIRS := {
 }
 const FAMILIES := {"dagger":"단검", "bow":"활", "spear":"창", "hammer":"망치"}
 
+const CATEGORY := {"weapon":"무기", "armor":"방어구", "ring":"장신구", "charm":"장신구"}
+const COLS := 5
+const CELL := 130
+const GAP := 10
+const RAIL := 92
+
 var inventory_filter := "전체"
+var sort_by_grade := true
 
 func _populate() -> void:
-	if rack:
-		catalog = rack.catalog()
-	# Reserve space for the filter and the first two inventory rows.
-	var block_h := minf(clampf(scroll.size.y * 0.57, 602, 757), scroll.size.y - 385)
-	if rack and scroll.size.y < 1120:
-		block_h = minf(block_h, maxf(518,scroll.size.y - 438))
-	var stage := _area(canvas, 0, 0, 720, block_h)
+	if rack: catalog = rack.catalog()
+	# The loadout and command bar stay put. Only the bag moves.
+	var stage_h := clampf(roundf(content.size.y * 0.488),508,670)
+	var stage := _area(content,0,0,720,stage_h)
 	refs.gear_slots_panel = stage
-	_art(stage, UI + "backgrounds/armory.png", 0, 0, 720, block_h).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_art(stage,UI+"backgrounds/armory.png",0,0,720,stage_h).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_art(stage,"gear_paper",0,0,720,stage_h)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
-	_place(stage, row, 31, 10, 658, block_h - 128)
+	row.add_theme_constant_override("separation",0)
+	_place(stage,row,24,12,672,stage_h-184)
 	refs.gear_slot_row = row
 	refs.gear_slots = {}
-	refs.gear_left_slots = _column(row, [0, 2, 4])
-	var center := _area(row, 0, 0, 358, row.size.y)
+	refs.gear_left_slots = _column(row,[0,2,4])
+	var center := _area(row,0,0,396,row.size.y)
 	center.size_flags_horizontal = SIZE_EXPAND_FILL
-	refs.gear_right_slots = _column(row, [1, 3, 5])
-	var cy := row.size.y * 0.435 - maxf(0, 474 - row.size.y) * 0.21
-	_art(center, "halo", 0, cy - 159, 358, 340)
-	if rack:
-		_show_loadout(center,cy + 88,minf(205.0,row.size.y * 0.48))
-	else:
-		refs.gear_hero = _float_orb(center, 179, cy + 88, minf(332, row.size.y * 0.75))
-	_power(center, -3, row.size.y - 105)
-	var base := block_h - 115
-	_plate(stage, "panel", 15, base, 690, 109)
-	for i in 3:
-		var def: Array = STATS[i]
-		var x := 26 + 225 * i
-		_icon(stage, def[2], x + 8, base + 17, 74, 74)
-		_text(stage, def[1], x + 84, base + 5, 124, 39, 27, SOFT)
-		_text(stage, _short(roundi(profile.get(def[0]))), x + 84, base + 45, 124, 55, 36)
-	_inventory(block_h)
+	refs.gear_right_slots = _column(row,[1,3,5])
+	_loadout(center)
+	_vitals(stage,stage_h-168)
+	_shortcuts(stage,stage_h-109)
+	var rail := _area(content,0,stage_h,720,RAIL)
+	_art(rail,"stash",0,0,720,RAIL)
+	refs.gear_order = _command(rail,12,"장비 정렬과 분류",_order_dialog)
+	refs.order_label = _text(refs.gear_order,"",1,19,174,48,29)
+	refs.inventory_title = _text(rail,"",191,12,338,65,35)
+	refs.merge = _command(rail,532,"합성할 장비 선택",_picker.bind(false) if rack else Callable())
+	_text(refs.merge,"합성",0,17,176,50,31)
+	scroll.position.y = stage_h + RAIL
+	scroll.size.y = content.size.y - scroll.position.y
+	_inventory()
 
-func _show_loadout(center: Control, ground: float, span: float) -> void:
-	span = minf(span,ground-100)
-	_art(center,"orbit",0,ground-54,358,106)
-	var shadow := _art(center,"ground",48,ground-32,249,63)
-	refs.character_shadow = shadow
-	var unit := _model(center,0,ground-span,358,span,true)
-	refs.gear_hero = unit
-	refs.cast_button = _hit(center,38,ground-span,282,span,_open_cast,"캐릭터 선택")
-	var top := maxf(0,ground-span-102)
-	_key(center,"캐릭터","sky",78,top,202,90,_open_cast,28)
-	var idle := unit.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for delta in [-10,0]:
-		idle.tween_property(unit,"position:y",ground-span+delta,1.08)
-		idle.parallel().tween_property(shadow,"modulate:a",0.64 if delta else 1,1.08)
+func _loadout(center: Control) -> void:
+	var ground := center.size.y * 0.74
+	var width := minf(382, ground * 1.42)
+	refs.gear_hero = _float_orb(center, 198, ground, width, false)
+	refs.cast_button = _hit(center,10, 0, 376, center.size.y - 70,_open_cast,"캐릭터 선택")
+	_art(center,"crest",99, center.size.y-68, 198, 64)
+	_text(center,_short(profile.combat_power()),158, center.size.y-64, 119, 49,31,GOLD)
+
+func _vitals(stage: Control, top: float) -> void:
+	for i in STATS.size():
+		var def: Array = STATS[i]
+		var x := 52 + 212*i
+		_art(stage,"statbed",x+13,top+8,179,42)
+		_icon(stage,def[2],x,top,56,56)
+		var stat := _text(stage,_short(roundi(profile.get(def[0]))),x+57,top+4,126,47,29)
+		stat.accessibility_name = def[1] + " " + _num(roundi(profile.get(def[0])))
+
+func _shortcuts(stage: Control, top: float) -> void:
+	_art(stage,"belt",28,top+13,664,67)
+	refs.box_buttons = []
+	var labels := ["캐릭터","선택 상자","S 상자","강화","성장"]
+	var icons := [CAST_ROOT+_chosen()+".png","reward_chest_purple","reward_chest_gold",KIT+"upgrade.svg","shortcut_growth"]
+	var actions := [_open_cast,_open_box.bind(0),_open_box.bind(1),_picker.bind(true),_route("growth")]
+	for i in labels.size():
+		var b := _hit(stage,60+120*i,top,120,106,actions[i] if rack else Callable(),labels[i])
+		_icon(b, icons[i], 27, 0, 66, 64)
+		_text(b, labels[i], 0, 65, 120, 41, 27)
+		if i in [1,2]:
+			refs.box_buttons.append(b)
+			if rack and rack.boxes[i-1] > 0:
+				var count: int = rack.boxes[i-1]
+				var badge_w := 43 if count < 10 else 64
+				var badge := _area(b, 124-badge_w, -5, badge_w, 38)
+				_art(badge, "pill", 0, 0, badge_w, 38)
+				_text(badge, str(count) if count < 100 else "99+", 0, 0, badge_w, 38, 27, GOLD)
+				b.accessibility_description = "%d개 보유" % rack.boxes[i-1]
+		elif i == 3: refs.upgrade_picker = b
+
+func _command(rail: Control, x: int, title: String, action: Callable) -> Button:
+	var button := _hit(rail,x,0,176,RAIL,action,title)
+	_art(button,"aqua",0,10,176,72)
+	return button
 
 func _column(row: HBoxContainer, indices: Array) -> VBoxContainer:
 	var column := VBoxContainer.new()
-	var step := minf(154, floorf((row.size.y - 6) / 3))
-	var frame := step - 14
-	var name_y := step - 48
-	column.add_theme_constant_override("separation", floori((row.size.y - step * 3) * 0.32))
-	column.custom_minimum_size.x = 150
+	var side := minf(132,floorf((row.size.y-18)/3))
+	column.add_theme_constant_override("separation",floori((row.size.y-side*3)*0.5))
+	column.custom_minimum_size.x = 138
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(column)
 	for index in indices:
 		var slot: Dictionary = SLOT_DATA[index]
-		var item: Dictionary = catalog.get("slots", {}).get(slot.id, {})
-		var b := _hit(column, 0, 0, 150, step, _item_detail.bind(slot, item), slot.name)
-		b.custom_minimum_size = Vector2(150, step)
+		var item: Dictionary = catalog.get("slots",{}).get(slot.id,{})
+		var b := _hit(column,0,0,138,side,_item_detail.bind(slot,item),slot.name)
+		b.custom_minimum_size = Vector2(138,side)
 		refs.gear_slots[slot.id] = b
+		var x := (138-side)/2
 		if item.is_empty():
-			_art(b, "slot_basic", 75 - frame * 0.5, 0, frame, frame)
-			var side := name_y - 14
-			_icon(b, slot.icon, 75 - side * 0.5, 9, side, side).modulate = Color(0.63, 0.70, 0.87, 0.64)
+			_art(b, "pocket", x, 0, side, side)
+			_art(b, "folio_" + slot.kind, x + side*0.20, side*0.20, side*0.60, side*0.60).self_modulate = Color("#bb8e5766")
+			b.accessibility_description = "빈 슬롯"
 		else:
-			_tier(b, item, 78 - frame * 0.5, 0, frame - 6)
-			if rack:
-				if item.rare: _text(b, "S", 2, 0, 40, 42, 31, GOLD)
-				if rack.levels[slot.id]:
-					_text(b, "Lv.%d" % rack.levels[slot.id], 64, 0, 86, 40, 26, MINT)
-		_plate(b, "pill", 8, name_y, 134, 47, 22)
-		var title: String = item.name if rack and item else slot.name
-		if title.length()>5: title = title.replace(" ","")
-		_text(b, title, 3, name_y, 144, 45, 27, WHITE)
+			_piece(b,item,x,0,side,true)
+			b.accessibility_description = item.name
 	return column
 
-func _inventory(top: float) -> void:
-	var panel := _area(canvas, 0, top, 720, scroll.size.y - top)
+func _piece(parent: Control, item: Dictionary, x: float, y: float, side: float, mounted := false) -> void:
+	var tile := _tier(parent,item,x,y,side)
+	var mark := floorf(side*0.29)
+	_art(tile,"stamp_"+item.kind,0,0,mark,mark)
+	if not rack: return
+	if mounted:
+		var tag := _area(tile, mark, 0, side-mark, 39)
+		_text(tag, "Lv.%d" % rack.levels[item.slot], 0, 0, tag.size.x-2, 39, 27, WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 5)
+	elif item.slot != null:
+		_art(tile,"tick",side-43,2,42,40)
+	var edge := _area(tile, 0, side-43, side, 43)
+	if item.rare:
+		_text(edge, "S", 0, 0, 37, 43, 33, GOLD)
+	var plus: int = item.step - rack.LEGEND if item.step >= rack.LEGEND else item.step
+	if plus:
+		_text(edge, "+%d" % plus, side-57, 1, 52, 41, 28, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _inventory() -> void:
+	_clear_children(canvas)
+	var panel := _area(canvas,0,0,720,scroll.size.y)
 	refs.gear_inventory_panel = panel
-	refs.filters = {}
-	var compact := scroll.size.y < 1120
-	var items: Array = catalog.get("inventory", [])
-	if rack:
-		compact = false
-		_text(panel, "보유 장비  %d" % items.size(), 24, 10, 242, 70, 33, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-		refs.box_buttons = []
-		for i in 2:
-			var b := _hit(panel, 268 + 219*i, 0, 216, 90, _open_box.bind(i), "S 선택 상자" if i else "선택 상자")
-			_plate(b, "key_sky" if i else "key_sun", 0, 2, 214, 84, 26)
-			_icon(b, rack.BOXES[i], 9, 6, 76, 69)
-			_text(b, ("S " if i else "") + "상자 %d" % rack.boxes[i], 79, 6, 126, 64, 27, WHITE if i else INK, HORIZONTAL_ALIGNMENT_CENTER, 5 if i else 0)
-			refs.box_buttons.append(b)
-	elif compact:
-		_text(panel, "보유 장비", 12, 12, 143, 45, 28, GOLD)
-		_text(panel, "%d개" % items.size(), 12, 57, 143, 42, 27)
-	else:
-		_text(panel, "보유 장비", 24, 4, 240, 66, 38, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-		_text(panel, "%d개" % items.size(), 461, 12, 228, 51, 30, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	var tab_width := 137 if compact else 172
-	var start := 156 if compact else 18
-	var grid_top := 192 if rack else (103 if compact else 179)
-	for i in 4:
-		var label: String = FILTERS[i]
-		var button := _key(panel, label, "sun" if inventory_filter == label else "slate", start + i * tab_width, 93 if rack else (8 if compact else 77), tab_width - 4, 92, _filter.bind(label), 28)
-		refs.filters[label] = button
+	var items: Array = catalog.get("inventory",[]).filter(func(item: Dictionary) -> bool:
+		return inventory_filter=="전체" or CATEGORY[item.kind]==inventory_filter)
+	if rack: items.sort_custom(_comes_first)
+	refs.order_label.text = inventory_filter if inventory_filter!="전체" else ("등급순" if sort_by_grade else "최신순")
+	refs.inventory_title.text = "보유 장비  %d" % items.size()
+	# Fit whole rows on the common phone ratios without stretching the art.
+	var lines := maxi(2, roundi((scroll.size.y-8) / (CELL+GAP)))
+	var pitch := clampi(floori((scroll.size.y-8) / lines), 126, 148)
+	var side := mini(CELL, pitch-GAP)
+	var inset := (720 - COLS*(CELL+GAP)+GAP)/2.0
 	var grid := GridContainer.new()
-	grid.columns = 6 if rack and scroll.size.y < 1120 else 5
-	var side := floori(690.0 / grid.columns) - 10
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 13)
-	_place(panel, grid, 20, grid_top, 680, 0)
+	grid.columns = COLS
+	grid.add_theme_constant_override("h_separation",GAP)
+	grid.add_theme_constant_override("v_separation", pitch-side)
+	_place(panel,grid,inset,8,720-inset*2,0)
 	refs.inventory_grid = grid
 	refs.inventory_item_buttons = []
-	for item in items:
-		var category: String = {"weapon": "무기", "armor": "방어구"}.get(item.kind, "장신구")
-		if inventory_filter != "전체" and inventory_filter != category:
-			continue
-		var b := _hit(grid, 0, 0, side, side, _item_detail.bind({}, item), item.name)
-		b.custom_minimum_size = Vector2(side, side)
-		_tier(b, item, 0, 0, side)
+	for item: Dictionary in items:
+		var b := _hit(grid,0,0,CELL,side,_item_detail.bind({},item),item.name)
+		b.custom_minimum_size = Vector2(CELL,side)
 		if rack:
-			if item.rare:
-				_text(b, "S", 1, 0, 41, 39, 29, GOLD)
-			if item.step != 0 and item.step != 3:
-				var plus: int = item.step - 3 if item.step >= 3 else item.step
-				_text(b, "+%d" % plus, side - 61, 0, 60, 40, 28, GOLD)
-			if item.slot:
-				_art(b, "tick", side - 48, side - 48, 46, 46)
+			b.set_meta("piece", item.uid)
+			b.accessibility_description = item.grade + (" · 장착 중" if item.slot != null else "")
+		_piece(b,item,(CELL-side)*0.5,0,side)
+		if rack and item.slot == null: b.set_meta("available",item.kind)
 		refs.inventory_item_buttons.append(b)
-	var rows := ceili(grid.get_child_count() / float(grid.columns))
-	if rows == 0:
-		var empty := _area(panel, 0, grid_top + 9, 720, 240)
-		var symbol: String = {"무기": "weapon_swords", "방어구": "armor-breastplate", "장신구": "equipment-amulet"}.get(inventory_filter, "shortcut_equipment")
-		_art(empty, "halo", 198, -7, 324, 175).modulate.a = 0.52
-		_art(empty, "ground", 256, 113, 208, 42)
-		_icon(empty, symbol, 282, 0, 156, 139)
-		var empty_copy := "보유한 장비가 없습니다" if inventory_filter == "전체" else "보유한 %s 없음" % inventory_filter
-		_text(empty, empty_copy, 36, 151, 648, 56, 31, SOFT)
-	panel.size.y = maxf(scroll.size.y - top, grid_top + (rows * (side + 13) + (10 if rack else 0) if rows else 250))
-	_fit(top + panel.size.y)
+	var rows := ceili(float(items.size())/COLS)
+	if items.is_empty():
+		_text(panel, "조건에 맞는 장비가 없어요", 10, 55, 700, 63, 32, SOFT)
+	panel.size.y = maxf(scroll.size.y,rows*pitch+8)
+	_fit(panel.size.y)
 
-func _filter(value: String) -> void:
-	if inventory_filter == value:
-		return
+func _comes_first(a: Dictionary, b: Dictionary) -> bool:
+	if sort_by_grade:
+		if a.step != b.step: return a.step > b.step
+		if a.rare != b.rare: return a.rare
+		if (a.slot == null) != (b.slot == null): return a.slot != null
+	return a.uid > b.uid
+
+func _order_dialog() -> void:
+	var body := _folio("정렬과 분류", "보유 장비", _order_dialog, 438, false, true)
+	var sort_row := _block(body, 164)
+	_band(sort_row, "정렬", "")
+	refs.sort_options = []
+	for i in 2:
+		var selected := sort_by_grade == (i == 0)
+		var key := _key(sort_row, ["등급순","최신순"][i], "sun" if selected else "sky", i*302, 54, 294, 96, _filter.bind(inventory_filter,i == 0))
+		refs.sort_options.append(key)
+	var filters := _block(body, 266)
+	_band(filters, "부위", "")
+	refs.filters = {}
+	for i in FILTERS.size():
+		var label: String = FILTERS[i]
+		var skin := "sun" if inventory_filter == label else "sky"
+		refs.filters[label] = _key(filters, label, skin, (i%2)*302, 54+floori(i/2.0)*102, 294, 96, _filter.bind(label,sort_by_grade))
+	_sheet_button("초기화", 0, 1, _filter.bind("전체", true))
+
+func _filter(value: String, by_grade: bool) -> void:
+	if is_instance_valid(popup): _close_popup()
 	inventory_filter = value
-	var old: Control = refs.gear_inventory_panel
-	var top := old.position.y
-	canvas.remove_child(old)
-	old.queue_free()
-	_inventory(top)
+	sort_by_grade = by_grade
+	scroll.scroll_vertical = 0
+	_inventory()
+
+func _picker(strengthen: bool) -> void:
+	var options := []
+	for item: Dictionary in catalog.inventory:
+		var available: bool = item.slot != null if strengthen else rack.material(item.uid) != 0
+		if available:
+			options.append(item)
+	var title := "강화할 슬롯" if strengthen else "합성할 장비"
+	var dense := options.size() >= 4
+	var row_h := 110 if dense else 145
+	var height_needed := clampi((0 if dense else 119) + options.size()*row_h, 264, 660)
+	var body := _folio(title, "%d개" % options.size(), _picker.bind(strengthen), height_needed, false, not dense)
+	refs.picker_rows = []
+	var note := "장비를 바꿔도 슬롯 레벨은 유지됩니다" if strengthen else "같은 장비의 미장착품만 소모합니다"
+	if options.is_empty():
+		var empty := _block(body, 255)
+		_icon(empty, KIT+"upgrade.svg", 252, 16, 92, 92)
+		_print_on(empty, "합성 가능한 장비가 없어요", 0, 111, 596, 60, 33, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+		_print_on(empty, "같은 장비의 미장착 재료가 필요해요", 0, 174, 596, 52, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+	elif dense:
+		_tint(refs.popup_footer, 0, 0, 596, 59)
+		_print_on(refs.popup_footer, note, 5, 2, 586, 54, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		var guide := _block(body, 119)
+		_icon(guide, KIT+"upgrade.svg", 9, 3, 101, 101)
+		_print_on(guide, "강화할 부위를 고르세요" if strengthen else "등급을 올릴 장비를 고르세요", 127, 0, 458, 52, 31)
+		_print_on(guide, note, 127, 54, 464, 48, 27, BROWN)
+	for item: Dictionary in options:
+		_picker_row(body, item, strengthen, row_h)
+	_sheet_button("목록으로", 0, 1, _close_popup)
+
+func _picker_row(body: Control, item: Dictionary, strengthen: bool, row_h: int) -> void:
+	var row := _block(body, row_h)
+	var action := _upgrade.bind(item.uid) if strengthen else _forge.bind(item.uid,false)
+	var location := _slot_name(item.slot) if item.slot != null else "미장착"
+	var b := _hit(row, 0, 0, 596, row_h-6, action, item.name+" "+location)
+	refs.picker_rows.append(b)
+	_tint(b, 0, 0, 596, row_h-6, PALE if item.slot != null else TINT)
+	var side := mini(row_h-16, 116)
+	var tile := _tier(b, item, 10, (row_h-6-side)*0.5, side)
+	_art(tile, "stamp_"+item.kind, 0, 0, 0.29*side, 0.29*side)
+	var x := side + 27
+	var y := floori((row_h-102)*0.5)
+	var color := COPPER if item.step >= rack.LEGEND else AMETHYST
+	var name_text: String = ("S · " if item.rare else "") + item.name
+	_print_on(b, name_text, x, y, 366-x, 48, 30, PAPER_INK)
+	_print_on(b, item.grade, 367, y, 157, 48, 27, color, HORIZONTAL_ALIGNMENT_RIGHT)
+	var desc: String
+	if strengthen:
+		var level: int = rack.levels[item.slot]
+		desc = "Lv.%d  →  Lv.%d" % [level,level+1] if level < rack.LIMIT else "최고 레벨"
+	else:
+		if item.slot != null: location += " 장착 중"
+		desc = "%s 합성" % rack.STEPS[item.step+1]
+	_print_on(b, location + "    " + desc, x, y+49, 534-x, 46, 27, BROWN)
+	_art(b, "arrow", 539, y+20, 43, 55).flip_h = true
 
 func _item_detail(slot: Dictionary, item: Dictionary) -> void:
 	if rack:
 		if item.is_empty():
 			var filter_name: String = {"weapon":"무기", "armor":"방어구"}.get(slot.kind, "장신구")
-			_filter(filter_name)
-			if not catalog.inventory.any(func(it: Dictionary) -> bool: return it.kind == slot.kind and it.slot == null):
-				_open_box(0,slot.kind)
-			else:
-				scroll.call_deferred("ensure_control_visible",refs.inventory_item_buttons.front())
+			_filter(filter_name,sort_by_grade)
+			for button: Button in refs.inventory_item_buttons:
+				if button.get_meta("available","") == slot.kind:
+					scroll.call_deferred("ensure_control_visible",button)
+					return
+			_open_box(0,slot.kind)
 			return
 		_owned(item.uid)
 		return
@@ -278,60 +367,11 @@ func _partners(id: String) -> Array:
 
 # Gear has a fixed reading order. Keep the price and actions clear of the
 # scroll surface even if the text becomes longer than the mobile artboard.
-const PAPER_INK := Color("#43271f")
-const AMETHYST := Color("#7931bf")
-const COPPER := Color("#a24712")
-const TINT := Color("#f1d3a6")
-const PALE := Color("#ffdfb2")
 const WEAPON_TYPE := {"sword":"검", "dagger":"단검", "hammer":"망치", "spear":"창", "bow":"활", "staff":"지팡이"}
 
 func _sheet(item: Dictionary, source: Callable, title := "", badge := "", body_height := 674) -> VBoxContainer:
-	if is_instance_valid(_notice):
-		_notice.hide()
-	var shell := _modal_shell(source)
-	var bottom := 322 + body_height
-	var panel := _area(shell, 40, (height - bottom - 104) * 0.5, 640, bottom + 104)
-	refs.popup_panel = panel
-	_plate(panel, "folio", 0, 28, 640, bottom - 26, 83)
-	var legend: bool = item.get("step", 0) >= rack.LEGEND
-	_art(panel, "folio_legend" if legend else "folio_epic", 20, 0, 600, 106)
-	_text(panel, item.name if title.is_empty() else title, 78, 0, 484, 63, 40, WHITE)
 	var grade: String = item.get("grade", rack.STEPS[0]) if badge.is_empty() else badge
-	_text(panel, grade, 244, 64, 152, 43, 27, GOLD if legend else Color("#f4d6ff"), HORIZONTAL_ALIGNMENT_CENTER, 3)
-	var list := _scroller(panel, 22, 110, 596, body_height)
-	refs.popup_scroll = list
-	var body := VBoxContainer.new()
-	body.size_flags_horizontal = SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 0)
-	list.add_child(body)
-	refs.popup_body = body
-	refs.popup_footer = _area(panel, 22, 114 + body_height, 596, 166)
-	var close := _hit(panel, 268, bottom, 104, 104, _close_popup, "닫기")
-	refs.popup_close = close
-	refs.popup_close_icon = _art(close, "folio_close", 9, 9, 86, 86)
-	_appear(panel)
-	return body
-
-func _print_on(parent: Control, value: String, x: float, y: float, w: float, h: float, pts := 27, color := PAPER_INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
-	return _text(parent, value, x, y, w, h, pts, color, align, 0)
-
-func _tint(parent: Control, x: float, y: float, w: float, h: float, color := TINT) -> void:
-	_plate(parent, "folio_row", x, y, w, h, 8).self_modulate = color
-
-func _band(parent: Control, title: String, note: String) -> void:
-	_art(parent, "folio_band", 0, 0, 596, 42)
-	_print_on(parent, title, 16, 0, 224, 42, 28, WHITE)
-	_print_on(parent, note, 244, 0, 336, 42, 27, Color("#ffdfa9"), HORIZONTAL_ALIGNMENT_RIGHT)
-
-func _sheet_button(label: String, index: int, count: int, callback: Callable, primary := false, hint := "") -> void:
-	var step := 600.0 / count
-	var w := minf(222, step - 18)
-	var x := 298 + step * (index - (count - 1) * 0.5) - w * 0.5
-	var key := _hit(refs.popup_footer, x, 72, w, 94, callback, label if hint.is_empty() else hint)
-	var skin := "lime" if primary else "water"
-	_plate(key, "folio_idle" if key.disabled else "folio_" + skin, 0, 0, w, 94, 26)
-	var pts := 33 if label.length() < 5 else 28
-	_text(key, label, 4, 0, w - 8, 83, pts, WHITE if not key.disabled else Color("#e8dfe6"), HORIZONTAL_ALIGNMENT_CENTER, 5)
+	return _folio(item.name if title.is_empty() else title, grade, source, body_height, item.get("step", 0) >= rack.LEGEND)
 
 func _gear_portrait(parent: Control, item: Dictionary, x: float, y: float, side: float) -> Control:
 	var tile := _tier(parent, item, x, y, side)

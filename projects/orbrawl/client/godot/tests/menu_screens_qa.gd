@@ -21,6 +21,7 @@ func _run() -> void:
 		await _review_home(viewport_size)
 		for section in SECTIONS:
 			await _review_section(str(section), viewport_size)
+		await _review_inventory_limits(viewport_size)
 	await _review_reward_states()
 	await _review_short_layout()
 	await _review_amounts_and_input()
@@ -79,6 +80,7 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	elif section == "gear":
 		_check(live.rack != null and live.refs.inventory_item_buttons.size() == profile.armory.pieces.size(), "owned inventory")
 		_check(live.rack.equipped.has("weapon"), "persistent weapon")
+		await _review_gear_actions(live, viewport_size)
 		await _click_control(live.refs.gear_slots.weapon)
 		_check_popup_geometry(live, "live slot")
 		await _capture("live-gear-detail", viewport_size)
@@ -90,9 +92,14 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 		await _capture("gear-preview",viewport_size)
 		await _click_control(live.refs.popup_close)
 	elif section == "growth":
-		_check(live.refs.growth_card_upgrade_buttons.size()==3, "three permanent stats")
+		_check(live.refs.growth_costs.size()==3, "three permanent stats")
+		await _click_control(live.refs.growth_rewards)
+		_check_popup_geometry(live, "growth rewards")
+		await _capture("growth-rewards", viewport_size)
+		await _click_control(live.refs.popup_close)
 		await _click_control(live.refs.growth_cards[1])
 		_check_popup_geometry(live, "live stat")
+		_check(not live.refs.growth_upgrade_button.disabled, "enough gold enables explicit confirmation")
 		await _capture("live-growth-detail", viewport_size)
 		await _click_control(live.refs.popup_close)
 	ui.call("show_section", section, profile, chapter, fixture)
@@ -152,6 +159,10 @@ func _check_nav_selection(nav_buttons: Array, active_section: String, context: S
 		var expected := "tab_lit.svg" if ids[index] == active_section else "tab_rest.svg"
 		var icon := button.get_child(1) as TextureRect
 		_check(absf(icon.get_global_rect().get_center().x - button.get_global_rect().get_center().x) < 1.1, context + " nav icon is centered")
+		var active: bool = ids[index] == active_section
+		_check(button.size.x == (224 if active else 124), context + " active tab expands")
+		var labels := button.find_children("*", "Label", true, false)
+		_check(labels.size() == int(active) and (not active or labels[0].text == button.accessibility_name), context + " selected label only")
 		_check(tile.texture.resource_path.ends_with(expected), context + " highlights only the selected tab")
 
 func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
@@ -208,6 +219,35 @@ func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: V
 		if close_offer != null:
 			await _click_control(close_offer)
 
+func _review_gear_actions(view: Control, size: Vector2i) -> void:
+	var refs: Dictionary = view.refs
+	var worn: int = view.rack.worn.weapon
+	_check(refs.inventory_item_buttons[0].get_meta("piece") == worn, "equal grades show equipped first")
+	await _click_control(refs.gear_order)
+	_check_popup_geometry(view, "gear order")
+	await _capture("gear-order", size)
+	await _click_control(refs.sort_options[1])
+	_check(refs.inventory_item_buttons[0].get_meta("piece") == view.rack.serial, "newest first by instance")
+	await _click_control(refs.gear_order)
+	await _click_control(refs.filters["방어구"])
+	_check(refs.inventory_item_buttons.is_empty(), "empty armor filter")
+	await _click_control(refs.gear_order)
+	await _click_control(_find_button(view, "초기화"))
+	_check(refs.inventory_item_buttons[0].get_meta("piece") == worn and refs.inventory_item_buttons.size() == 2, "order and filter reset")
+	await _click_control(refs.merge)
+	_check_popup_geometry(view, "gear merge list")
+	_check(refs.picker_rows.size() == 1, "mounted sword is target, never material")
+	await _capture("gear-merge", size)
+	await _click_control(refs.picker_rows[0])
+	_check(_find_button(view, "장비 합성") != null, "merge leads to confirmation")
+	await _click_control(refs.popup_close)
+	await _click_control(refs.upgrade_picker)
+	_check_popup_geometry(view, "gear slot list")
+	await _capture("gear-upgrades", size)
+	await _click_control(refs.picker_rows[0])
+	_check(_find_button(view, "슬롯 강화") != null, "upgrade leads to confirmation")
+	await _click_control(refs.popup_close)
+
 func _review_gear(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
 	var slots: Dictionary = refs.get("gear_slots")
 	_check(slots.size() == 6, "six gear slots")
@@ -258,8 +298,10 @@ func _review_gear(menu: Control, refs: Dictionary, viewport_size: Vector2i) -> v
 		_check_popup_geometry(menu, "inventory detail")
 		await _capture("gear-inventory", viewport_size)
 		await _close_menu_popup(menu, refs)
+	await _click_control(refs.gear_order)
 	await _click_control(refs.filters["장신구"])
 	_check(refs.inventory_item_buttons.size() == 4, "filter selects rings and charms")
+	await _click_control(refs.gear_order)
 	await _click_control(refs.filters["전체"])
 	_check(refs.inventory_item_buttons.size() == 6, "filter restores inventory")
 	var nav_before := (refs.get("bottom_nav") as Control).get_global_rect()
@@ -334,10 +376,11 @@ func _review_growth(menu: Control, refs: Dictionary, viewport_size: Vector2i) ->
 		var third := (cards[2] as Control).get_global_rect()
 		_check(second.position.x > first.position.x and third.position.x > second.position.x, "growth cards follow the reference HP, ATK, DEF row")
 		_check(is_equal_approx(first.position.y, second.position.y) and is_equal_approx(second.position.y, third.position.y), "all three growth cards share one row")
-	var upgrade_buttons: Array = refs.get("growth_card_upgrade_buttons", [])
-	_check(upgrade_buttons.size() == 3, "growth cards show all three disabled upgrade controls")
-	for upgrade_button in upgrade_buttons:
-		_check((upgrade_button as Button).disabled, "fixture upgrade does not change profile data")
+	var costs: Array = refs.growth_costs
+	_check(costs.size() == 3, "all stats have a price inside the card")
+	for i in cards.size():
+		_check(costs[i].get_parent() == cards[i] and not costs[i].text.is_empty(), "each price belongs to its own touch target")
+		_check(not cards[i].disabled, "tap opens a stat review without spending")
 	for growth_card in cards:
 		_assert_tree_inside(growth_card as Control, growth_card as Control, "growth card contents")
 	if refs.has("growth_milestone_labels"):
@@ -356,6 +399,84 @@ func _review_growth(menu: Control, refs: Dictionary, viewport_size: Vector2i) ->
 		var upgrade: Button = refs.get("growth_upgrade_button")
 		_check(upgrade != null and upgrade.disabled, "visual fixture does not apply an upgrade")
 		await _close_menu_popup(menu, refs)
+
+# Use an unmounted profile to exercise a long bag and upgrade limits.
+# No synthetic piece is ever placed in the player's armory.
+func _review_inventory_limits(viewport_size: Vector2i) -> void:
+	var main := await _new_main_scene(viewport_size)
+	var data := preload("res://scripts/profile_store.gd").new()
+	var rack = data.armory
+	var occupied := {"marlin":"weapon", "china":"armor", "burr":"ring_1",
+		"eye":"ring_2", "pouch":"charm_1", "silver":"charm_2"}
+	for id in rack.ITEMS:
+		var uid: int = rack._give(id, rack.serial % rack.STEPS.size())
+		if occupied.has(id):
+			rack.worn[occupied[id]] = uid
+			rack.levels[occupied[id]] = rack.LIMIT if id == "marlin" else 7
+	rack.boxes = [107, 1]
+	rack._sync()
+	main.ui.armory = rack
+	main.ui.show_section("gear", data, main.chapter)
+	await _settle()
+	var gear: Control = main.ui.screen_root.get_child(0)
+	var refs: Dictionary = gear.refs
+	_assert_text_geometry(gear, viewport_size, "full inventory")
+	_check(refs.inventory_item_buttons.size() == rack.pieces.size(), "all unique gear instances")
+	var slots: Rect2 = refs.gear_slot_row.get_global_rect()
+	var rail: Rect2 = refs.gear_order.get_global_rect()
+	var nav: Rect2 = refs.bottom_nav.get_global_rect()
+	var scroll: ScrollContainer = refs.scroll
+	_check(rail.end.y <= scroll.get_global_rect().position.y + 1, "inventory starts below commands")
+	_check(scroll.get_global_rect().end.y <= nav.position.y + 1, "bag ends above navigation")
+	await _capture("bag-full", viewport_size)
+	var wheel := InputEventMouseButton.new()
+	wheel.position = scroll.get_global_rect().get_center()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	root.push_input(wheel, true)
+	await process_frame
+	wheel.pressed = false
+	root.push_input(wheel, true)
+	await _settle()
+	_check(scroll.scroll_vertical > 0 and not is_instance_valid(gear.popup), "scroll over a gear icon without activating it")
+	scroll.scroll_vertical = ceili(scroll.get_v_scroll_bar().max_value)
+	await _settle()
+	_check(scroll.scroll_vertical > 0, "long bag scrolls")
+	_check(rail == refs.gear_order.get_global_rect() and slots == refs.gear_slot_row.get_global_rect() and nav == refs.bottom_nav.get_global_rect(), "only items move")
+	_check(_within_rect(refs.inventory_item_buttons.back().get_global_rect(), scroll.get_global_rect()), "last gear is reachable")
+	_check(_within_rect(refs.scroll_grip.get_global_rect(), scroll.get_global_rect()), "grip tracks inventory")
+	await _click_control(refs.inventory_item_buttons.back())
+	_check(is_instance_valid(gear.popup), "last gear reachable by input")
+	_check_popup_geometry(gear, "last gear")
+	await _click_control(refs.popup_close)
+	await _click_control(refs.upgrade_picker)
+	_check(refs.picker_rows.size() == 6, "all equipped slots visible")
+	_check_popup_geometry(gear, "six slots")
+	_check(_within_rect(refs.picker_rows.back().get_global_rect(), refs.popup_scroll.get_global_rect()), "last upgrade visible without scrolling")
+	await _capture("gear-six", viewport_size)
+	await _click_control(refs.popup_close)
+	data.gold = 0
+	rack.trained.max_hp = rack.LIMIT
+	main.ui.show_section("growth", data, main.chapter)
+	await _settle()
+	var growth: Control = main.ui.screen_root.get_child(0)
+	_assert_text_geometry(growth, viewport_size, "capped growth")
+	_check(growth.refs.growth_costs[0].text == "최고 레벨", "cap hides unpayable cost")
+	await _capture("growth-cap", viewport_size)
+	await _click_control(growth.refs.growth_cards[0])
+	_check(_find_button(growth, "영구 강화") == null, "no confirmation above cap")
+	await _click_control(growth.refs.popup_close)
+	await _click_control(growth.refs.growth_cards[1])
+	_check(growth.refs.growth_upgrade_button.disabled and growth.refs.growth_upgrade_button.accessibility_name == "골드 부족", "insufficient gold")
+	_check_popup_geometry(growth, "insufficient gold")
+	await _click_control(growth.refs.popup_close)
+	await _click_control(growth.refs.growth_rewards)
+	_check_popup_geometry(growth, "earned rewards")
+	await _capture("growth-earned", viewport_size)
+	root.remove_child(main)
+	main.free()
+	data.free()
+	await _settle()
 
 func _review_reward_states() -> void:
 	# This stand-alone profile never enters the tree or invokes a save method.

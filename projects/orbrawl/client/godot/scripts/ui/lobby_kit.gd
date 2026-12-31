@@ -322,10 +322,13 @@ func _model(parent: Control, x: float, y: float, w: float, h: float, gear := fal
 	Dressing.idle(model,_chosen(),rack.equipped.weapon if rack else "dawn",gear)
 	return model
 
-func _float_orb(parent: Control, x: float, ground: float, width: float) -> Control:
+func _float_orb(parent: Control, x: float, ground: float, width: float, lit := true) -> Control:
 	var h := width * 0.60
-	_art(parent, "orbit", x - width * 0.65, ground - h * 0.30, width * 1.3, h * 0.62)
-	var shadow := _art(parent, "ground", x - width * 0.46, ground - h * 0.16, width * 0.86, h * 0.34)
+	if lit:
+		_art(parent, "orbit", x - width * 0.65, ground - h * 0.30, width * 1.3, h * 0.62)
+	var span := width * (0.86 if lit else 0.71)
+	var depth := h * (0.34 if lit else 0.21)
+	var shadow := _art(parent, "ground", x - width*0.03 - span*0.5, ground - depth*0.5 + h*0.01, span, depth)
 	refs.character_shadow = shadow
 	var hero := _model(parent, x - width * 0.5, ground - h + 12, width, h)
 	var idle := hero.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -402,12 +405,13 @@ func _nav() -> void:
 	var cursor := 0
 	for info in TABS:
 		var selected: bool = info[0] == section_id
-		var w := 204 if selected else 129
+		var w := 224 if selected else 124
 		var button := _hit(nav, cursor, 0, w, FOOT, _route(info[0]), info[1])
 		_art(button, "tab_lit" if selected else "tab_rest", 0, 0, w, FOOT)
-		var side := 108 if selected else 98
-		_icon(button, info[2], (w - side) * 0.5, 0 if selected else 7, side, side)
-		_text(button, info[1], 1, 108, w - 2, 43, 34 if selected else 30, INK if selected else WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0 if selected else 6)
+		var side := 118 if selected else 100
+		_icon(button, info[2], (w - side) * 0.5, -11 if selected else 30, side, side)
+		if selected:
+			_text(button, info[1], 0, 109, w, 49, 36)
 		if selected and not _relayout:
 			var symbol := button.get_child(1) as Control
 			symbol.pivot_offset = symbol.size * 0.5

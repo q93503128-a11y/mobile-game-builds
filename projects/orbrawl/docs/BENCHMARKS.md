@@ -1,5 +1,9 @@
 # ORBRAWL — External Game Benchmarks
 
+## 2026-12-31 · 장비와 특성 화면 재확인
+
+[MiniReview 장비](https://minireview.io/common/uploads/review/screenshot-20241125-135054-capybarago-2523361.jpg)에서 좌우 6슬롯과 전투력, 능력치, 바로가기, 정렬·합성 띠, 5열 목록 순서를 확인했다. [GameWith 특성](https://img.gamewith.jp/gamedb/gameimages/12051/babc25452f73b82fe2c17d824a6ec56e.PNG)에서는 캐릭터 아래에 누적 보상과 세 능력치 카드가 배치된다. 정지 화면으로 확인한 배치만 반영했다. 아래 과거의 열람 실패 기록은 당시 기준이다. [비교와 적용 범위](UI_REDESIGN_RESEARCH.md)
+
 ## 2026-12-28 · 캐릭터 수급과 별 승급
 
 [Capybara Go! 커뮤니티 위키](https://capybara-go.game-vault.net/wiki/Adventurers)에서 Piggy Warrior의 보석 3,000개 영입, 길드 조각과 초기 승급 30·30·60·90·120개를 확인했다. [Archero 2 커뮤니티 표](https://archero2hub.com/en/character/shard-table)는 해금 50개 이후 50·100개 등 다른 단계를 제시한다. 두 자료 모두 운영사가 보증한 최신 가격표가 아니다. [ORBRAWL](CHARACTERS.md)의 등급별 공용 조각, 주간 선택 지급과 수정 900개는 검토용 조합이다.

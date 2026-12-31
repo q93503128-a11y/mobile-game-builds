@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="176" viewBox="0 0 720 88">
+<defs>
+  <linearGradient id="strip" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#a86c4d"/>
+    <stop offset="0.333" stop-color="#976547"/>
+    <stop offset="0.667" stop-color="#8e5941"/>
+    <stop offset="1.000" stop-color="#663d38"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 0H720V88H0Z" fill="#180e1d"/><path d="M0 5H720V79H0Z" fill="url(#strip)"/><path d="M0 5H720" stroke="#ffca83" stroke-width="3" opacity=".63"/><path d="M217 18V68M503 18V68" stroke-width="3" stroke="#75463a" opacity=".55"/>
+</g>
+</svg>
