@@ -1,5 +1,7 @@
 extends "res://scripts/ui/menu_screen.gd"
 
+signal box_requested(index: int, item_id: String)
+
 const CATEGORIES := [
 	["chests", "장비 상자", "reward_chest_blue"], ["recommended", "추천", "offer_bundle"],
 	["gems", "보석", "currency_gem"], ["packages", "패키지", "gift_parcel"]
@@ -25,27 +27,37 @@ func _refresh() -> void:
 	_clear_children(canvas)
 	var rail: Control = refs.shop_subnav
 	_clear_children(rail)
+	_art(rail, "market_oak", 0, 0, 720, 108)
 	refs.shop_categories = {}
+	refs.box_cards = []
+	refs.weapon_samples = []
 	refs.product_buttons = []
 	refs.draw_controls = []
 	refs.erase("live_offer_button")
 	refs.erase("chest_result_button")
+	refs.erase("growth_link")
+	refs.erase("progress_track")
 	var active: Array
 	for i in CATEGORIES.size():
 		var entry: Array = CATEGORIES[i]
 		var chosen: bool = shop_category == entry[0]
 		if chosen:
 			active = entry
-		var b := _key(rail, entry[1], "sun" if chosen else "slate", 6 + i * 178, 10, 174, 92, _choose.bind(entry[0]), 29)
+		var b := _hit(rail, 4 + i * 178, 6, 178, 96, _choose.bind(entry[0]), entry[1])
+		_art(b, "market_active" if chosen else "market_idle", 0, 0, 178, 96)
+		_text(b, entry[1], 16, 0, 146, 88, 29, BROWN if chosen else Color("#e2cabb"), HORIZONTAL_ALIGNMENT_CENTER, 0 if chosen else 4)
 		refs.shop_categories[entry[0]] = b
 	var products: Array = catalog.get(shop_category, [])
 	var chests := shop_category == "chests" and products.size() > 1
 	# On shorter viewports one swipe trades the section heading for the result action.
 	var scrolling_chests := chests and scroll.size.y < 1172
-	var shelf_h := 111 if scrolling_chests else 80
+	var shelf_h := 111 if scrolling_chests else (64 if scroll.size.y < 935 else 80)
 	_art(canvas, "shelf", 0, 8, 720, shelf_h - 8)
 	_text(canvas, active[1], 126, 8, 468, shelf_h - 12, 38, GOLD)
 	var y := float(shelf_h)
+	if shop_category == "chests" and rack and products.is_empty():
+		_selection_shelf(y)
+		return
 	var recommended := shop_category == "recommended"
 	if products.is_empty() or (products.size() == 1 and not recommended):
 		var h := maxf(285, scroll.size.y - 534)
@@ -82,6 +94,123 @@ func _refresh() -> void:
 		_icon(refs.chest_result_button, "gift_parcel", 99, 9, 69, 69)
 		y += 97
 	_fit(y + 14)
+
+func _selection_shelf(top: float) -> void:
+	var counts := [0, 0]
+	var weapons: Array[Dictionary] = []
+	for id in rack.ITEMS:
+		var index: int = rack.family(id)
+		counts[index] += 1
+		if index == 1 and rack.kind(id) == "weapon":
+			weapons.append(rack.item(id))
+	# Show real cumulative growth. It never represents a draw guarantee.
+	var tight := scroll.size.y < 1070
+	var progress_h := 106 if tight else 146
+	_growth_link(top, progress_h)
+	top += progress_h
+	if not weapons.is_empty():
+		var strip_h := 171 if tight else 222
+		var head := 46 if tight else 62
+		var strip := _area(canvas, 17, top, 686, strip_h)
+		_art(strip, "market_focus", 0, 0, 686, strip_h)
+		_text(strip, "S 계열 무기", 158, 2 if tight else 6, 370, head-6, 28 if tight else 31, GOLD)
+		var width := minf(108, 650.0 / weapons.size())
+		var side := minf(width-8, strip_h*0.52)
+		for i in weapons.size():
+			var item := weapons[i]
+			var x := 343.0 + (i - weapons.size() * 0.5) * width
+			var key := _hit(strip, x, head, width, side+15, box_requested.emit.bind(1, item.id), item.name)
+			_tier(key, item, (width-side)*0.5, 6, side)
+			_text(key, "S", 2, side-28, 33, 40, 31, GOLD)
+			refs.weapon_samples.append(key)
+		top += strip_h
+	# Reserve a full touch row and keep the category rail fixed below both chests.
+	var gap := 10 if tight else 16
+	var h := clampf(floorf((scroll.size.y - top) * 0.5) - gap, 259, 410)
+	for index in [1, 0]:
+		_box_card(index, counts[index], top, h)
+		top += h + gap
+	_fit(top)
+
+func _growth_link(top: float, h: float) -> void:
+	var total: int = rack.total_training()
+	var goal: int = rack.GOALS.back()
+	for target in rack.GOALS:
+		if target > total:
+			goal = target
+			break
+	var b := _hit(canvas, 12, top, 696, h-4, _route("growth"), "누적 강화 보상")
+	refs.growth_link = b
+	var index := int(goal == rack.GOALS.back())
+	var line: String
+	if total < goal:
+		line = "누적 강화 %d회   ·   %s" % [goal, _box_title(index)]
+	else:
+		line = "누적 강화 보상 모두 획득"
+	var pad := (h-106) * 0.37
+	_text(b, line, 11, pad, 539, 47, 30, GOLD)
+	_track(b, 17, pad+59, 512, float(total) / goal)
+	_text(b, "%d / %d" % [mini(total, goal), goal], 24, pad+49, 498, 48, 28)
+	var side := minf(124, h-9)
+	_icon(b, rack.BOXES[index], 592-side*0.5, 0, side, side)
+	if total >= goal:
+		_art(b, "tick", 598, side-49, 56, 49)
+	_art(b, "arrow", 653, (h-54)*0.5, 33, 47).flip_h = true
+
+func _box_card(index: int, count: int, top: float, h: float) -> void:
+	var b := _area(canvas, 19, top, 682, h)
+	refs.box_cards.append(b)
+	var title := _box_title(index)
+	var amount: int = rack.boxes[index]
+	_art(b, "shop_elite" if index else "market_crate", 0, 0, 682, h)
+	var title_h := floorf(h * 0.20)
+	var tight := h < 323
+	_text(b, title, 48, 1, 586, title_h, 34 if tight else 40)
+	var open := box_requested.emit.bind(index, "")
+	var chest := _hit(b, 11, title_h, 295, h-title_h-16, open, title + " 목록")
+	var art_h := chest.size.y - (46 if tight else 59)
+	_icon(chest, rack.BOXES[index], 9, -4, 277, art_h)
+	_glint(chest, 42, art_h * 0.40, 0.25)
+	_glint(chest, 217, art_h * 0.14, 0.65)
+	_plate(chest, "pill", 34, art_h, 227, 46 if tight else 54, 21)
+	_text(chest, "보유  %s개" % _short(amount), 35, art_h, 225, 44 if tight else 49, 28 if tight else 30, GOLD if amount else WHITE)
+	var y := h - (106 if tight else 127)
+	var bubble_y := title_h + (3 if tight else 11)
+	var bubble_h := y - bubble_y - (4 if tight else 14)
+	_art(b, "speech", 301, bubble_y, 364, bubble_h)
+	var middle := bubble_y + bubble_h * 0.5
+	var line_h := 42 if tight else 51
+	var action_h := 90 if tight else 99
+	_text(b, "%s 장비 %d종" % [rack.STEPS[0], count], 332, middle-line_h, 320, line_h, 29 if tight else 33, Color("#ffb4ff"))
+	_text(b, "원하는 1종 선택", 332, middle, 320, line_h, 27 if tight else 29)
+	var help := _key(b, "획득처", "sun", 320, y, 160, action_h, _sources.bind(index), 30)
+	help.accessibility_name = title + " 획득처"
+	var browse := _key(b, "장비 보기", "leaf", 490, y, 171, action_h, open, 30)
+	browse.accessibility_name = title + " 장비 보기"
+
+func _sources(index: int) -> void:
+	var body := _folio(_box_title(index), "획득처", _sources.bind(index), 491, index == 1, true)
+	var intro := _block(body, 157)
+	_icon(intro, rack.BOXES[index], 14, 1, 164, 149)
+	_print_on(intro, "보유  %s개" % _num(rack.boxes[index]), 192, 19, 389, 57, 35)
+	_print_on(intro, "상자 1개로 장비 1종 선택", 192, 78, 392, 55)
+	_band(_block(body, 42), "획득 방법", "자동 지급")
+	var goals := PackedStringArray()
+	for step in rack.GOALS:
+		if int(step == rack.GOALS.back()) == index:
+			goals.append(str(step))
+	var labels := ["모험", "성장"]
+	var notes := [_box_rooms(index) + " 돌파 후 정산", "누적 강화 " + " · ".join(goals) + "회"]
+	for i in 2:
+		var row := _block(body, 118)
+		_tint(row, 0, 7, 596, 106, TINT if i == 0 else PALE)
+		var link := _hit(row, 0, 7, 596, 106, _route("adventure" if i == 0 else "growth"), labels[i])
+		_icon(link, "shortcut_adventure" if i == 0 else "shortcut_growth", 12, 10, 88, 86)
+		_print_on(link, labels[i], 115, 3, 398, 48, 30, AMETHYST)
+		_print_on(link, notes[i], 115, 51, 421, 48, 27)
+		_art(link, "arrow", 533, 32, 33, 44).flip_h = true
+	_print_on(_block(body, 56), "체험에서는 보상을 얻을 수 없어요", 0, 3, 596, 50, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
+	_sheet_button("장비 보기", 0, 1, box_requested.emit.bind(index, ""), true)
 
 func _market(top: float, h: float, symbol: String, note: String) -> void:
 	var stage := _area(canvas, 0, top, 720, h)

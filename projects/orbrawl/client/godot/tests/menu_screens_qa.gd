@@ -69,13 +69,25 @@ func _review_section(section: String, viewport_size: Vector2i) -> void:
 	await _capture("live-" + section, viewport_size)
 	if section == "shop":
 		_check(live.refs.product_buttons.is_empty(), "sample products absent in normal catalog")
+		await _review_selection_shelf(main_scene, live, viewport_size)
+		live = ui.screen_root.get_child(0)
+		for category in ["gems", "packages"]:
+			await _click_control(live.refs.shop_categories[category])
+			_check(live.refs.box_cards.is_empty() and not live.refs.has("growth_link"), "category clears old shortcuts")
+			_check(live.refs.product_buttons.is_empty() and live.refs.has("live_offer_button"), "no sample sales in " + category)
+			_assert_text_geometry(live, viewport_size, "live " + category)
+			await _capture("live-shop-" + category, viewport_size)
 		await _click_control(live.refs.shop_categories.recommended)
 		_check(live.refs.live_offer_button != null, "catalog presents the existing offer")
 		await _capture("live-shop-recommended", viewport_size)
 	elif section == "adventure":
 		_check(live.refs.dungeon_buttons.is_empty(), "sample dungeons absent in normal campaign")
-		await _click_control(live.refs.chapter_reward)
+		_check(live.refs.milestones.size() == chapter.size(), "one banner per real milestone")
+		_check(live.refs.milestones.back().get_global_rect().end.y <= live.refs.bottom_nav.get_global_rect().position.y, "last reward fully visible")
+		await _click_control(live.refs.milestones.back())
 		_check(ui.modal_root.get_child_count() > 0, "campaign rewards open existing route")
+		_check_popup_geometry(ui.modal_root.get_child(0), "first clears")
+		await _capture("live-adventure-rewards", viewport_size)
 		await _click_control(_find_button(ui.modal_root, "닫기"))
 	elif section == "gear":
 		_check(live.rack != null and live.refs.inventory_item_buttons.size() == profile.armory.pieces.size(), "owned inventory")
@@ -164,6 +176,65 @@ func _check_nav_selection(nav_buttons: Array, active_section: String, context: S
 		var labels := button.find_children("*", "Label", true, false)
 		_check(labels.size() == int(active) and (not active or labels[0].text == button.accessibility_name), context + " selected label only")
 		_check(tile.texture.resource_path.ends_with(expected), context + " highlights only the selected tab")
+
+func _review_selection_shelf(main: Node, shop: Control, viewport_size: Vector2i) -> void:
+	var refs: Dictionary = shop.refs
+	var screen: Control = main.ui.screen_root
+	var boxes: Array = profile.armory.boxes.duplicate()
+	var revision: int = profile.armory.revision
+	_check(refs.box_cards.size() == 2 and refs.draw_controls.is_empty(), "two owned box families without draws")
+	_check(refs.weapon_samples.size() == 6, "S weapons visible")
+	for card in refs.box_cards:
+		_assert_tree_inside(card, card, "owned box layout")
+	await _click_control(_find_button(shop, "S 선택 상자 획득처"))
+	_check_popup_geometry(shop, "sources")
+	await _capture("live-box-sources", viewport_size)
+	await _cancel()
+	var browse := _find_button(shop, "장비 선택 상자 장비 보기")
+	_check(browse.get_global_rect().end.y <= refs.shop_subnav.get_global_rect().position.y + 1, "both boxes visible before scrolling")
+	shop.scroll.ensure_control_visible(browse)
+	await _settle()
+	_check(browse.get_global_rect().end.y <= refs.shop_subnav.get_global_rect().position.y + 1, "last box action above categories")
+	if shop.scroll.scroll_vertical > 0:
+		await _capture("live-box-scroll", viewport_size)
+	await _click_control(browse)
+	var gear: Control = screen.get_child(0)
+	_check(main.current_view == "gear" and gear.refs.has("choices"), "owned chest opens the gear catalogue")
+	if gear.refs.has("choices"):
+		_check(gear.refs.choices.has("dawn") and not gear.refs.choices.has("mirror"), "ordinary family only")
+		_check_popup_geometry(gear, "box list")
+		await _capture("live-box-options", viewport_size)
+		await _click_control(_find_button(gear, "S 계열"))
+		_check(gear.refs.choices.has("mirror") and not gear.refs.choices.has("dawn"), "box switch updates family")
+		_check_popup_geometry(gear, "S box list")
+		await _capture("live-box-rare", viewport_size)
+		await _cancel()
+	await _click_control(gear.refs.nav_buttons[0])
+	var market: Control = screen.get_child(0)
+	var weapon: Button = market.refs.weapon_samples.back()
+	var name_text := weapon.accessibility_name
+	await _click_control(weapon)
+	gear = screen.get_child(0)
+	_check(main.current_view == "gear" and _find_button(gear, "체험") != null, "inspect S item with zero boxes")
+	if gear.refs.has("popup_panel"):
+		var labels: Array[Label] = []
+		_collect_labels(gear.refs.popup_panel, labels)
+		_check(labels.any(func(label: Label) -> bool: return label.text == name_text), "weapon matches tapped preview")
+		_check_popup_geometry(gear, "S weapon preview")
+		await _capture("live-box-weapon", viewport_size)
+		await _cancel()
+	await _click_control(gear.refs.nav_buttons[0])
+	market = screen.get_child(0)
+	if viewport_size == Vector2i(393, 873):
+		await _click_control(_find_button(market, "장비 선택 상자 획득처"))
+		await _click_control(_find_button(market.refs.popup_panel, "모험"))
+		_check(main.current_view == "adventure" and not is_instance_valid(market), "source link replaces the shop with adventure")
+		await _click_control(screen.get_child(0).refs.nav_buttons[0])
+		market = screen.get_child(0)
+	await _click_control(market.refs.growth_link)
+	_check(main.current_view == "growth", "cumulative track goes to growth")
+	await _click_control(screen.get_child(0).refs.nav_buttons[0])
+	_check(profile.armory.boxes == boxes and profile.armory.revision == revision, "inspection never spends a box")
 
 func _review_shop(menu: Control, ui: Control, refs: Dictionary, viewport_size: Vector2i) -> void:
 	var buttons: Array = refs.get("product_buttons", [])
@@ -490,6 +561,21 @@ func _review_reward_states() -> void:
 	data.chapter_cleared = true
 	data.chapter_reward_pending = true
 	data.offer_purchased = true
+	data.armory.trained.attack = data.armory.GOALS.back()
+	ui.armory = data.armory
+	ui.show_section("shop", data, main.chapter)
+	await _settle()
+	_assert_text_geometry(ui.screen_root.get_child(0), viewport_size, "completed growth link")
+	await _capture("shop-max-growth", viewport_size)
+	ui.show_section("adventure", data, main.chapter)
+	await _settle()
+	_assert_text_geometry(ui.screen_root.get_child(0), viewport_size, "cleared campaign")
+	await _capture("journey-complete", viewport_size)
+	ui.show_rewards(data, main.chapter)
+	await _settle()
+	_check(_find_button(ui.modal_root, "첫 완주 보상 받기") != null, "pending first clear action")
+	await _capture("journey-pending", viewport_size)
+	await _cancel()
 	for caption in ["1-24 보상", "첫 완주 보상", "여정 보상 완료"]:
 		ui.show_home(data, main.chapter)
 		await _settle()
@@ -509,6 +595,16 @@ func _review_reward_states() -> void:
 	await _settle()
 	var done := _find_button(ui.modal_root, "수령 완료")
 	_check(done != null and done.disabled, "claimed offer cannot be purchased again")
+	await _capture("shop-receipt", viewport_size)
+	await _cancel()
+	data.offer_purchased = false
+	data.gems = 0
+	ui.show_offer(data)
+	await _settle()
+	var blocked := _find_button(ui.modal_root, "수정 부족")
+	_check(blocked != null and blocked.disabled, "cannot exchange with insufficient gems")
+	_assert_text_geometry(ui.modal_root, viewport_size, "insufficient gems")
+	await _capture("shop-short", viewport_size)
 	await _cancel()
 	root.remove_child(main)
 	main.free()
@@ -533,7 +629,9 @@ func _review_short_layout() -> void:
 			_assert_text_geometry(view, viewport_size, name)
 			var nav_y: float = refs.bottom_nav.get_global_rect().position.y
 			if section == "shop":
-				var last: Control = refs.product_buttons.back() if preview else refs.live_offer_button
+				var last: Control = refs.product_buttons.back() if preview else refs.box_cards.back()
+				refs.scroll.scroll_vertical = ceili(refs.scroll.get_v_scroll_bar().max_value)
+				await _settle()
 				_check(last.get_global_rect().end.y <= refs.shop_subnav.get_global_rect().position.y + 1, name + " last product clears the fixed rail")
 			elif section == "gear" and not preview:
 				var gear_scroll: ScrollContainer = refs.scroll
@@ -823,7 +921,8 @@ func _profile_snapshot() -> Dictionary:
 		"highest_stage_reached": profile.get("highest_stage_reached"), "claimed_stage_rewards": profile.get("claimed_stage_rewards").duplicate(),
 		"offer_purchased": profile.get("offer_purchased"), "chapter_cleared": profile.chapter_cleared,
 		"eligible": profile.reward_eligible_through, "pending": profile.chapter_reward_pending,
-		"claimed": profile.chapter_reward_claimed
+		"claimed": profile.chapter_reward_claimed, "boxes": profile.armory.boxes.duplicate(),
+		"revision": profile.armory.revision
 	}
 
 func _find_button(node: Node, target: String) -> Button:

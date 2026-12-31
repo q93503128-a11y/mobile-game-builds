@@ -1,5 +1,9 @@
 # ORBRAWL — External Game Benchmarks
 
+## 2026-12-31 · 장비 상자와 모험의 실제 진입 흐름
+
+사용자가 제공한 Capybara Go! 상점·모험 캡처 두 장을 [기존 기록](UI_REDESIGN_RESEARCH.md)과 다시 대조했다. 상점의 상단 진행 바, 여섯 장비, 두 버튼이 있는 배너와 고정 분류 띠를 사용했다. 모험은 왼쪽 상태·보상과 오른쪽 장면이 결합된 세로 목록으로 구성했다. 기존 선택 상자와 관문 보상만 연결했다. 화면에 보이는 원작 확률·추첨·해금 조건은 적용하지 않았다.
+
 ## 2026-12-31 · 장비와 특성 화면 재확인
 
 [MiniReview 장비](https://minireview.io/common/uploads/review/screenshot-20241125-135054-capybarago-2523361.jpg)에서 좌우 6슬롯과 전투력, 능력치, 바로가기, 정렬·합성 띠, 5열 목록 순서를 확인했다. [GameWith 특성](https://img.gamewith.jp/gamedb/gameimages/12051/babc25452f73b82fe2c17d824a6ec56e.PNG)에서는 캐릭터 아래에 누적 보상과 세 능력치 카드가 배치된다. 정지 화면으로 확인한 배치만 반영했다. 아래 과거의 열람 실패 기록은 당시 기준이다. [비교와 적용 범위](UI_REDESIGN_RESEARCH.md)

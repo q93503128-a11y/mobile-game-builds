@@ -1,5 +1,19 @@
 # ORBRAWL Godot 메뉴 UI 에셋 출처
 
+## 2026-12-31 상점과 여정 배너
+
+`atlas_rpg/`의 독립 SVG 8개는 ORBRAWL 전용으로 직접 작성했다. 추가 외부 라이선스 의존성은 없다. 상업 게임 캡처는 화면 배치 비교에만 사용했다.
+
+|원화|크기|쓰임|
+|---|---|---|
+|`market_oak.svg`|720×108|상점 고정 분류 띠|
+|`market_active.svg`, `market_idle.svg`|178×96|분류 선택과 기본 상태|
+|`market_focus.svg`|686×222|S 무기 여섯 종을 올리는 배경|
+|`market_crate.svg`|680×410|일반 선택 상자 배경|
+|`road_grove.svg`, `road_twins.svg`, `road_crown.svg`|380×236|첫 관문 숲길, 쌍둥이 문의 두 창, 수호자 일륜의 배경|
+
+상자 그림과 S 배너의 `shop_elite.svg`, 장비 SVG, 적 초상 `ranger.png`·`sentinel.png`·`warden.png`는 기존 프로젝트 에셋이다. 배경과 아이콘·문구·조작 영역은 분리한다.
+
 ## 2026-12-31 장비 메인·성장·공용 탭
 
 `atlas_rpg/`의 ORBRAWL 자체 벡터 원화로, 외부 게임 픽셀이나 추가 라이선스 파일은 포함하지 않는다.

@@ -158,6 +158,16 @@ func show_rewards(profile: Node, chapter: Array) -> void:
 func show_offer(profile: Node) -> void:
 	_lobby_dialog(profile, [], true)
 
+const ShopView := preload("res://scripts/ui/lobby_shop.gd")
+const GearView := preload("res://scripts/ui/lobby_gear.gd")
+
+func _shop_to_gear(index: int, item_id: String) -> void:
+	# Navigate through the normal route first so Back and the active tab agree.
+	nav_requested.emit("gear")
+	var gear := _lobby() as GearView
+	if gear:
+		gear.browse_box(index, item_id)
+
 func show_section(section: String, profile: Node, chapter: Array, review_fixture: Dictionary = {}) -> void:
 	if section == "home":
 		show_home(profile, chapter)
@@ -165,15 +175,17 @@ func show_section(section: String, profile: Node, chapter: Array, review_fixture
 	if _refresh_transaction(section):
 		return
 	var menus := {
-		"shop": preload("res://scripts/ui/lobby_shop.gd"),
-		"gear": preload("res://scripts/ui/lobby_gear.gd"),
+		"shop": ShopView,
+		"gear": GearView,
 		"adventure": preload("res://scripts/ui/lobby_adventure.gd"),
 		"growth": preload("res://scripts/ui/lobby_growth.gd")
 	}
 	const MenuView := preload("res://scripts/ui/menu_screen.gd")
 	var menu: MenuView = menus[section].new()
 	if review_fixture.is_empty():
-		menu.set("rack", armory)
+		menu.rack = armory
+		if menu is ShopView:
+			menu.box_requested.connect(_shop_to_gear)
 	_mount_lobby(menu)
 	menu.setup(section, profile, chapter, review_fixture)
 

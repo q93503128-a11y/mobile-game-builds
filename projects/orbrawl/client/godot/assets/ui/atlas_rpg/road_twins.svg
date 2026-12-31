@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="236" viewBox="0 0 380 236">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#21175e"/><stop offset=".72" stop-color="#a28dff"/><stop offset="1" stop-color="#503076"/></linearGradient>
+  <radialGradient id="flare"><stop stop-color="#fffadd"/><stop offset=".4" stop-color="#a28dff" stop-opacity=".8"/><stop offset="1" stop-color="#a28dff" stop-opacity="0"/></radialGradient>
+</defs>
+<path d="M0 0H380V236H0Z" fill="url(#sky)"/>
+<circle cx="210" cy="102" r="147" fill="url(#flare)"/>
+<path d="M5 -3H383V218H334V89Q315 30 263 21Q212 33 200 76Q185 31 134 21Q80 37 64 92V220H5Z" fill="#302658"/>
+<path d="M63 101Q66 29 134 12Q188 24 200 62Q214 26 263 12Q333 28 333 102" fill="none" stroke="#b496ff" stroke-width="8"/>
+<path d="M89 97L132 33L175 97V192H89ZM222 97L264 33L307 97V192H222Z" fill="#9060ff" stroke="#2c275a" stroke-width="6"/>
+<path d="M132 32V194M86 104H181M264 32V194M213 104H308" stroke="#ffe1b5" stroke-width="6"/>
+<path d="M0 170H380V236H0Z" fill="#362354"/>
+<path d="M60 174H358V184H60ZM40 193H375V204H40Z" fill="#8d70bd"/>
+<g fill="#665696" stroke="#221a40" stroke-width="5">
+ <path d="M33 -5H65V209H33ZM184 -5H214V184H184ZM333 -5H367V216H333Z"/>
+ <path d="M25 157H75L80 216H20ZM326 157H373L380 215H320ZM177 125H221L227 181H171Z"/>
+ <path d="M22 29H80L72 49H27ZM172 18H225L219 37H181ZM323 32H377L373 53H327Z"/>
+</g>
+<path d="M36 52H44V150H36ZM337 54H345V150H337ZM187 40H193V119H187Z" fill="#a9a2d9"/>
+<path d="M60 0H105V94L82 119L60 94ZM297 0H341V94L319 119L297 94Z" stroke="#ffcc79" stroke-width="4" fill="#862f79"/>
+<path d="M82 37L95 69L82 89L68 69ZM319 37L332 69L319 89L305 69ZM24 164H70V171H24ZM324 164H375V171H324Z" fill="#ffdc79"/>
+<path d="M0 210L56 197L105 205L149 201L167 211L239 208L311 199L331 205L380 195V236H0Z" fill="#503076"/>
+<path d="M0 219L47 211L123 221L156 217L177 223L267 216L292 220L340 203L393 206V236H0Z" fill="#211744"/>
+<path d="M78 64l4 13 9 4 -9 3 -4 13 -4 -13 -9 -3 9 -4ZM303 105l3 9 8 3 -8 3 -3 10 -3 -10 -7 -3 7 -3ZM129 168l2 7 7 2 -7 3 -2 6 -2 -6 -7 -3 7 -2Z" fill="#fff4a5"/>
+</svg>

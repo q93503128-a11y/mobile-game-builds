@@ -33,6 +33,12 @@ const FOOT := 168
 const CURRENCIES := {"gold": "currency_coin", "gems": "currency_gem", "parts": "currency_parts"}
 const RANK := {"전설": "legend", "영웅": "epic", "희귀": "rare"}
 const RANK_COLOR := {"전설": GOLD, "영웅": Color("#ffb6ff"), "희귀": Color("#90eaff")}
+const PAPER_INK := Color("#43271f")
+const AMETHYST := Color("#7931bf")
+const COPPER := Color("#a24712")
+const TINT := Color("#f1d3a6")
+const PALE := Color("#ffdfb2")
+
 const STATS := [
 	["max_hp", "체력", "health-heart", 2], ["attack", "공격력", "weapon_swords", 0],
 	["defense", "방어력", "defense-shield", 1]
@@ -440,6 +446,17 @@ func _track(parent: Control, x: float, y: float, w: float, progress: float) -> C
 	fill.create_tween().tween_property(fill, "size:x", length, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	return fill
 
+# These are owned selection boxes, independent of any paid draw catalogue.
+func _box_title(index: int) -> String:
+	return "S 선택 상자" if index else "장비 선택 상자"
+
+func _box_rooms(index: int) -> String:
+	var rooms := PackedStringArray()
+	for i in chapter.size():
+		if int(i == chapter.size() - 1) == index:
+			rooms.append(str(chapter[i].room))
+	return " · ".join(rooms) + "번 방"
+
 func _tier(parent: Node, item: Dictionary, x: float, y: float, side: float) -> Control:
 	var frame := _area(parent, x, y, side, side)
 	_art(frame, "slot_" + str(RANK.get(item.get("rarity", ""), "basic")), 0, 0, side, side)
@@ -462,6 +479,54 @@ func _modal_shell(source: Callable, switching := false) -> Control:
 	var shell := _area(popup, page.position.x, page.position.y, 720, height)
 	shell.scale = page.scale
 	return shell
+
+func _folio(title: String, badge: String, source: Callable, body_height: int, legend := false, compact := false) -> VBoxContainer:
+	if is_instance_valid(_notice):
+		_notice.hide()
+	var shell := _modal_shell(source)
+	var footer_h := 94 if compact else 166
+	var bottom := 156 + body_height + footer_h
+	var panel := _area(shell, 40, (height - bottom - 104) * 0.5, 640, bottom + 104)
+	refs.popup_panel = panel
+	_plate(panel, "folio", 0, 28, 640, bottom - 26, 83)
+	_art(panel, "folio_legend" if legend else "folio_epic", 20, 0, 600, 106)
+	_text(panel, title, 78, 0, 484, 63, 40, WHITE)
+	_text(panel, badge, 244, 64, 152, 43, 27, GOLD if legend else Color("#f4d6ff"), HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var list := _scroller(panel, 22, 110, 596, body_height)
+	refs.popup_scroll = list
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 0)
+	list.add_child(body)
+	refs.popup_body = body
+	refs.popup_footer = _area(panel, 22, 114 + body_height, 596, footer_h)
+	var close := _hit(panel, 268, bottom, 104, 104, _close_popup, "닫기")
+	refs.popup_close = close
+	refs.popup_close_icon = _art(close, "folio_close", 9, 9, 86, 86)
+	_appear(panel)
+	return body
+
+func _print_on(parent: Control, value: String, x: float, y: float, w: float, h: float, pts := 27, color := PAPER_INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	return _text(parent, value, x, y, w, h, pts, color, align, 0)
+
+func _tint(parent: Control, x: float, y: float, w: float, h: float, color := TINT) -> void:
+	_plate(parent, "folio_row", x, y, w, h, 8).self_modulate = color
+
+func _band(parent: Control, title: String, note: String) -> void:
+	_art(parent, "folio_band", 0, 0, 596, 42)
+	_print_on(parent, title, 16, 0, 224, 42, 28, WHITE)
+	_print_on(parent, note, 244, 0, 336, 42, 27, Color("#ffdfa9"), HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _sheet_button(label: String, index: int, count: int, callback: Callable, primary := false, hint := "") -> Button:
+	var step := 600.0 / count
+	var w := minf(222, step - 18)
+	var x := 298 + step * (index - (count - 1) * 0.5) - w * 0.5
+	var key := _hit(refs.popup_footer, x, refs.popup_footer.size.y - 94, w, 94, callback, label if hint.is_empty() else hint)
+	var skin := "lime" if primary else "water"
+	_plate(key, "folio_idle" if key.disabled else "folio_" + skin, 0, 0, w, 94, 26)
+	var pts := 33 if label.length() < 5 else 28
+	_text(key, label, 4, 0, w - 8, 83, pts, WHITE if not key.disabled else Color("#e8dfe6"), HORIZONTAL_ALIGNMENT_CENTER, 5)
+	return key
 
 func _dialog(title: String, body_height: float, source: Callable, switching := false) -> VBoxContainer:
 	var shell := _modal_shell(source, switching)

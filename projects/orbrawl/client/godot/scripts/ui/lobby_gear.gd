@@ -307,42 +307,60 @@ func _item_detail(slot: Dictionary, item: Dictionary) -> void:
 	_text(actions, "장비 정보 미리보기", 0, 105, 608, 41, 27, SOFT)
 	_close_action()
 
+func browse_box(index: int, item_id: String) -> void:
+	if not rack:
+		return
+	if item_id.is_empty():
+		_open_box(index)
+	elif rack.ITEMS.has(item_id) and rack.family(item_id) == index:
+		_preview(item_id)
+
 func _open_box(index: int, focus := "") -> void:
-	var title := "S 선택 상자" if index else "장비 선택 상자"
-	var body := _dialog(title, 904, _open_box.bind(index, focus))
-	var top := _block(body, 147)
-	_art(top,"halo",0,0,164,147)
-	_icon(top,rack.BOXES[index],10,8,139,125)
-	_text(top,"보유  %d개   ·   1종 선택" % rack.boxes[index],155,9,450,65,34,GOLD)
-	var source := "24번 방 통과 또는 성장 12회" if index else "3 · 12번 방 통과 또는 누적 성장"
-	_text(top,source,140,73,466,54,27)
-	var grid := _block(body, 668)
-	refs.choices = {}
-	var kinds := ["weapon","armor","ring","charm"]
+	var groups := {"weapon": [], "armor": [], "ring": [], "charm": []}
+	for id in rack.ITEMS:
+		if rack.family(id) == index:
+			groups[rack.kind(id)].append(id)
+	var kinds := groups.keys()
 	if focus in kinds:
 		kinds.erase(focus)
 		kinds.push_front(focus)
-	var line := 0
-	for group in kinds:
-		var ids := []
-		for id in rack.ITEMS:
-			if rack.family(id) == index and rack.kind(id) == group: ids.append(id)
-		var columns := 3 if group in ["weapon","armor"] else 4
-		var step := 608.0 / columns
-		for i in ids.size():
-			var item: Dictionary = rack.item(ids[i])
-			var x := (i % columns) * step
-			var b := _hit(grid,x,134*(line + floori(float(i)/columns)),step-2,132,_preview.bind(item.id, focus),item.name)
-			_tier(b,item,step/2-49,0,96)
-			if item.rare: _text(b,"S",step/2-55,0,32,38,26,GOLD)
-			if rack.equipped.values().has(item.id): _art(b,"tick",step/2+13,54,40,40)
-			_text(b,item.name,0,90,step-2,41,26)
-			refs.choices[item.id] = b
-		line += ceili(float(ids.size())/columns)
-	var guide := _block(body,55)
-	_text(guide,"장비를 눌러 효과를 확인하고 체험하세요",0,0,608,51,28,MINT)
+	var rows := 0
+	for kind in kinds:
+		rows += ceili(groups[kind].size() / float(_columns_for(kind)))
+	var pitch := clampf(floorf((height - 508) / maxi(1, rows)), 130, 149)
+	var badge := "보유 %s개" % _short(rack.boxes[index])
+	var body := _folio(_box_title(index), badge, _open_box.bind(index, focus), mini(floori(height) - 380, 125 + int(pitch * rows)), index == 1, true)
+	var intro := _block(body, 74)
+	_icon(intro, rack.BOXES[index], 12, 1, 86, 69)
+	_print_on(intro, "%s 장비 1종 선택  ·  체험 가능" % rack.STEPS[0], 110, 6, 470, 61, 31)
+	refs.choices = {}
+	for kind in kinds:
+		var ids: Array = groups[kind]
+		var columns := _columns_for(kind)
+		var step := 596.0 / columns
+		for start in range(0, ids.size(), columns):
+			var row := _block(body, pitch)
+			_tint(row, 0, 1, 596, pitch-5, TINT if kind in ["weapon","ring"] else PALE)
+			var end := mini(ids.size(), start + columns)
+			for i in range(start, end):
+				var item: Dictionary = rack.item(ids[i])
+				var x := (i - start) * step
+				var b := _hit(row, x, 0, step-1, pitch-4, _preview.bind(item.id, focus), item.name)
+				var side := pitch - 45
+				var left := (step-side) * 0.5
+				_tier(b, item, left, 2, side)
+				if rack.equipped.values().has(item.id):
+					_art(b, "tick", left+side-36, side-35, 40, 38)
+				_print_on(b, item.name, 1, side+1, step-3, 39, 27, PAPER_INK, HORIZONTAL_ALIGNMENT_CENTER)
+				refs.choices[item.id] = b
+	var hint := _block(body, 51)
+	var source := _box_rooms(index) + " 돌파 또는 " + ("누적 강화 %d회" % rack.GOALS.back() if index else "누적 강화 보상")
+	_print_on(hint, source, 0, 0, 596, 49, 27, BROWN, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in 2:
-		_key(refs.popup_footer,["일반 계열","S 계열"][i],"sun" if i == index else "slate",i*308,4,299,94,_open_box.bind(i,focus))
+		_sheet_button(["일반 계열", "S 계열"][i], i, 2, _open_box.bind(i,focus), index == i)
+
+func _columns_for(kind: String) -> int:
+	return 3 if kind in ["weapon","armor"] else 4
 
 func _partners(id: String) -> Array:
 	var list := []
@@ -377,11 +395,7 @@ func _gear_portrait(parent: Control, item: Dictionary, x: float, y: float, side:
 	var tile := _tier(parent, item, x, y, side)
 	_art(tile, "folio_mark", -2, -2, 38, 38)
 	_art(tile, "folio_" + item.kind, 2, 2, 30, 30)
-	if item.rare:
-		_text(tile, "S", 0, side-50, 34, 50, 34, GOLD)
-	var grade: String = item.get("grade", "")
-	if "+" in grade:
-		_text(tile, "+" + grade.get_slice("+", 1), side-54, side-46, 50, 42, 27)
+	# Family and fusion rank are printed on the sheet, outside the illustration.
 	return tile
 
 func _identity(body: Control, item: Dictionary, level: int, receipt: Dictionary) -> void:
@@ -516,7 +530,7 @@ func _preview(id: String, focus := "") -> void:
 	var index: int = rack.family(id)
 	var amount: int = rack.boxes[index]
 	_icon(footer, rack.BOXES[index], 8, 3, 56, 52)
-	_print_on(footer, "S 선택 상자" if item.rare else "장비 선택 상자", 70, 4, 173, 49, 27)
+	_print_on(footer, _box_title(index), 70, 4, 173, 49, 27)
 	_text(footer, "%d / 1" % amount, 245, 3, 117, 49, 28, Color("#d1ff72" if amount else "#ff8983"), HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_print_on(footer, "체험은 보상 없음", 371, 4, 210, 49, 27, BROWN, HORIZONTAL_ALIGNMENT_RIGHT)
 	_sheet_button("목록", 0, 3, _open_box.bind(index, focus))
@@ -626,7 +640,7 @@ func _step_preview(body: Control, entry: Dictionary, level: int, step: int, next
 		_print_on(top, caption, x, 172, 294, 50, 31, BROWN if not i else Color("#206b36"), HORIZONTAL_ALIGNMENT_CENTER)
 	_art(top, "arrow", 270, 74, 56, 72).flip_h = true
 	var info := _block(body, 166)
-	_band(info, "능력치 변화", entry.name)
+	_band(info, "능력치 변화", ("S 계열   " if entry.rare else "") + entry.name)
 	for i in 2:
 		var y := 42 + 57*i
 		var rank: int = step if i else entry.step
