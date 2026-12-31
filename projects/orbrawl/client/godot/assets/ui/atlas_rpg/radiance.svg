@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+<defs>
+  <radialGradient id="warm"><stop stop-color="#ffc55b" stop-opacity="0.94"/><stop offset="1" stop-color="#ffc55b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="beam"><stop offset=".28" stop-color="#fffdda"/><stop offset=".65" stop-color="#ffd46d" stop-opacity=".7"/><stop offset="1" stop-color="#ffca4c" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="150" cy="150" r="146" fill="url(#warm)"/>
+<path fill="url(#beam)" d="M150 150L134.4 1.8L165.6 1.8ZM150 150L179.6 4.0L191.7 7.0ZM150 150L213.6 15.3L224.7 21.1ZM150 150L236.6 28.7L260.0 49.4ZM150 150L269.0 60.3L276.1 70.6ZM150 150L287.0 91.4L291.4 103.1ZM150 150L295.2 116.6L299.0 147.6ZM150 150L298.5 161.7L297.0 174.2ZM150 150L291.4 196.9L287.0 208.6ZM150 150L280.8 221.3L263.1 247.0ZM150 150L253.4 257.3L244.0 265.6ZM150 150L224.7 278.9L213.6 284.7ZM150 150L200.6 290.1L170.3 297.6ZM150 150L156.3 298.9L143.7 298.9ZM150 150L120.4 296.0L108.3 293.0ZM150 150L95.0 288.5L67.3 273.9ZM150 150L56.0 265.6L46.6 257.3ZM150 150L31.0 239.7L23.9 229.4ZM150 150L17.0 217.1L5.9 187.9ZM150 150L3.0 174.2L1.5 161.7ZM150 150L1.5 138.3L3.0 125.8ZM150 150L5.9 112.1L17.0 82.9ZM150 150L23.9 70.6L31.0 60.3ZM150 150L46.6 42.7L56.0 34.4ZM150 150L67.3 26.1L95.0 11.5ZM150 150L108.3 7.0L120.4 4.0Z"/>
+</svg>

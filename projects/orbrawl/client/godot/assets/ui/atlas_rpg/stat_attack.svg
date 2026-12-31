@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="412" height="640" viewBox="0 0 206 320">
+<defs>
+  <linearGradient id="paper" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#fff2cf"/>
+    <stop offset="0.500" stop-color="#fff9ed"/>
+    <stop offset="1.000" stop-color="#fff1ce"/>
+  </linearGradient>
+  <linearGradient id="cost" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#efcd8e"/>
+    <stop offset="0.500" stop-color="#e1b274"/>
+    <stop offset="1.000" stop-color="#f1c980"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<rect x="2" y="5" width="202" height="314" rx="17" fill="#100b24"/><rect x="4" y="3" width="198" height="308" rx="14" fill="url(#paper)" stroke="#190d25" stroke-width="6"/>
+<path d="M8 50V18Q8 6 22 6H185Q198 6 198 18V50Z" fill="#f5d599"/>
+<path d="M9 55H197" stroke="#fff9e8" stroke-width="5"/>
+<path d="M8 254H198V294Q198 306 184 306H22Q8 306 8 294Z" fill="url(#cost)"/>
+<path d="M9 255H197" stroke="#fff9e3" stroke-width="4"/>
+<path d="M15 13H191" stroke="#fff4c9" stroke-width="5"/>
+<path d="M28 108L33 121L43 125L33 130L28 142L24 130L14 125L24 121ZM176 73L180 84L187 88L180 91L176 101L172 91L164 88L172 84Z" fill="#e78253"/>
+</g>
+</svg>

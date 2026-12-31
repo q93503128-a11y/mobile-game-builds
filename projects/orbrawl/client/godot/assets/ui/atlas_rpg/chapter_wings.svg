@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="324" height="49" viewBox="0 0 324 49">
+<defs>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#fffcc2"/><stop offset=".48" stop-color="#ffd351"/><stop offset=".5" stop-color="#ff9d29"/><stop offset="1" stop-color="#b44426"/></linearGradient>
+ <g id="wing" stroke="#361632" stroke-width="3" stroke-linejoin="round" fill="url(#leaf)">
+  <path d="M100 20 Q64 20 5 6 Q18 26 46 26 L29 29 Q49 43 82 34 L100 30 Z"/>
+  <path d="M93 25 L74 10 59 25 74 40 Z"/>
+  <path fill="#fffbc2" stroke="none" d="M67 24 74 15 81 24 74 30 Z"/>
+ </g>
+</defs>
+<use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(324 0) scale(-1 1)"/>
+<path d="M82 24 102 3H222L242 24 222 46H102Z" fill="#251437" stroke="url(#leaf)" stroke-width="3" stroke-linejoin="round"/>
+</svg>

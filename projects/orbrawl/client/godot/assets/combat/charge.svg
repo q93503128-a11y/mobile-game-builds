@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="124" viewBox="0 0 62 62">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fffec4"/><stop offset="0.250" stop-color="#ffd55b"/><stop offset="0.500" stop-color="#e99229"/><stop offset="0.750" stop-color="#a95223"/><stop offset="1.000" stop-color="#ffd162"/></linearGradient>
+<linearGradient id="iron" x2=".72" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#d6edff"/><stop offset="0.500" stop-color="#8ca6d1"/><stop offset="0.750" stop-color="#46598c"/><stop offset="1.000" stop-color="#273457"/></linearGradient>
+<linearGradient id="t" x2="0" y2="1"><stop offset="0.000" stop-color="#a2ffff"/><stop offset="0.500" stop-color="#04e3ff"/><stop offset="1.000" stop-color="#0660d1"/></linearGradient>
+
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M31 2L60 31 31 60 2 31Z" fill="url(#gold)" stroke="#110f29" stroke-width="4"/>
+<path d="M31 10L52 31 31 52 10 31Z" fill="url(#t)" stroke="#171335" stroke-width="3"/>
+<path d="M31 12L31 31 14 31Z" fill="white" opacity=".8"/><path d="M31 19L36 31 31 43 26 31Z" fill="white"/>
+</g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="140" viewBox="0 0 650 70">
+<defs>
+  <linearGradient id="leather" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#deae71"/>
+    <stop offset="0.500" stop-color="#f7d7a4"/>
+    <stop offset="1.000" stop-color="#f3cf9d"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<rect x="1" y="2" width="648" height="65" rx="33" fill="url(#leather)" stroke="#ffe9bc" stroke-width="3"/><path d="M28 35L36 25L45 35L36 44ZM606 35L615 25L624 35L615 44Z" fill="#ca9451" opacity=".65"/>
+</g>
+</svg>

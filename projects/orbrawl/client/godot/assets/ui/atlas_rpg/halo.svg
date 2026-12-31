@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">
+<defs><radialGradient id="a" ><stop offset="0" stop-color="#fff9b7" stop-opacity=".94"/><stop offset="0.47" stop-color="#ffa551" stop-opacity=".37"/><stop offset="1" stop-color="#ffa92b" stop-opacity="0"/></radialGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<rect x="0" y="0" width="480" height="480" rx="0" fill="url(#a)" stroke="none" stroke-width="0"/>
+<g transform="translate(131 140) scale(1)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(363 212) scale(1.8)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(148 320) scale(0.85)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(206 77) scale(1.3)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(326 361) scale(1)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g></g>
+</svg>

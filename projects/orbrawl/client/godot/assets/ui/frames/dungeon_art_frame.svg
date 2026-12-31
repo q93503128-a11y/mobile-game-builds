@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff5ca"/><stop offset=".45" stop-color="#f5ca6a"/><stop offset="1" stop-color="#9d6427"/></linearGradient>
+  </defs>
+  <path d="M18 4H162Q176 4 176 18V162Q176 176 162 176H18Q4 176 4 162V18Q4 4 18 4Z" fill="none" stroke="#090712" stroke-width="8"/>
+  <path d="M19 10H161Q170 10 170 19V161Q170 170 161 170H19Q10 170 10 161V19Q10 10 19 10Z" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  <path d="M24 17H150Q160 17 160 27" fill="none" stroke="#fff9e9" stroke-opacity=".9" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M18 28l9 9-9 9-9-9zM162 28l9 9-9 9-9-9zM18 134l9 9-9 9-9-9zM162 134l9 9-9 9-9-9z" fill="#ffd56d" stroke="#fff2c2" stroke-width="2"/>
+</svg>

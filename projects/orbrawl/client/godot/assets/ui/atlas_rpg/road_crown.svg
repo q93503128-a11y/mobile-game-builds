@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="236" viewBox="0 0 380 236">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#761e48"/><stop offset=".72" stop-color="#ffae39"/><stop offset="1" stop-color="#92313a"/></linearGradient>
+  <radialGradient id="flare"><stop stop-color="#fffadd"/><stop offset=".4" stop-color="#ffae39" stop-opacity=".8"/><stop offset="1" stop-color="#ffae39" stop-opacity="0"/></radialGradient>
+</defs>
+<path d="M0 0H380V236H0Z" fill="url(#sky)"/>
+<circle cx="210" cy="102" r="147" fill="url(#flare)"/>
+<path d="M0 0L204 107L160 0H121L205 107L63 0ZM290 0H251L209 107L394 2H335L209 107L370 68V103L209 107L367 140L362 188L209 107L308 234H282L209 107L113 238H77L209 107L0 185V161L209 107L0 112V75L209 107Z" fill="#ffe18b" opacity=".37"/>
+<circle cx="210" cy="103" r="102" fill="none" stroke="#ffd973" stroke-width="5"/>
+<circle cx="210" cy="103" r="89" fill="none" stroke="#ffed91" stroke-width="3"/>
+<path d="M0 238V0H86L54 69L76 111L109 122L86 137L118 165L139 236ZM380 0H321L335 92L301 137L293 197L271 222H380Z" fill="#4e1635"/>
+<g stroke="#33162e" stroke-width="5" stroke-linejoin="round">
+ <path d="M79 17L108 83L97 163L77 182L56 156L50 86ZM326 17L354 83L349 163L326 182L300 156L295 86Z" fill="#90293b"/>
+ <path d="M47 80L80 10L113 81L79 55ZM293 80L326 10L359 81L326 55ZM83 219L136 189H275L316 219Z" fill="#ffb347"/>
+ <path d="M70 213L83 157L122 148L114 134L145 166H266L308 135L294 155L324 164L337 214Z" fill="#803138"/>
+ <path d="M47 131L79 152L107 132L86 176H69ZM297 132L326 152L358 131L340 176H315Z" fill="#ff923c"/>
+</g>
+<path d="M79 82L96 116L79 138L62 116ZM326 82L343 116L326 138L309 116ZM138 176H276V182H138ZM122 192H295V199H122Z" fill="#ffed81"/>
+<path d="M46 225Q84 210 54 166Q51 189 34 187Q47 204 25 209ZM348 225Q381 216 358 167Q355 190 341 202Q334 182 319 190Z" fill="#ff8c1d"/>
+<path d="M0 210L56 197L105 205L149 201L167 211L239 208L311 199L331 205L380 195V236H0Z" fill="#92313a"/>
+<path d="M0 219L47 211L123 221L156 217L177 223L267 216L292 220L340 203L393 206V236H0Z" fill="#401a32"/>
+<path d="M78 64l4 13 9 4 -9 3 -4 13 -4 -13 -9 -3 9 -4ZM303 105l3 9 8 3 -8 3 -3 10 -3 -10 -7 -3 7 -3ZM129 168l2 7 7 2 -7 3 -2 6 -2 -6 -7 -3 7 -2Z" fill="#fff4a5"/>
+</svg>

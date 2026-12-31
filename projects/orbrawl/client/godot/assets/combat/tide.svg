@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="536" height="184" viewBox="0 0 268 92">
+<defs>
+  <linearGradient id="along" x1="0" x2="1" y2="0">
+    <stop offset="0.000" stop-color="#4d5eff" stop-opacity="0"/>
+    <stop offset="0.333" stop-color="#3460ec" stop-opacity=".5"/>
+    <stop offset="0.667" stop-color="#22f7ff" stop-opacity=".8"/>
+    <stop offset="1.000" stop-color="#e4ffff"/>
+  </linearGradient>
+  <linearGradient id="alongLight" x1="0" x2="1" y2="0">
+    <stop offset="0.000" stop-color="#97fdff" stop-opacity="0"/>
+    <stop offset="0.500" stop-color="#8dfaff"/>
+    <stop offset="1.000" stop-color="#ffffff"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M1 46L62 14L47 26L154 12L267 46L146 81L99 67L0 88L71 57Z" fill="url(#along)"/>
+<path d="M4 46Q92 58 168 39Q95 38 52 13Q161 44 234 46L117 66L160 50Q79 61 4 46" fill="url(#alongLight)"/>
+<path d="M198 32Q145 9 68 16Q122 -2 198 32M198 63Q145 91 69 80Q128 82 198 63M34 71L118 66L39 81L72 73ZM9 24L115 35L73 38Z" fill="#76fbff"/>
+<path d="M7 12L60 17L37 20ZM74 44L228 45L150 50ZM119 75L160 77L143 80ZM94 13L111 7L151 10Z" fill="#f9ffff"/>
+<path d="M92 70Q127 78 185 14M114 85Q166 72 182 26M30 55L56 57" fill="none" stroke="#a7ffff" stroke-width="3"/>
+</g>
+</svg>

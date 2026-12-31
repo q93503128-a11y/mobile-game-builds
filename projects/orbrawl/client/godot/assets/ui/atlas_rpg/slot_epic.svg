@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140">
+<defs><linearGradient id="a" x2="0" y2="1"><stop offset="0" stop-color="#6f36cf" stop-opacity="1"/><stop offset="0.5" stop-color="#d15aff" stop-opacity="1"/><stop offset="1" stop-color="#7a2de0" stop-opacity="1"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#d15aff" stop-opacity="1"/><stop offset="1" stop-color="#451973" stop-opacity="1"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<rect x="2" y="4" width="136" height="136" rx="23" fill="#120f28" stroke="none" stroke-width="0"/>
+<rect x="4" y="4" width="132" height="127" rx="19" fill="url(#a)" stroke="#120f28" stroke-width="7"/>
+<rect x="14" y="14" width="112" height="108" rx="13" fill="url(#b)" stroke="#451973" stroke-width="3"/>
+<path d="M16 61V24Q16 16 24 16H115Q122 16 122 24Z" fill="#ffffff" fill-opacity="0.169" stroke="none" stroke-width="0"/>
+<path d="M9 42V21Q9 9 23 9H61M131 87V111Q131 125 116 125H86" fill="none" stroke="#ffbeff" stroke-width="4"/>
+<g transform="translate(117 21) scale(1.25)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#ffbeff" stroke="none" stroke-width="0"/>
+</g><g transform="translate(24 95) scale(0.82)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g><g transform="translate(39 86) scale(0.46)"><path d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8bc" stroke="none" stroke-width="0"/>
+</g></g>
+</svg>

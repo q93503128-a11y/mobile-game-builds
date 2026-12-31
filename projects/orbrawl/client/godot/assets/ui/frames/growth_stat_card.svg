@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff7dc"/>
+      <stop offset="0.54" stop-color="#f4d9a1"/>
+      <stop offset="1" stop-color="#dfb66d"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff0ac"/>
+      <stop offset="0.48" stop-color="#cf8c32"/>
+      <stop offset="1" stop-color="#79421c"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="7" width="246" height="307" rx="25" fill="#100b16" opacity="0.56"/>
+  <rect x="5" y="3" width="246" height="307" rx="25" fill="url(#gold)" stroke="#271528" stroke-width="6"/>
+  <rect x="14" y="12" width="228" height="288" rx="18" fill="url(#paper)" stroke="#fff5c9" stroke-width="3"/>
+  <path d="M28 21H228" stroke="#ffffff" stroke-opacity="0.88" stroke-width="4" stroke-linecap="round"/>
+  <path d="M23 39H233" stroke="#a76c34" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M25 285H231" stroke="#8c5a2b" stroke-opacity="0.28" stroke-width="2"/>
+  <path d="M19 27H31M225 27H237M19 291H31M225 291H237" stroke="#c18a3d" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="224" viewBox="0 0 512 224">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff9b2"/><stop offset=".12" stop-color="#ffda4d"/><stop offset=".68" stop-color="#f2a62d"/><stop offset="1" stop-color="#c96d1c"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff37d"/><stop offset=".57" stop-color="#ffd24b"/><stop offset="1" stop-color="#ffbd36"/></linearGradient>
+  </defs>
+  <rect x="10" y="18" width="492" height="199" rx="51" fill="#20130c" fill-opacity=".74"/>
+  <rect x="5" y="4" width="502" height="204" rx="49" fill="url(#edge)" stroke="#130d0a" stroke-width="9"/>
+  <rect x="15" y="14" width="482" height="184" rx="41" fill="url(#face)" stroke="#fff2a8" stroke-width="4"/>
+  <path d="M67 26H445" stroke="#fffde5" stroke-opacity=".9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M27 47C32 25 53 19 78 19" fill="none" stroke="#fff" stroke-opacity=".56" stroke-width="4"/>
+  <path d="M30 191H482" stroke="#d47a21" stroke-opacity=".5" stroke-width="3"/>
+</svg>

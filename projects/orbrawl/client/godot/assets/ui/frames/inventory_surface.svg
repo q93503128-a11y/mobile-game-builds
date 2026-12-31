@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#202a43"/><stop offset=".22" stop-color="#182238"/><stop offset="1" stop-color="#101824"/></linearGradient>
+    <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#cffcff"/><stop offset=".35" stop-color="#72c8dc"/><stop offset="1" stop-color="#39717e"/></linearGradient>
+    <linearGradient id="header" x2="0" y2="1"><stop stop-color="#94e4eb" stop-opacity=".18"/><stop offset="1" stop-color="#94e4eb" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="3" y="3" width="250" height="250" rx="28" fill="#070c14" stroke="#03060c" stroke-width="5"/>
+  <rect x="8" y="8" width="240" height="240" rx="23" fill="url(#bg)" stroke="url(#edge)" stroke-width="4"/>
+  <rect x="15" y="15" width="226" height="62" rx="17" fill="url(#header)"/>
+  <path d="M18 78H238" stroke="#99dce7" stroke-opacity=".36" stroke-width="2"/>
+  <path d="M18 28h17M221 28h17M18 228h17M221 228h17" stroke="#d2f4f4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 18l8 8-8 8-8-8zM232 18l8 8-8 8-8-8zM24 222l8 8-8 8-8-8zM232 222l8 8-8 8-8-8z" fill="#7ed6df" stroke="#ddfeff" stroke-width="2"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#564124"/><stop offset=".28" stop-color="#322a32"/><stop offset="1" stop-color="#171b2c"/></linearGradient>
+    <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#fff1ad"/><stop offset=".38" stop-color="#ffca53"/><stop offset="1" stop-color="#9b5724"/></linearGradient>
+    <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff5cd" stop-opacity=".24"/><stop offset="1" stop-color="#fff5cd" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="3" y="3" width="250" height="250" rx="30" fill="#0a0b14" stroke="#03040a" stroke-width="5"/>
+  <rect x="8" y="8" width="240" height="240" rx="25" fill="url(#bg)" stroke="url(#edge)" stroke-width="5"/>
+  <rect x="16" y="14" width="224" height="62" rx="18" fill="url(#shine)"/>
+  <path d="M20 86H236M20 232H236" stroke="#ffd879" stroke-opacity=".42" stroke-width="2"/>
+  <path d="M25 18l6 10h-12zM231 18l6 10h-12zM25 228l6 10h-12zM231 228l6 10h-12z" fill="#fff0af" stroke="#bd802f" stroke-width="2"/>
+  <circle cx="128" cy="20" r="5" fill="#fff2b2"/>
+</svg>

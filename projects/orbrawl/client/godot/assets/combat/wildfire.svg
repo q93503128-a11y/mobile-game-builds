@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="heat">
+      <stop stop-color="#fff3b3" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#ffb42d" stop-opacity=".19"/>
+      <stop offset=".66" stop-color="#ff6200" stop-opacity=".72"/>
+      <stop offset=".81" stop-color="#ff4225" stop-opacity=".27"/>
+      <stop offset="1" stop-color="#fc1734" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1=".85" x2="1" y2=".3">
+      <stop stop-color="#fc1335" stop-opacity=".25"/>
+      <stop offset=".4" stop-color="#ff4921"/>
+      <stop offset=".85" stop-color="#ffa407"/>
+      <stop offset="1" stop-color="#ff3419"/>
+    </linearGradient>
+    <linearGradient id="core" x1=".08" y1=".78" x2=".89" y2=".45">
+      <stop stop-color="#ff9d00" stop-opacity=".16"/>
+      <stop offset=".5" stop-color="#ffe768"/>
+      <stop offset=".86" stop-color="#fffddd"/>
+      <stop offset="1" stop-color="#ffde54"/>
+    </linearGradient>
+    <g id="fin">
+      <path d="M20 95C16 60 52 40 40 20Q56 24 56 41C75 12 116 38 137 8Q135 24 119 32L141 30Q123 42 102 39Q106 44 123 48Q54 38 39 88Q38 72 45 62Q26 71 20 95Z" fill="url(#rim)"/>
+      <path d="M28 88Q35 66 55 49L49 60C79 20 93 50 126 24Q115 37 100 37L105 39Q74 36 56 61L69 53Q43 69 40 96L41 68Z" fill="url(#core)"/>
+      <path d="M44 81Q49 51 84 43L64 54L76 50Q51 61 44 81Z" fill="#fffde6"/>
+      <path d="M34 35L17 47L24 33L31 30ZM62 24Q71 9 91 16Q71 17 62 24ZM78 33L95 24L88 29Z" fill="#ff8227"/>
+      <path d="M58 40L63 30L71 27ZM33 62L29 54L41 45ZM67 15L72 11L77 12Z" fill="#fff489"/>
+    </g>
+  </defs>
+  <circle cx="100" cy="100" r="100" fill="url(#heat)"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#fin"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#fin" transform="rotate(90 100 100)"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#fin" transform="rotate(180 100 100)"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#fin" transform="rotate(270 100 100)"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="188" height="188" viewBox="0 0 94 94">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2=".52" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.250" stop-color="#bde9ff"/><stop offset="0.500" stop-color="#6c8cae"/><stop offset="0.750" stop-color="#283254"/><stop offset="1.000" stop-color="#52629d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9c4"/><stop offset="0.250" stop-color="#ffd45c"/><stop offset="0.500" stop-color="#e37324"/><stop offset="0.750" stop-color="#883836"/><stop offset="1.000" stop-color="#ffa548"/></linearGradient>
+<radialGradient id="night" cx=".35" cy=".22" r=".77"><stop offset="0.000" stop-color="#584875"/><stop offset="0.333" stop-color="#242044"/><stop offset="0.667" stop-color="#0d1229"/><stop offset="1.000" stop-color="#090a1b"/></radialGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<circle cx="47" cy="47" r="44" stroke="#1b1537" stroke-width="4" fill="url(#gold)"/>
+<circle cx="47" cy="47" r="36" stroke="#4f2031" stroke-width="4" fill="url(#night)"/>
+<path d="M40 6L47 3 54 6 51 14 47 17 43 14Z" transform="rotate(0 47 47)" fill="#ffeea0" stroke="#542331" stroke-width="2"/><path d="M40 6L47 3 54 6 51 14 47 17 43 14Z" transform="rotate(90 47 47)" fill="#ffeea0" stroke="#542331" stroke-width="2"/><path d="M40 6L47 3 54 6 51 14 47 17 43 14Z" transform="rotate(180 47 47)" fill="#ffeea0" stroke="#542331" stroke-width="2"/><path d="M40 6L47 3 54 6 51 14 47 17 43 14Z" transform="rotate(270 47 47)" fill="#ffeea0" stroke="#542331" stroke-width="2"/>
+</g>
+</svg>

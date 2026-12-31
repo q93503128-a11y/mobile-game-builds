@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="686" height="222" viewBox="0 0 686 222">
+<defs>
+  <linearGradient id="ember" x2="0" y2="1">
+    <stop stop-color="#db3156"/><stop offset=".53" stop-color="#ff684b"/><stop offset="1" stop-color="#ffb135"/>
+  </linearGradient>
+  <linearGradient id="wine"><stop stop-color="#812039"/><stop offset=".5" stop-color="#b82447"/><stop offset="1" stop-color="#812039"/></linearGradient>
+</defs>
+<path d="M29 12H657Q682 12 682 38V172Q682 197 657 197H387L343 220L299 197H29Q4 197 4 172V38Q4 12 29 12" fill="#100f22" stroke="#100f22" stroke-width="6"/>
+<path d="M29 5H657Q681 5 681 29V163Q681 188 657 188H382L343 208L304 188H29Q5 188 5 163V29Q5 5 29 5Z" stroke="#171228" stroke-width="7" fill="url(#ember)"/>
+<path d="M343 185L36 184L9 156ZM343 185L9 116V82ZM343 185L78 53H157ZM343 185L226 53H283ZM343 185L319 53H367ZM343 185L403 53H460ZM343 185L529 53H608ZM343 185L677 82V116ZM343 185L677 156L650 184Z" fill="#ffeda1" opacity=".29"/>
+<path d="M9 56V30Q9 9 30 9H656Q677 9 677 30V56Z" fill="url(#wine)"/>
+<path d="M10 57H677" stroke="#ff9585" stroke-width="3"/>
+<path d="M25 32H135l11 -6 10 6 -10 6 -11 -6M661 32H551l-11 -6 -10 6 10 6 11 -6" fill="#ffcd69" stroke="#ffcd69" stroke-width="3" opacity=".76"/>
+<path d="M16 25Q17 15 32 15H654M14 156Q14 181 37 181H286M400 181H652Q672 181 672 158" fill="none" stroke="#fff7a5" stroke-width="4" opacity=".55" stroke-linecap="round"/>
+</svg>

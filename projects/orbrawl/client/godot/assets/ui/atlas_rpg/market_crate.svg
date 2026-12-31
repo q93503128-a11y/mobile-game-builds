@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="410" viewBox="0 0 680 410">
+<defs>
+  <radialGradient id="sun" cx=".23" cy=".56" r=".8"><stop stop-color="#fff091"/><stop offset=".42" stop-color="#ffb044"/><stop offset="1" stop-color="#f76522"/></radialGradient>
+  <linearGradient id="rim" x2="1" y2=".05"><stop stop-color="#df6124"/><stop offset="1" stop-color="#bc3e24"/></linearGradient>
+  <clipPath id="cut"><rect x="8" y="8" width="664" height="386" rx="22"/></clipPath>
+</defs>
+<rect x="2" y="9" width="676" height="400" rx="29" fill="#120e1f"/>
+<rect x="5" y="5" width="670" height="392" rx="27" fill="url(#sun)" stroke="#160f23" stroke-width="8"/>
+<g clip-path="url(#cut)">
+<path d="M159 214L-20 192V133ZM159 214L-5 60H60ZM159 214L114 40H155ZM159 214L215 50H265ZM159 214L342 46H460ZM159 214L679 67V125ZM159 214L679 186V238ZM159 214L679 332V401ZM159 214L448 407H353ZM159 214L273 408H218ZM159 214L155 399H111ZM159 214L30 399H-43ZM159 214L-40 319V265Z" fill="#fffbc3" opacity=".24"/>
+<path d="M6 0H678V82H6ZM0 360H327L348 284H680V400H0Z" fill="url(#rim)"/>
+<path d="M8 83H674" stroke="#ffc16c" stroke-width="4"/>
+<path d="M19 32Q19 16 36 16H284M398 16H644Q660 16 660 32" stroke="#ffc57b" stroke-width="5" stroke-linecap="round" opacity=".53" fill="none"/>
+<path d="M8 379H675V400H8Z" fill="#6b272a" opacity=".48"/>
+</g></svg>

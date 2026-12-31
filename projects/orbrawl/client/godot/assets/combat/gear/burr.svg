@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="gold" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#ffffcf"/>
+    <stop offset="0.250" stop-color="#ffae34"/>
+    <stop offset="0.500" stop-color="#fffe91"/>
+    <stop offset="0.750" stop-color="#e97b27"/>
+    <stop offset="1.000" stop-color="#9a3027"/>
+  </linearGradient>
+  <linearGradient id="lime" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#efff6a"/>
+    <stop offset="0.500" stop-color="#61d958"/>
+    <stop offset="1.000" stop-color="#106367"/>
+  </linearGradient>
+  <linearGradient id="rose" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#fffde2"/>
+    <stop offset="0.333" stop-color="#ff7695"/>
+    <stop offset="0.667" stop-color="#eb2d68"/>
+    <stop offset="1.000" stop-color="#750946"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="58" cy="75" rx="44" ry="37" transform="rotate(-38 58 75)" fill="none" stroke="#191633" stroke-width="29"/>
+<ellipse cx="58" cy="75" rx="44" ry="37" transform="rotate(-38 58 75)" fill="none" stroke="url(#gold)" stroke-width="17"/>
+<path d="M27 67L34 40L48 50L60 23L76 53L113 48Q113 81 82 84L60 69L42 79Z" fill="url(#lime)" stroke="#1b1832" stroke-width="6"/>
+<path d="M48 38L60 13L72 23L97 4L101 24L123 30L105 43L109 58L76 68L55 59Z" fill="url(#rose)" stroke="#231233" stroke-width="6"/>
+<path d="M52 39L63 37L63 52L83 46L103 58L77 69L56 62Z" fill="url(#gold)" stroke="#461833" stroke-width="4"/>
+<path d="M65 34L87 22L77 37ZM14 85L18 64L28 57L19 88Z" fill="#fff"/>
+<path d="M88 26L92 36L105 38L93 42L90 53L85 42L78 41L86 36Z" fill="#fff6b6"/>
+</g>
+</svg>

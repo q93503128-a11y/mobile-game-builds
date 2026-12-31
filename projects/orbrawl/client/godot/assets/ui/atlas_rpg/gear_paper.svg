@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1300" viewBox="0 0 720 650">
+<defs>
+  <radialGradient id="glowPaper">
+    <stop offset="0.000" stop-color="#fffed8" stop-opacity=".58"/>
+    <stop offset="0.333" stop-color="#fff4cf" stop-opacity=".72"/>
+    <stop offset="0.667" stop-color="#fde7ba" stop-opacity=".92"/>
+    <stop offset="1.000" stop-color="#f3d198" stop-opacity=".97"/>
+  </radialGradient>
+  <linearGradient id="wash" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#ffe5b6" stop-opacity=".25"/>
+    <stop offset="0.250" stop-color="#fffad8" stop-opacity=".05"/>
+    <stop offset="0.500" stop-color="#fcf1d7" stop-opacity=".50"/>
+    <stop offset="0.750" stop-color="#ffeecd" stop-opacity=".98"/>
+    <stop offset="1.000" stop-color="#ffe7be"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 0H720V650H0Z" fill="url(#glowPaper)"/>
+<path d="M0 0H720V650H0Z" fill="url(#wash)"/>
+<path d="M4 1V603L39 643H681L716 603V1" fill="none" stroke="#c8814b" stroke-opacity=".32" stroke-width="12"/>
+<path d="M24 8V586L63 629H657L696 586V8" fill="none" stroke="#fff8dc" stroke-width="5" opacity=".9"/>
+<g fill="#fff1b9"><path d="M200 124L209 147L228 151L209 156L200 179L195 155L176 151L195 146ZM506 243L512 262L530 267L511 273L506 288L501 272L486 267L501 262Z"/></g>
+</g>
+</svg>

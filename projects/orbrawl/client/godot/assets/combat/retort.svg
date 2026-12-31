@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="140" viewBox="0 0 192 70">
+<defs>
+  <linearGradient id="along" x1="0" x2="1" y2="0">
+    <stop offset="0.000" stop-color="#9661f7" stop-opacity="0"/>
+    <stop offset="0.500" stop-color="#9259ff" stop-opacity=".7"/>
+    <stop offset="1.000" stop-color="#46e8ff"/>
+  </linearGradient>
+  <linearGradient id="frost" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#fffec5"/>
+    <stop offset="0.250" stop-color="#c98aff"/>
+    <stop offset="0.500" stop-color="#fffffe"/>
+    <stop offset="0.750" stop-color="#6277e2"/>
+    <stop offset="1.000" stop-color="#f5b1ff"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M2 35L65 1L130 12L188 35L130 58L59 69Z" fill="url(#along)"/>
+<path d="M39 34L93 24L77 6L184 35L77 64L94 45Z" fill="url(#frost)" stroke="#171855" stroke-width="4"/>
+<path d="M53 35H172L113 43L82 50L98 40Z" fill="#5e46c1"/>
+<path d="M81 6L173 34L122 29L127 24L90 17ZM99 34L78 42L40 35L77 30Z" fill="white"/>
+<path d="M68 14L74 27L88 34L74 41L68 55L61 41L44 34L61 27Z" fill="#ffdf55" stroke="#471764" stroke-width="3"/>
+<path d="M67 21L71 33L67 43L65 33Z" fill="white"/>
+</g>
+</svg>

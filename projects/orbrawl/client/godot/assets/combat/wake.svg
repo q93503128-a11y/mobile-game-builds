@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="140" viewBox="0 0 144 70">
+<defs>
+<linearGradient id="breeze" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.333" stop-color="#ffffff" stop-opacity=".19"/><stop offset="0.667" stop-color="#ffffff" stop-opacity=".72"/><stop offset="1.000" stop-color="#ffffff" stop-opacity=".96"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M2 35L119 9 139 35 118 61Z" fill="url(#breeze)" opacity=".6"/>
+<path d="M6 23Q50 29 132 9L118 19 135 18 119 27Z M24 48L117 39 125 48 101 45 130 61Z M19 34L140 24 123 40Z" fill="url(#breeze)"/>
+</g>
+</svg>

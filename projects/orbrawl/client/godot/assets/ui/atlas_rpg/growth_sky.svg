@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2560" viewBox="0 0 720 1280">
+<defs>
+  <linearGradient id="night" x1="0" x2="0" y2="1">
+    <stop offset="0.000" stop-color="#57278c" stop-opacity=".47"/>
+    <stop offset="0.200" stop-color="#7641bd" stop-opacity=".47"/>
+    <stop offset="0.400" stop-color="#441877" stop-opacity=".47"/>
+    <stop offset="0.600" stop-color="#43277b"/>
+    <stop offset="0.800" stop-color="#4d327d"/>
+    <stop offset="1.000" stop-color="#2b2149"/>
+  </linearGradient>
+  <radialGradient id="glowViolet">
+    <stop offset="0.000" stop-color="#f0d2ff" stop-opacity=".42"/>
+    <stop offset="0.500" stop-color="#c28ef5" stop-opacity=".12"/>
+    <stop offset="1.000" stop-color="#a593ea" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 0H720V1280H0Z" fill="url(#night)"/><path d="M0 0H720V815H0Z" fill="url(#glowViolet)"/>
+<g fill="#fff6e7" opacity=".32"><path d="M86 137L92 156L108 160L92 165L86 183L81 165L64 160L81 155ZM599 312L604 325L617 330L604 334L599 348L594 334L580 330L594 325Z"/></g>
+</g>
+</svg>
